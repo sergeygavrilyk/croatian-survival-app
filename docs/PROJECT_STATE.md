@@ -7,7 +7,7 @@
 project: Croatia survival
 release: pre-MVP (з 2026-11-07 — робота через PR: Claude готує гілку й PR, власник мерджить; SQL — «Apply SQL» після Approve)
 supabase_project: "New app for learning" (ref mhdgozragkkogvxpjksp, eu-west-2)
-active_work: 2026-11-28 — письмо й переказ у A1.2–A1.13 (#67); далі — A1 20–25 слів
+active_work: 2026-11-28 — перевірка підказок письма (#68); далі — A1 20–25 слів
 completed_slices: [VS-001, VS-002, VS-003, VS-004]
 content:                      # робоча база; уроки, модулі й граматика — 2026-10-27, решта — дати нижче
   lexemes: {published: 6192}   # 2026-11-12, після A2 v2; vulgar — 0
@@ -21,7 +21,7 @@ content:                      # робоча база; уроки, модулі 
   songs: 7                    # «Ситуації» → «Пісні», lib/songs.ts
 tests: {unit: 380, sql_files: 66, e2e_user: 20, failing: 0}   # npm test; supabase/tests/*.test.sql; e2e/user.spec.ts
 docs_limits: {PROJECT_STATE: 15 KB, HISTORY: 30 KB, SPEC_CHANGELOG: 30 KB, ТЗ і довідники: 60 KB, DECISIONS: без ліміту}   # рішення 2026-11-14
-last_updated: 2026-11-28 (#55–#66 у main; #67 — письмо й переказ A1.2–A1.13)
+last_updated: 2026-11-28 (#55–#67 у main; #68 — перевірка підказок письма й переказу)
 ```
 
 ## Чинні рішення власника (коротко)
@@ -80,7 +80,7 @@ last_updated: 2026-11-28 (#55–#66 у main; #67 — письмо й перек�
 - **Код:** офлайн — фон для Android (етап 3), чистка `client_ops` > 30 днів — окреме рішення; мін. пароль 10 — звірити з Auth; відповіді перевірок (`correct_index`, `answer_text`, `answer_alternatives`) видно через API — PROPOSE закрити.
 - **Контент:**
   - дублі: носію — `content/reviews/2026-11-1{7,9}_a{0,1,2}_dupes.md` (A2 — і 23 порядки «Складіть»); лише в словнику — слова з синонімами в уроках (A0–A1: *mjesečna karta, bruto, priznavanje…*; A2: 14, *slagati se, upisivati…*); *đir* — без `standard_lexeme_id` (→ *šetnja* — після «ок» на тест `lexeme_standard_links`);
-  - письмо й переказ: A0, A1 і A2 — у всіх уроках (A1.2–A1.13 — #67, 4 партії, з A1.11 переказ ua → hr); носію — `content/reviews/2026-11-28_writing_a1_*.md`;
+  - письмо й переказ: A0, A1 і A2 — у всіх уроках (A1.2–A1.13 — #67, з A1.11 переказ ua → hr); носію — `content/reviews/2026-11-28_writing_a1_*.md`; підказки — `scripts/hint_checks.py` (#68): 23 підказки з ще не вивченими словами й 2 вправи без підказки з уроку — `content/reviews/2026-11-28_writing_hints.md` (виправлення — пакетом після «ок»);
   - читання: A1 і A2 ≥ 90 % знайомих (A2 — з PR #45); тексти B1 — після уроків B1;
   - базові слова поза уроками A0–A1 (*glazba, dobiti, napraviti…*), переклади з одним значенням (*informacije, oko, karton, kod*) — `content/reviews/2026-11-13_reading_phrases_a2_v2.md` §12–13;
   - перевірки рівня: частини за хвилинами й ⅓ під мету (11-07) не реалізовано (мапа `lib/goals.ts` є, запасу ×1,5 немає); `skill_progress` ніде не показується;

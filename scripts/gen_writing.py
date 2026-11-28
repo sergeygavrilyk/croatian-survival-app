@@ -10,6 +10,9 @@
 необов’язкові (required = false). Перевірка даних — та сама логіка, що в lib/writing.ts: кожен зразок виконує всі пункти,
 пункти не зараховуються на порожню відповідь, хорватське — без кирилиці, урок не з пілоту чи іншої партії.
 Повторний запуск SQL нічого не змінює (id вправ — uuid5 від уроку й типу, той самий простір, що в пілоті).
+Підказки (з 2026-11-28) — зі слів уроку: scripts/hint_checks.py (знімок scripts/lesson_words_snapshot.json); нове слово
+або вправа без жодної підказки з уроку — помилка; SQL партії вже в main — попередження. Звіт по кожній підказці:
+  python3 -B scripts/gen_writing.py <партія> --hints
 Пілот (scripts/gen_writing_pilot_20261105.py) не змінено — його SQL уже в робочій базі.
 """
 from __future__ import annotations
@@ -107,6 +110,31 @@ def other_lessons(batch: str) -> dict[str, str]:
         for lid in importlib.import_module(f.stem).LESSONS:
             out[lid] = f'партія {name}'
     return out
+
+
+def sql_path(D, batch: str) -> Path:
+    return ROOT / 'supabase' / 'data_fixes' / f'{D.DATE}_writing_{batch}.sql'
+
+
+def hint_report(batch: str, D) -> tuple[list[str], list[str], list[str]]:
+    """Підказки за scripts/hint_checks.py: (помилки, попередження, примітки «знайоме»)."""
+    from hint_checks import LessonWords, check_hints, load_snapshot  # noqa: PLC0415
+    from lexeme_checks import merged_in_main  # noqa: PLC0415
+    snap, ok = load_snapshot(), getattr(D, 'HINTS_OK', {})
+    errors, notes = [], []
+    for lid, L in D.LESSONS.items():
+        try:
+            lw = LessonWords(snap, lid)
+        except KeyError:
+            errors.append(f'{L["title"]}: уроку немає в знімку слів — python3 -B scripts/hint_checks.py --snapshot')
+            continue
+        for kind, key in (('письмо', 'write'), ('переказ', 'mediation')):
+            e, n = check_hints(L['title'], kind, L[key].get('hints', []), lw, ok)
+            errors += e
+            notes += n
+    if merged_in_main(sql_path(D, batch)):
+        return [], [f'(SQL уже в main — виправлення новим пакетом) {m}' for m in errors], notes
+    return errors, [], notes
 
 
 def validate(batch: str, D) -> list[str]:
@@ -271,6 +299,14 @@ def main():
     batch = sys.argv[1]
     D = load(batch)
     errors = validate(batch, D)
+    h_err, h_warn, h_notes = hint_report(batch, D)
+    errors += h_err
+    for m in h_warn:
+        print('ПОПЕРЕДЖЕННЯ:', m)
+    if '--hints' in sys.argv:
+        print(*h_notes, sep='\n')
+        print(f'Підказки: помилок {len(h_err)}, попереджень {len(h_warn)}, «знайоме» (не з уроку) {len(h_notes)}')
+        sys.exit(1 if errors else 0)
     if errors:
         print('ПОМИЛКИ:', *errors, sep='\n  ')
         sys.exit(1)
@@ -279,7 +315,7 @@ def main():
         out.write_text(review(batch, D), encoding='utf-8')
         print(f'OK → {out.relative_to(ROOT)}')
         return
-    out = ROOT / 'supabase' / 'data_fixes' / f'{D.DATE}_writing_{batch}.sql'
+    out = sql_path(D, batch)
     s = sql(batch, D)
     out.write_text(s, encoding='utf-8')
     print(f'OK → {out.relative_to(ROOT)}: {len(s.encode()) // 1024} КБ, вправ {len(rows(D))}')
