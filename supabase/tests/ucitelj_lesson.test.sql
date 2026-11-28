@@ -27,9 +27,14 @@ select pg_temp.ok((select a.order_index + 1 = b.order_index
   where a.lesson_id = '7c8e16ec-03f3-55dd-a61a-fb59c2401692' and b.lesson_id = a.lesson_id), 'učitelj стоїть одразу після učiteljica');
 select pg_temp.ok(pg_temp.n($q$select 1 from public.lesson_items where lesson_id = '7c8e16ec-03f3-55dd-a61a-fb59c2401692' and item_type = 'lexeme'$q$) = 21,
   'в уроці A1 99 — 21 слово (було 20, правило A1 — до 25)');
-select pg_temp.ok(pg_temp.n($q$select 1 from public.lesson_items where lesson_id = '7c8e16ec-03f3-55dd-a61a-fb59c2401692' and item_type = 'exercise'$q$) = 15
+-- з 2026-11-28 в уроці ще 2 необов'язкові вправи «Напишіть повідомлення» і «Перекажіть другу» (20261128_writing_a1_m11_m13.sql)
+select pg_temp.ok(pg_temp.n($q$select 1 from public.lesson_items where lesson_id = '7c8e16ec-03f3-55dd-a61a-fb59c2401692' and item_type = 'exercise' and required$q$) = 15
+  and pg_temp.n($q$select 1 from public.lesson_items li join public.exercises e on e.id = li.item_id
+    where li.lesson_id = '7c8e16ec-03f3-55dd-a61a-fb59c2401692' and li.item_type = 'exercise' and not li.required
+      and e.exercise_type in ('write_message', 'mediation')$q$) = 2
+  and pg_temp.n($q$select 1 from public.lesson_items where lesson_id = '7c8e16ec-03f3-55dd-a61a-fb59c2401692' and item_type = 'exercise'$q$) = 17
   and pg_temp.n($q$select 1 from public.lesson_items where lesson_id = '7c8e16ec-03f3-55dd-a61a-fb59c2401692' and item_type = 'grammar'$q$) = 1,
-  'вправи (15) і граматика уроку на місці');
+  'вправи (15 обов''язкових + письмо й переказ) і граматика уроку на місці');
 select pg_temp.ok((select min(order_index) = 1 and max(order_index) = count(*) from public.lesson_items where lesson_id = '7c8e16ec-03f3-55dd-a61a-fb59c2401692'),
   'порядок елементів уроку без пропусків і повторів');
 select pg_temp.ok((select ukrainian_translation = 'учитель (в основній школі)'

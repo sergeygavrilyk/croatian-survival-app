@@ -75,6 +75,11 @@ def direction(D, spec: dict) -> str:
     return spec.get('direction', 'hr_ua')
 
 
+def source(spec: dict) -> str:
+    """Текст для переказу. ua → hr (з A1.11): якщо окремого тексту немає — те, що просить друг."""
+    return spec['source'] if 'source' in spec or spec.get('direction', 'hr_ua') == 'hr_ua' else spec['friend']
+
+
 def task_of(D, kind: str, spec: dict) -> dict:
     points = [{'ua': ua, 'keys': keys} for ua, keys in spec['points']]
     if kind == 'write_message':
@@ -85,7 +90,7 @@ def task_of(D, kind: str, spec: dict) -> dict:
     if d == 'hr_ua':
         task['source_hr'] = spec['source']
     else:
-        task['source_ua'] = spec['source']
+        task['source_ua'] = source(spec)
     return task
 
 
@@ -129,7 +134,7 @@ def validate(batch: str, D) -> list[str]:
         if not CYR.search(w['situation']):
             errors.append(f'{t}: ситуація має бути українською')
         m_lang = 'ua' if d == 'hr_ua' else 'hr'
-        src_cyr = bool(CYR.search(m['source']))
+        src_cyr = bool(CYR.search(source(m)))
         if src_cyr != (d == 'ua_hr'):
             errors.append(f'{t}: мова тексту для переказу не відповідає напряму {d}')
         for model in m['models']:
@@ -239,14 +244,21 @@ def review(batch: str, D) -> str:
            '2026-11-07). Перевірка відповіді — без AI, за ключовими словами (`lib/writing.ts`).', '',
            '**Що глянути носію:** природність хорватських ситуацій і текстів для переказу (вивіски, SMS, оголошення), '
            'зразкові відповіді, підказки. Позначте рядок і напишіть, як краще.', '']
+    notes = getattr(D, 'REVIEW_NOTES', [])
+    if notes:
+        out += ['**Сумнівне — вирішити носію:**', ''] + [f'- {x}' for x in notes] + ['']
     for lid, L in D.LESSONS.items():
         w, m = L['write'], L['mediation']
         out += [f'## {L["title"]}', '', f'**Напишіть повідомлення.** {w["situation"]}', '',
                 'Пункти: ' + '; '.join(ua for ua, _ in w['points']) + '.', '',
                 'Підказки: ' + ', '.join(f'*{h}*' for h in w['hints']), '']
         out += [f'- Зразок: *{x}*' for x in w['models']]
-        src = m['source'].replace('\n', ' / ')
-        out += ['', f'**Перекажіть другу.** Текст: «*{src}*». Друг: «{m["friend"]}»', '',
+        if direction(D, m) == 'hr_ua':
+            src = m['source'].replace('\n', ' / ')
+            out += ['', f'**Перекажіть другу.** Текст: «*{src}*». Друг: «{m["friend"]}»', '']
+        else:
+            out += ['', f'**Перекажіть хорватською.** Друг просить: «{m["friend"]}»', '']
+        out += [
                 'Пункти: ' + '; '.join(ua for ua, _ in m['points']) + '.', '']
         out += [f'- Зразок: {x}' for x in m['models']]
         out += ['']

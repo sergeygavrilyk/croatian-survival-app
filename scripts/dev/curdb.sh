@@ -199,4 +199,6 @@ run $A/data_fixes/20261117_a1_dupes_2_tests.sql
 run $S/seed_a2_dupes_supplement.sql
 run $A/data_fixes/20261119_a2_dupes_1_lessons.sql
 for f in $A/data_fixes/20261119_a2_dupes_2_tests_a1_part*.sql $A/data_fixes/20261119_a2_dupes_2_tests_a2_part*.sql; do run "$f"; done
+# письмо й переказ у решті уроків A1 (A1.2–A1.13), 2026-11-28; з A1.11 переказ — ua → hr
+for f in $A/data_fixes/20261128_writing_a1_*.sql; do run "$f"; done
 echo "Готово. Тести: for t in supabase/tests/*.sql; do psql -h /tmp -p $P -U postgres -q -v ON_ERROR_STOP=1 -f \$t | tail -1; done"
