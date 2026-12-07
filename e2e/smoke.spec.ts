@@ -60,3 +60,16 @@ test('тестової адреси Sentry /api/sentry-test немає — 404 (
   const res = await request.get('/api/sentry-test');
   expect(res.status()).toBe(404);
 });
+
+test('заголовки безпеки: сайт не вбудовується в чужі сторінки, повна CSP — у режимі звіту', async ({ request }) => {
+  for (const path of ['/login', '/manifest.json']) {
+    const h = (await request.get(path)).headers();
+    expect(h['x-frame-options'], path).toBe('DENY');
+    expect(h['x-content-type-options'], path).toBe('nosniff');
+    expect(h['referrer-policy'], path).toBe('strict-origin-when-cross-origin');
+    expect(h['permissions-policy'], path).toContain('microphone=(self)');
+    expect(h['content-security-policy'], path).toContain("frame-ancestors 'none'");
+    expect(h['content-security-policy'], path).not.toContain('script-src');
+    expect(h['content-security-policy-report-only'], path).toContain("default-src 'self'");
+  }
+});

@@ -7,7 +7,9 @@
 
 | Дата | Що зроблено | PR | Подробиці |
 |---|---|---|---|
-| 2026-12-07 | «Apply SQL»: нові файли, журнал і тести — одна транзакція (`scripts/db/apply.sh`): упав файл чи тест — `ROLLBACK`, база без змін; `begin;` / `commit;` пакетів прибираються з робочої копії, тест — у `savepoint`, запобіжник від `commit` посеред файлу; самоперевірка `apply_selftest.sh` у CI | цей PR | опис PR |
+| 2026-12-07 | Заголовки безпеки (`lib/security-headers.ts` → `next.config.ts`): `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, діюча CSP з безпечними правилами, повна CSP — лише звіт (Sentry); unit-тест + smoke E2E | цей PR | опис PR |
+| 2026-12-07 | «Apply SQL»: список пропущених `supabase/sql_journal_skip.txt` для змердженого файлу, що впав у робочій базі (запис `skipped` у тій самій транзакції; рядки лише додаються — CI) | #79 | опис PR |
+| 2026-12-07 | «Apply SQL»: нові файли, журнал і тести — одна транзакція (`scripts/db/apply.sh`): упав файл чи тест — `ROLLBACK`, база без змін; `begin;` / `commit;` пакетів прибираються з робочої копії, тест — у `savepoint`, запобіжник від `commit` посеред файлу; самоперевірка `apply_selftest.sh` у CI | #78 | опис PR |
 | 2026-12-07 | Sentry після перевірки: тестову адресу `/api/sentry-test` прибрано; трасування — `traceLifecycle: 'static'` (у SDK 11 «stream» вимикав `beforeSendTransaction`), адреси в кроках трасувань — без query (+ тест); `npm audit`: усі 6 — від `@ducanh2912/next-pwa` (лише під час збірки), Sentry нових не додав | #77 | опис PR |
 | 2026-12-07 | CI, другий PR: на `main` запуски не скасовуються, E2E з входом після мержу — лише для Dependabot, браузер Playwright з кешу без apt, `check_doc_sizes.sh`, `npm test` без списку, ліміти часу «Apply SQL», дії за хешем | #76 | опис PR |
 | 2026-12-07 | Моніторинг помилок Sentry (`@sentry/nextjs` 11): браузер, сервер, edge, `global-error`; лише з `NEXT_PUBLIC_SENTRY_DSN`; без особистих даних (`lib/sentry-options.ts` + тест); перевірка `/api/sentry-test` (лише локально) | #75 | опис PR |
