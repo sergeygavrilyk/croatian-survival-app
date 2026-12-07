@@ -14,6 +14,7 @@ on:
       - 'supabase/data_fixes/**'
       - 'supabase/tests/**'
       - 'supabase/sql_journal_baseline.txt'
+      - 'supabase/sql_journal_skip.txt'
   workflow_dispatch:
     inputs:
       tests:
@@ -54,6 +55,10 @@ jobs:
             echo ""
             echo "Нові або змінені файли в цьому push:"
             if [ -n "$changed" ]; then echo "$changed" | sed 's/^/- `/; s/$/`/'; else echo "- (немає)"; fi
+            if [ "${{ github.event_name }}" = "push" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+              skips=$(git diff -U0 "$BEFORE" "$GITHUB_SHA" -- supabase/sql_journal_skip.txt | grep -E '^\+[^+#]' | sed 's/^+//' || true)
+              if [ -n "$skips" ]; then echo ""; echo "Нові рядки в списку пропущених (\`sql_journal_skip.txt\`) — НЕ запускатимуться:"; echo "$skips" | sed 's/^/- /'; fi
+            fi
             echo ""
             echo "Запускаються лише файли, яких ще немає в журналі \`ops.sql_journal\`. Після «Approve» — job **apply**: файли, журнал і тести — одна транзакція; упав файл чи тест — нічого не записано."
           } >> "$GITHUB_STEP_SUMMARY"

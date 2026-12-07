@@ -16,6 +16,10 @@
 #    * запобіжник: відкладений тригер на тимчасовій таблиці падає на будь-якому COMMIT, крім останнього (наприклад, «end;»
 #      у файлі), а після кожного файлу перевіряється, що транзакція та сама.
 # 4. Файл, уже записаний у журнал, не запускається вдруге, навіть якщо його змінили (лише попередження).
+#    Список пропущених (supabase/sql_journal_skip.txt, рішення власника 2026-12-07): змерджений файл, що впав у робочій
+#    базі, записується в журнал як «skipped: <причина>» у тій самій транзакції і більше не запускається; виправлення —
+#    новим файлом у тому самому PR. Файл зі списку, якого немає в репозиторії, чи рядок без причини — зупинка до запуску;
+#    файл, уже запущений раніше, — рядок ігнорується з попередженням.
 # 5. Наприкінці (і після помилки), якщо запускався хоч один файл, — очищення статистики запитів
 #    (extensions.pg_stat_statements_reset()): довгі тексти контентних пакетів у ній змушували моніторинг Supabase
 #    щохвилини писати тимчасові файли на диск і вичерпали бюджет Disk IO (2026-11-12). Дані й схему не зачіпає;
@@ -67,16 +71,44 @@ select f, 'baseline' from unnest(string_to_array(:'list', ',')) as f
 on conflict (filename) do nothing;
 SQL
 
-declare -A DONE_SHA=()
-while IFS='|' read -r name sha; do DONE_SHA["$name"]="$sha"; done \
-  < <(psql_db -At -F '|' -c "select filename, coalesce(sha256, '') from ops.sql_journal")
+declare -A DONE_SHA=() DONE_BY=()
+while IFS='|' read -r name sha by; do DONE_SHA["$name"]="$sha"; DONE_BY["$name"]="$by"; done \
+  < <(psql_db -At -F '|' -c "select filename, coalesce(sha256, ''), applied_by from ops.sql_journal")
+
+# Список пропущених: «<migrations|data_fixes>/<файл>.sql  # причина»
+declare -A SKIP=()
+skip_names=(); bad=0
+SKIP_FILE="$ROOT/sql_journal_skip.txt"
+if [ -e "$SKIP_FILE" ]; then
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line%$'\r'}"
+    [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
+    if [[ "$line" =~ ^[[:space:]]*((migrations|data_fixes)/[^/[:space:]]+\.sql)[[:space:]]+#[[:space:]]*(.*[^[:space:]])[[:space:]]*$ ]]; then
+      sname="${BASH_REMATCH[1]}"; reason="${BASH_REMATCH[3]}"
+    else
+      say "❌ \`sql_journal_skip.txt\`: рядок не у форматі «data_fixes/<файл>.sql  # причина»: $line"; bad=1; continue
+    fi
+    if [ ! -e "$ROOT/$sname" ]; then
+      say "❌ \`sql_journal_skip.txt\`: файлу \`$sname\` немає в репозиторії."; bad=1; continue
+    fi
+    if [ -n "${DONE_SHA[$sname]+x}" ]; then
+      case "${DONE_BY[$sname]}" in
+        skipped*) ;;   # уже пропущено раніше
+        *) say "⚠️ \`$sname\` у списку пропущених, але вже запущений (${DONE_BY[$sname]}) — рядок ігнорується." ;;
+      esac
+      continue
+    fi
+    [ -n "${SKIP[$sname]+x}" ] && continue
+    SKIP["$sname"]="${reason:0:200}"; skip_names+=("$sname")
+  done < "$SKIP_FILE"
+fi
 
 # 2. Нові файли й тести: перевірка і робочі копії (у базі ще нічого не змінюється)
 TXCTL='^[[:space:]]*(rollback|abort|savepoint|release|prepare[[:space:]]+transaction|start[[:space:]]+transaction|(begin|commit|end)[[:space:]]+(work|transaction))\b'
 BEGIN_COMMIT='^[[:space:]]*(begin|commit)[[:space:]]*;[[:space:]]*(--.*)?$'
 # у тесті дозволено лише рядки «begin;» і «rollback;» (їх замінює точка збереження)
 TEST_TXCTL='^[[:space:]]*(commit[[:space:]]*;|(rollback[[:space:]]+to|abort|savepoint|release|prepare[[:space:]]+transaction|start[[:space:]]+transaction|(begin|commit|end|rollback)[[:space:]]+(work|transaction))\b)'
-files=(); shas=(); skipped_changed=0; bad=0
+files=(); shas=(); skipped_changed=0
 for dir in migrations data_fixes; do
   for path in "$ROOT/$dir"/*.sql; do
     [ -e "$path" ] || continue
@@ -89,6 +121,7 @@ for dir in migrations data_fixes; do
       fi
       continue
     fi
+    [ -n "${SKIP[$name]+x}" ] && continue   # у списку пропущених — запишеться в журнал як skipped
     if grep -qiE '^[[:space:]]*\\' "$path"; then
       say "❌ \`$name\`: команди psql (рядок з «\\») у SQL-файлі не підтримуються."; bad=1
     fi
@@ -121,7 +154,7 @@ done
 [ "$bad" -eq 0 ] || { say ""; say "❌ **Зупинено до запуску:** у базі нічого не змінено."; exit 1; }
 
 # 3. Одна транзакція: файли → журнал → тести
-if [ "${#files[@]}" -eq 0 ] && [ "${#tests[@]}" -eq 0 ]; then
+if [ "${#files[@]}" -eq 0 ] && [ "${#tests[@]}" -eq 0 ] && [ "${#skip_names[@]}" -eq 0 ]; then
   say ""; say "Нових SQL-файлів немає."
   for m in "${missing[@]}"; do say "– \`$m\` — файлу тесту немає, пропущено"; done
   say ""; say "Разом: запущено файлів — 0; змінених уже запущених (пропущено) — $skipped_changed."
@@ -146,6 +179,10 @@ create constraint trigger apply_guard_trg after insert on pg_temp.apply_guard
   deferrable initially deferred for each row execute function pg_temp.apply_guard_check();
 insert into pg_temp.apply_guard values (1);
 SQL
+  for sname in "${skip_names[@]}"; do
+    echo "\\warn @@SKIP $sname"
+    echo "insert into ops.sql_journal (filename, sha256, applied_by, run_url) values ('$(sq "$sname")', '$(sha256sum "$ROOT/$sname" | cut -d' ' -f1)', 'skipped: $(sq "${SKIP[$sname]}")', '$(sq "$RUN_URL")');"
+  done
   for i in "${!files[@]}"; do
     name="${files[$i]}"
     echo "\\warn @@FILE $name"
@@ -178,7 +215,7 @@ SQL
   echo "set local apply.commit_ok = 'yes';"
 } > "$D"
 
-[ "${#files[@]}" -gt 0 ] && touched=1
+[ "${#files[@]}" -gt 0 ] && touched=1 || true
 OUT="$WORK/out"
 rc=0
 psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 --single-transaction -f "$D" > "$OUT" 2> "$LOG" || rc=$?
@@ -187,6 +224,9 @@ psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 --single-transaction -f "$D" > 
 committed=0
 if [ "$rc" -eq 0 ]; then
   committed=1
+  for sname in "${skip_names[@]}"; do
+    case "$(psql_db -At -c "select applied_by from ops.sql_journal where filename = '$(sq "$sname")'")" in skipped*) ;; *) committed=0 ;; esac
+  done
   for i in "${!files[@]}"; do
     got="$(psql_db -At -c "select sha256 from ops.sql_journal where filename = '$(sq "${files[$i]}")'")"
     [ "$got" = "${shas[$i]}" ] || committed=0
@@ -195,7 +235,12 @@ fi
 
 # Підсумок: повідомлення кожного файлу й тесту (між мітками @@)
 segment() { awk -v m="$1" '$0 == m {on=1; next} /^@@/ {on=0} on' "$LOG"; }
-last="$(grep -E '^@@(FILE|TEST|COMMIT|TXBREAK)' "$LOG" | tail -1 || true)"
+last="$(grep -E '^@@(SKIP|FILE|TEST|COMMIT|TXBREAK)' "$LOG" | tail -1 || true)"
+for sname in "${skip_names[@]}"; do
+  say ""; say "### ⏭ \`$sname\` — у списку пропущених (\`sql_journal_skip.txt\`): ${SKIP[$sname]}"
+  if [ "$committed" -eq 1 ]; then say "✅ записано в журнал як пропущений — більше не запускатиметься"
+  else say "↩️ не записано (запуск упав)"; fi
+done
 for name in "${files[@]}"; do
   say ""; say "### ▶ \`$name\`"
   segment "@@FILE $name" | show
@@ -217,7 +262,7 @@ fi
 
 say ""
 if [ "$committed" -eq 1 ]; then
-  say "Разом: запущено файлів — ${#files[@]}, тестів — ${#tests[@]} (одна транзакція, зафіксовано); змінених уже запущених (пропущено) — $skipped_changed."
+  say "Разом: запущено файлів — ${#files[@]}, тестів — ${#tests[@]}, пропущено за списком — ${#skip_names[@]} (одна транзакція, зафіксовано); змінених уже запущених (пропущено) — $skipped_changed."
   exit 0
 fi
 case "$last" in

@@ -6,7 +6,8 @@
 #
 # Випадки: успіх (два файли з однаковою pg_temp.word(…) різних типів, тест) · помилка в другому файлі · тест упав ·
 # «rollback;» у файлі (зупинка до запуску) · «end;» посеред файлу (запобіжник COMMIT) · тест без «rollback;» чи з «commit;» ·
-# повторний успішний запуск. Після кожної помилки журнал і дані — як до запуску.
+# повторний успішний запуск · список пропущених (sql_journal_skip.txt): пропуск + виправлення, уже запущений файл,
+# файлу немає, рядок без причини. Після кожної помилки журнал і дані — як до запуску.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
@@ -119,6 +120,29 @@ check "commit; у тесті" 1 "журнал=2 рядків=2" t_bad.test.sql
 # 7. Повторний запуск після виправлень: лише b, тест проходить
 check "повторний успіх" 0 "журнал=3 рядків=3" t_ok.test.sql
 check "нових файлів немає" 0 "журнал=3 рядків=3"
+
+# 8. Список пропущених (sql_journal_skip.txt): змерджений файл упав → рядок у списку + виправлення новим файлом
+cat > "$R/data_fixes/20990103_g.sql" <<'SQL'
+insert into public.no_such_table values (1);
+SQL
+check "файл g упав" 1 "журнал=3 рядків=3"
+cat > "$R/data_fixes/20990104_h.sql" <<'SQL'
+insert into public.t1 values (7);
+SQL
+printf "# коментар\ndata_fixes/20990103_g.sql  # впав: немає таблиці · виправлення — 20990104_h\n" > "$R/sql_journal_skip.txt"
+check "g пропущено, h запущено" 0 "журнал=5 рядків=4"
+by="$(q "select applied_by from ops.sql_journal where filename = 'data_fixes/20990103_g.sql'")"
+case "$by" in "skipped: впав: немає таблиці"*) echo "PASS у журналі g — $by";; *) echo "FAIL у журналі g: «$by»"; fails=$((fails + 1));; esac
+check "g більше не запускається" 0 "журнал=5 рядків=4"
+cp "$R/sql_journal_skip.txt" "$R/skip.ok"
+echo "data_fixes/20990102_b.sql  # уже запущений" >> "$R/sql_journal_skip.txt"
+check "у списку вже запущений файл — попередження" 0 "журнал=5 рядків=4"
+grep -q "але вже запущений" "$R/out" || { echo "FAIL немає попередження про вже запущений файл"; fails=$((fails + 1)); }
+cp "$R/skip.ok" "$R/sql_journal_skip.txt"; echo "data_fixes/20990199_nope.sql  # немає файлу" >> "$R/sql_journal_skip.txt"
+check "у списку файл, якого немає" 1 "журнал=5 рядків=4"
+cp "$R/skip.ok" "$R/sql_journal_skip.txt"; echo "data_fixes/20990104_h.sql" >> "$R/sql_journal_skip.txt"
+check "рядок без причини" 1 "журнал=5 рядків=4"
+cp "$R/skip.ok" "$R/sql_journal_skip.txt"
 
 echo "Самоперевірка apply.sh: впало $fails"
 [ "$fails" -eq 0 ]
