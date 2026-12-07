@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import withPWAInit from "@ducanh2912/next-pwa";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import { pageCacheRules } from "./lib/pwa-cache.ts";
 
 const withPWA = withPWAInit({
@@ -28,4 +29,13 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BUILD_ID: buildId },
 };
 
-export default withPWA(nextConfig);
+// Sentry (рішення власника 2026-12-07): збірка без SENTRY_AUTH_TOKEN працює, лише без завантаження source maps
+// (тоді стек на проді — мініфікований). Токен — лише в секретах хостингу / GitHub, ніколи в репозиторії.
+export default withSentryConfig(withPWA(nextConfig), {
+  org: "serhii-havryliuk",
+  project: "croatian-survival-app",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  widenClientFileUpload: true,
+  telemetry: false,
+});

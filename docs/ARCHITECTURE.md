@@ -100,6 +100,13 @@ Required:
 - deletion mechanisms;
 - privacy controls.
 
+**Моніторинг помилок — Sentry (рішення власника 2026-12-07).** `@sentry/nextjs`: браузер (`instrumentation-client.ts`), сервер і edge (`instrumentation.ts` → `sentry.server.config.ts` / `sentry.edge.config.ts`), `app/global-error.tsx`; організація `serhii-havryliuk`, проєкт `croatian-survival-app` (регіон ЄС, `ingest.de.sentry.io`).
+- Увімкнено лише зі змінною `NEXT_PUBLIC_SENTRY_DSN` (`.env.local`, хостинг); без неї (CI, чужі копії) нічого не надсилається.
+- Особисті дані не надсилаємо (`lib/sentry-options.ts`, тест): `sendDefaultPii: false`; з подій прибрано email, IP, ім'я, cookies, тіло запиту, query-рядки, заголовки входу; у слідах (breadcrumbs) — адреси без query. Session Replay не вмикаємо. Збій очищення — подію не надсилаємо.
+- Трасування: локально — 100 %, продакшн — 10 %. Збій Sentry не ламає навчання (як і аналітика §71).
+- Source maps (читабельні стеки на проді) — лише з `SENTRY_AUTH_TOKEN` у секретах хостингу; без нього збірка працює, стек мініфікований. Токен ніколи не в репозиторії.
+- Перевірка: `npm run dev` → `http://localhost:3000/api/sentry-test` (у продакшні — 404) → Sentry → Issues.
+
 ## 98. Accessibility
 
 Support:

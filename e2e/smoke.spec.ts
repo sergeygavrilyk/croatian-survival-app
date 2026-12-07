@@ -55,3 +55,8 @@ test('озвучення /api/tts без входу — 401, звук не ві�
   expect(res.status()).toBe(401);
   expect(res.headers()['content-type'] ?? '').not.toContain('audio');
 });
+
+test('перевірка Sentry /api/sentry-test у продакшн-збірці — 404, помилка не кидається', async ({ request }) => {
+  const res = await request.get('/api/sentry-test');
+  expect(res.status()).toBe(404);
+});
