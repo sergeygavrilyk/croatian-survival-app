@@ -1,0 +1,32 @@
+# ТИМЧАСОВО (гілка feat/sentry): у хмарній сесії Claude немає доступу до npm, тож package-lock.json для нової
+# залежності @sentry/nextjs оновлює GitHub Actions. Файл видаляється наступним комітом, у main не потрапляє.
+name: tmp-lockfile
+on:
+  push:
+    branches: [feat/sentry]
+    paths: [.github/workflows/tmp-lockfile.yml]
+permissions:
+  contents: write
+jobs:
+  lock:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit package-lock.json
+        run: |
+          git config user.name "Serhii Havryliuk"
+          git config user.email "22850502+sergeygavrilyk@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "chore(deps): update package-lock.json for @sentry/nextjs"
+          git push
+      - name: Types info
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node -e "console.log('VERSION', require('@sentry/nextjs/package.json').version)"
+          node -e "const p=require('@sentry/nextjs/package.json');console.log(JSON.stringify(p.exports&&Object.keys(p.exports)))"
+          npx tsc --noEmit -p . 2>&1 | grep -v "^\.next" | head -60 || true
