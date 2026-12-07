@@ -21,7 +21,7 @@ content:                      # робоча база; уроки, модулі 
   songs: 7                    # «Ситуації» → «Пісні», lib/songs.ts
 tests: {unit: 388, sql_files: 66, e2e_user: 20, failing: 0}   # npm test; supabase/tests/*.test.sql; e2e/user.spec.ts
 docs_limits: {PROJECT_STATE: 15 KB, HISTORY: 30 KB, SPEC_CHANGELOG: 30 KB, ТЗ і довідники: 60 KB, DECISIONS: без ліміту}   # рішення 2026-11-14
-last_updated: 2026-12-07 (#68–#75 у main; цей PR — CI, другий PR)
+last_updated: 2026-12-07 (#68–#76 у main; цей PR — доробка Sentry)
 ```
 
 ## Чинні рішення власника (коротко)
@@ -86,8 +86,8 @@ last_updated: 2026-12-07 (#68–#75 у main; цей PR — CI, другий PR)
   - для носія: порядки «Складіть» (`content/reviews/2026-11-16_sentence_orders.md`), `lexemes` (`content/reviews/2026-10-21_lexemes_*.md`), A2 v2 (омоніми, 7 перекладів), типові помилки v2, 25 сумнівних регістрів і відповідники (`content/reviews/2026-11-13_lexeme_labels.md`, `…_lexeme_standard_links.md`), *nastavnik*.
 - **Озвучення** — неофіційний Google TTS; лише після входу, ≤ 300 символів, ≤ 300 запитів на добу (M22).
 - **База** (Advisor, не терміново): RLS → `(select auth.uid())` (14), дублі політик, 24 FK без індексу. **Безпека:** захист від злитих паролів — лише Pro (прийнятий ризик).
-- **Залежності:** next 16.4.6; 3 вразливості без виправлення — `npm audit` раз на місяць.
-- **Sentry:** DSN і `SENTRY_AUTH_TOKEN` (source maps) на хостингу — власник; `/api/sentry-test` прибрати після перевірки.
+- **Залежності:** next 16.4.6; `npm audit` — 6 (1 high: `serialize-javascript`), усі від `@ducanh2912/next-pwa`, лише під час збірки, без виправлення — override — PROPOSE; `npm audit` раз на місяць.
+- **Sentry:** перевірено 12-07; `SENTRY_AUTH_TOKEN` (source maps) на хостингу — за бажанням власника.
 
 ## Рекомендовані наступні 3 задачі
 

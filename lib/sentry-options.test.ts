@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PROD_TRACES_SAMPLE_RATE, scrubBreadcrumb, scrubEvent, sentryBaseOptions, sentryTestMessage, stripQuery } from './sentry-options.ts';
+import { PROD_TRACES_SAMPLE_RATE, scrubBreadcrumb, scrubEvent, sentryBaseOptions, stripQuery } from './sentry-options.ts';
 
 test('sentryBaseOptions: без DSN Sentry вимкнено (CI, чужі копії)', () => {
   for (const dsn of [undefined, '', '   ']) {
@@ -16,6 +16,7 @@ test('sentryBaseOptions: продакшн — 10 % трасувань, лока�
   assert.equal(prod.environment, 'production');
   assert.equal(prod.tracesSampleRate, PROD_TRACES_SAMPLE_RATE);
   assert.equal(prod.sendDefaultPii, false);
+  assert.equal(prod.traceLifecycle, 'static');
 
   const dev = sentryBaseOptions({ dsn: 'https://k@o1.ingest.de.sentry.io/2', nodeEnv: 'development' });
   assert.equal(dev.environment, 'development');
@@ -70,6 +71,21 @@ test('scrubEvent: збій під час очищення — подію не н
   assert.equal(scrubEvent(broken), null);
 });
 
+test('scrubEvent: трасування — адреси кроків без query, query-поля прибрано', () => {
+  const tx = {
+    type: 'transaction',
+    contexts: { trace: { data: { 'url.full': 'https://app.hr/auth/callback?code=secret', 'url.query': '?code=secret' } } },
+    spans: [
+      { op: 'http.client', data: { 'http.url': 'https://x.supabase.co/rest/v1/progress?user_id=eq.u-1', 'http.query': 'user_id=eq.u-1', 'http.method': 'GET' } },
+      { op: 'db', description: 'select' },
+    ],
+  };
+  const out = scrubEvent(tx);
+  assert.deepEqual(out?.contexts.trace.data, { 'url.full': 'https://app.hr/auth/callback' });
+  assert.deepEqual(out?.spans[0].data, { 'http.url': 'https://x.supabase.co/rest/v1/progress', 'http.method': 'GET' });
+  assert.deepEqual(out?.spans[1], { op: 'db', description: 'select' });
+});
+
 test('scrubBreadcrumb: адреси переходів і запитів без query', () => {
   const out = scrubBreadcrumb({
     category: 'fetch',
@@ -79,6 +95,3 @@ test('scrubBreadcrumb: адреси переходів і запитів без 
   assert.deepEqual(scrubBreadcrumb({ message: 'click' }), { message: 'click' });
 });
 
-test('sentryTestMessage: упізнаваний текст із часом', () => {
-  assert.equal(sentryTestMessage(Date.UTC(2026, 11, 7, 18, 0, 0)), 'Sentry test error 2026-12-07T18:00:00.000Z');
-});

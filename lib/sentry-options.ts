@@ -14,6 +14,7 @@ export type SentryBaseOptions = {
   environment: string;
   tracesSampleRate: number;
   sendDefaultPii: false;
+  traceLifecycle: 'static';
 };
 
 /** Частка запитів із трасуванням: локально — усі, у продакшні — 10 %. */
@@ -29,8 +30,16 @@ export function sentryBaseOptions(env: SentryEnv): SentryBaseOptions {
     environment: env.vercelEnv || (isProd ? 'production' : 'development'),
     tracesSampleRate: isProd ? PROD_TRACES_SAMPLE_RATE : 1.0,
     sendDefaultPii: false,
+    // Режим транзакцій (не «stream», що став типовим у SDK 11): лише в ньому діє beforeSendTransaction,
+    // яким прибираємо особисте з трасувань (2026-12-07; SDK попереджав «beforeSendTransaction … ignored»).
+    traceLifecycle: 'static',
   };
 }
+
+/** Поля трасувань з адресами: лишаємо шлях без query. */
+const SPAN_URL_KEYS = ['url', 'http.url', 'url.full', 'http.target', 'url.path'];
+/** Поля трасувань лише з query — прибираємо цілком. */
+const SPAN_QUERY_KEYS = ['http.query', 'url.query'];
 
 const SENSITIVE_HEADERS = new Set(['cookie', 'set-cookie', 'authorization', 'x-forwarded-for', 'x-real-ip']);
 
@@ -71,10 +80,22 @@ export function scrubEvent<T>(event: T): T | null {
         }
       }
     }
+    scrubSpanData(isObject(e.contexts) ? e.contexts.trace : undefined);
+    if (Array.isArray(e.spans)) for (const span of e.spans) scrubSpanData(span);
     return event;
   } catch {
     return null;
   }
+}
+
+/** Дані одного кроку трасування (`span.data`): адреси без query, query-поля прибрано. */
+function scrubSpanData(span: unknown): void {
+  if (!isObject(span) || !isObject(span.data)) return;
+  const data = span.data;
+  for (const key of SPAN_URL_KEYS) {
+    if (typeof data[key] === 'string') data[key] = stripQuery(data[key] as string);
+  }
+  for (const key of SPAN_QUERY_KEYS) delete data[key];
 }
 
 /** Сліди перед помилкою (переходи, запити): адреси без query — там бувають токени й id користувача. */
@@ -91,9 +112,4 @@ export function scrubBreadcrumb<T>(crumb: T): T | null {
   } catch {
     return null;
   }
-}
-
-/** Тестова помилка для перевірки (лише не в продакшні): упізнаваний текст для пошуку в Sentry. */
-export function sentryTestMessage(nowMs: number): string {
-  return `Sentry test error ${new Date(nowMs).toISOString()}`;
 }
