@@ -7,7 +7,7 @@
 project: Croatia survival
 release: pre-MVP (з 2026-11-07 — робота через PR: Claude готує гілку й PR, власник мерджить; SQL — «Apply SQL» після Approve)
 supabase_project: "New app for learning" (ref mhdgozragkkogvxpjksp, eu-west-2)
-active_work: 2026-12-07 — заголовки безпеки; далі — A1 20–25 слів
+active_work: 2026-12-07 — індекси й RLS (M29); далі — A1 20–25 слів
 completed_slices: [VS-001, VS-002, VS-003, VS-004]
 content:                      # робоча база; уроки, модулі й граматика — 2026-10-27, решта — дати нижче
   lexemes: {published: 6192}   # 2026-11-12, після A2 v2; vulgar — 0
@@ -19,9 +19,9 @@ content:                      # робоча база; уроки, модулі 
   phrases: {A0: 27, A1: 59, A2: 56}
   assessments: {placement: 1, A0: 13, A1: 15, A2: 16}   # схема 2026-11-07: A0 232, A1 302, A2 260 (A1, A2 — наново 11-19)
   songs: 7                    # «Ситуації» → «Пісні», lib/songs.ts
-tests: {unit: 395, sql_files: 66, e2e_user: 20, failing: 0}   # npm test; supabase/tests/*.test.sql; e2e/user.spec.ts
+tests: {unit: 395, sql_files: 67, e2e_user: 20, failing: 0}   # npm test; supabase/tests/*.test.sql; e2e/user.spec.ts
 docs_limits: {PROJECT_STATE: 15 KB, HISTORY: 30 KB, SPEC_CHANGELOG: 30 KB, ТЗ і довідники: 60 KB, DECISIONS: без ліміту}   # рішення 2026-11-14
-last_updated: 2026-12-07 (#68–#79 у main)
+last_updated: 2026-12-07 (#68–#80 у main)
 ```
 
 ## Чинні рішення власника (коротко)
@@ -85,7 +85,7 @@ last_updated: 2026-12-07 (#68–#79 у main)
   - перевірки рівня: частини за хвилинами й ⅓ під мету (11-07) не реалізовано (мапа `lib/goals.ts` є, запасу ×1,5 немає); `skill_progress` ніде не показується;
   - для носія: порядки «Складіть» (`content/reviews/2026-11-16_sentence_orders.md`), `lexemes` (`content/reviews/2026-10-21_lexemes_*.md`), A2 v2 (омоніми, 7 перекладів), типові помилки v2, 25 сумнівних регістрів і відповідники (`content/reviews/2026-11-13_lexeme_labels.md`, `…_lexeme_standard_links.md`), *nastavnik*.
 - **Озвучення** — неофіційний Google TTS; лише після входу, ≤ 300 символів, ≤ 300 запитів на добу (M22).
-- **База** (Advisor, не терміново): RLS → `(select auth.uid())` (14), дублі політик, 24 FK без індексу. **Безпека:** захист від злитих паролів — лише Pro (прийнятий ризик).
+- **База** (Advisor): 28 дублів політик (адмін + свої) — PROPOSE; невикористані індекси — до навантаження не чіпати. **Безпека:** захист від злитих паролів — лише Pro (прийнятий ризик).
 - **Залежності:** next 16.4.6; `npm audit` — 6 (1 high), усі від `@ducanh2912/next-pwa`, лише під час збірки; override — PROPOSE; `npm audit` раз на місяць.
 - **Sentry:** source maps — за бажанням. **CSP:** повна — лише звіт; діюча — після тижня без звітів.
 
