@@ -1,22 +1,52 @@
 #!/bin/bash
-# Локальна копія бази для перевірки міграцій, пакетів контенту й SQL-тестів (для хмарних сесій Claude; Linux + PostgreSQL 16).
-# Postgres на сокеті /tmp, порт 5491, дані — /tmp/pgcur. Запуск: bash scripts/dev/curdb.sh   (~1 хв)
-# Лише підняти вже створену базу після перезапуску машини: bash scripts/dev/curdb.sh --start
+# Локальна копія бази для перевірки міграцій, пакетів контенту й SQL-тестів (хмарні сесії Claude і CI; Linux + PostgreSQL).
+# Запуск: bash scripts/dev/curdb.sh   (~1 хв). Лише підняти вже створену базу після перезапуску машини: --start
+#   Свій сервер: найновіший PostgreSQL з /usr/lib/postgresql, сокет /tmp, порт 5491, дані — /tmp/pgcur;
+#   сортування en_US.UTF-8, як у робочій базі (Supabase), якщо локаль є (немає — попередження і стандартне).
+#   Чужий порожній сервер (CI: контейнер postgres:17): CURDB_HOST=127.0.0.1 CURDB_PORT=5491 bash scripts/dev/curdb.sh
+#   Дані з іншої копії репозиторію (CI: стан main, scripts/dev/apply_like_prod.sh): CURDB_ROOT=<тека>
 # Сиди (scripts/dev/seed/) — мінімальна імітація Supabase і слова з робочої бази, яких немає в пакетах; даних користувачів немає.
+#
+# Список нижче — історія до 2026-11-28 (заморожено, рішення власника 2026-12-07): нових рядків не дописувати.
+# Нові файли запускаються в кінці самі: спершу нові сиди, потім scripts/db/apply.sh — той самий скрипт і той самий
+# порядок, що й «Apply SQL (production)» (migrations/, потім data_fixes/, за назвою).
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
-A="$(cd "$HERE/../../supabase" && pwd)"; S="$HERE/seed"
-D=/tmp/pgcur; P=5491; B=/usr/lib/postgresql/16/bin
+ROOT="${CURDB_ROOT:-$(cd "$HERE/../.." && pwd)}"
+A="$(cd "$ROOT/supabase" && pwd)"; S="$ROOT/scripts/dev/seed"
+D=/tmp/pgcur; P="${CURDB_PORT:-5491}"; H="${CURDB_HOST:-/tmp}"
+B="$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)"
+PSQL=(psql -h "$H" -p "$P" -U postgres -X)
 if [ "$1" = "--start" ]; then
   su postgres -c "$B/pg_ctl -D $D/data -o '-p $P -k /tmp' -l $D/log start" >/dev/null 2>&1 || true
-  sleep 1; psql -h /tmp -p $P -U postgres -Atc "select 'ok: lexemes=' || count(*) from lexemes"; exit 0
+  sleep 1; "${PSQL[@]}" -Atc "select 'ok: lexemes=' || count(*) from lexemes"; exit 0
 fi
-su postgres -c "$B/pg_ctl -D $D/data stop -m fast" >/dev/null 2>&1 || true
-rm -rf $D; mkdir -p $D; chown postgres $D
-su postgres -c "$B/initdb -D $D/data -A trust -U postgres >/dev/null"
-su postgres -c "$B/pg_ctl -D $D/data -o '-p $P -k /tmp' -l $D/log start >/dev/null"
-sleep 1
-run() { psql -h /tmp -p $P -U postgres -q -v ON_ERROR_STOP=1 -f "$1" >/dev/null || { echo "FAILED: $1"; exit 1; }; echo "applied $(basename "$1")"; }
+if [ -n "${CURDB_HOST:-}" ]; then
+  # Чужий сервер: лише порожній (свіжий контейнер), бо базу не перестворюємо
+  if [ "$("${PSQL[@]}" -Atc "select count(*) from pg_namespace where nspname in ('ops', 'auth')")" != "0" ]; then
+    echo "Сервер $H:$P не порожній (є схеми ops / auth) — curdb.sh потрібен свіжий сервер."; exit 1
+  fi
+else
+  LOCALE=()
+  if locale -a 2>/dev/null | grep -qiE '^en_US\.utf-?8$'; then
+    LOCALE=(--locale=en_US.UTF-8 -E UTF8)
+  else
+    echo "Увага: немає локалі en_US.UTF-8 — сортування не як у робочій базі (додати: localedef -i en_US -f UTF-8 en_US.UTF-8)."
+  fi
+  su postgres -c "$B/pg_ctl -D $D/data stop -m fast" >/dev/null 2>&1 || true
+  rm -rf $D; mkdir -p $D; chown postgres $D
+  su postgres -c "$B/initdb -D $D/data -A trust -U postgres ${LOCALE[*]} >/dev/null"
+  su postgres -c "$B/pg_ctl -D $D/data -o '-p $P -k /tmp' -l $D/log start >/dev/null"
+  sleep 1
+fi
+"${PSQL[@]}" -Atc "select 'PostgreSQL ' || current_setting('server_version') || ', сортування ' || datcollate from pg_database where datname = current_database()"
+declare -A RAN=()   # запущені файли: migrations/…, data_fixes/…, seed/…
+run() {
+  [ -e "$1" ] || { echo "FAILED: немає файлу $1 (нові файли в цей список не дописують — вони запускаються в кінці самі)"; exit 1; }
+  "${PSQL[@]}" -q -v ON_ERROR_STOP=1 -f "$1" >/dev/null || { echo "FAILED: $1"; exit 1; }
+  RAN["$(basename "$(dirname "$1")")/$(basename "$1")"]=1
+  echo "applied $(basename "$1")"
+}
 run $S/supabase_stub.sql
 for f in $A/migrations/*.sql; do
   case "$f" in *m10_*|*m11_*|*m12_*|*m13_*|*m24_*|*m25_*) continue;; esac
@@ -201,4 +231,19 @@ run $A/data_fixes/20261119_a2_dupes_1_lessons.sql
 for f in $A/data_fixes/20261119_a2_dupes_2_tests_a1_part*.sql $A/data_fixes/20261119_a2_dupes_2_tests_a2_part*.sql; do run "$f"; done
 # письмо й переказ у решті уроків A1 (A1.2–A1.13), 2026-11-28; з A1.11 переказ — ua → hr
 for f in $A/data_fixes/20261128_writing_a1_*.sql; do run "$f"; done
-echo "Готово. Тести: for t in supabase/tests/*.sql; do psql -h /tmp -p $P -U postgres -q -v ON_ERROR_STOP=1 -f \$t | tail -1; done"
+# ── Кінець історичного списку. Далі — як у робочій базі (рішення власника 2026-12-07) ──
+# 1. Сиди, яких немає в списку вище (дані, що вже є в робочій базі), — за назвою, до нових пакетів
+for f in "$S"/*.sql; do
+  [ -n "${RAN["seed/$(basename "$f")"]+x}" ] || run "$f"
+done
+# 2. Усе, що запущено вище, — у журнал ops.sql_journal як уже запущене (журнал створює міграція M20 зі списку вище)
+done_list="$(printf '%s\n' "${!RAN[@]}" | grep -E '^(migrations|data_fixes)/' | sort | paste -sd ',' -)"
+"${PSQL[@]}" -q -v ON_ERROR_STOP=1 -v list="$done_list" >/dev/null <<'SQL'
+insert into ops.sql_journal (filename, applied_by)
+select f, 'curdb' from unnest(string_to_array(:'list', ',')) as f
+on conflict (filename) do nothing;
+SQL
+# 3. Решта SQL-файлів — тим самим скриптом і в тому самому порядку, що й «Apply SQL (production)»
+if [ "${H#/}" != "$H" ]; then DB_URL="postgresql:///postgres?host=$H&port=$P&user=postgres"; else DB_URL="postgresql://postgres@$H:$P/postgres"; fi
+SQL_ROOT="$A" SUPABASE_DB_URL="$DB_URL" APPLY_RESET_STATS=0 APPLY_TARGET="на локальній базі (curdb.sh)" GITHUB_STEP_SUMMARY=/dev/null bash "$HERE/../db/apply.sh"
+echo "Готово. Тести: bash scripts/dev/sqltests.sh"

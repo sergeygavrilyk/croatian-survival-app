@@ -15,6 +15,8 @@
 #    не вдалося — лише попередження.
 #
 # SQL_ROOT — інша тека supabase/ (для самоперевірки скрипта на локальній базі).
+# APPLY_RESET_STATS=0 — без кроку 5, APPLY_TARGET — підпис бази в заголовку (локальна база: scripts/dev/curdb.sh
+# і scripts/dev/apply_like_prod.sh у CI).
 set -euo pipefail
 
 : "${SUPABASE_DB_URL:?Немає SUPABASE_DB_URL (секрет середовища production)}"
@@ -29,12 +31,13 @@ psql_db() { psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 "$@"; }
 say() { echo "$*"; echo "$*" >> "$SUMMARY"; }
 show_log() { echo '```' >> "$SUMMARY"; grep -E "NOTICE|WARNING|ERROR|DETAIL|HINT|CONTEXT" "$LOG" | sed 's/^psql:[^ ]* //' | head -40 | tee -a "$SUMMARY" || true; echo '```' >> "$SUMMARY"; }
 
-say "## Застосування SQL у робочій базі"
+say "## Застосування SQL ${APPLY_TARGET:-у робочій базі}"
 
 # 5. Очищення статистики запитів після запуску файлів (див. шапку). Спрацьовує й тоді, коли файл упав.
 touched=0
 reset_stats() {
   [ "$touched" -eq 1 ] || return 0
+  [ "${APPLY_RESET_STATS:-1}" = 1 ] || return 0   # локальна база в CI / curdb.sh — статистики Supabase там немає
   if psql_db -c "select extensions.pg_stat_statements_reset()" >/dev/null 2>&1; then
     say "🧹 Статистику запитів (pg_stat_statements) очищено — щоб моніторинг Supabase не витрачав Disk IO."
   else

@@ -1,6 +1,6 @@
 # Автоматичні перевірки після кожного push і pull request (docs/TESTING.md §4).
-# Збірка й тести без входу — з підставними адресами Supabase, SQL-тести — на чистій локальній Postgres у GitHub
-# (scripts/dev/curdb.sh), без доступу до робочої бази. E2E з тестовим акаунтом (робота e2e-user, рішення власника
+# Збірка й тести без входу — з підставними адресами Supabase, SQL-тести — на чистій PostgreSQL 17 у контейнері GitHub
+# (scripts/dev/apply_like_prod.sh: стан main, потім нові файли PR, як «Apply SQL»), без доступу до робочої бази. E2E з тестовим акаунтом (робота e2e-user, рішення власника
 # 2026-11-14) — з репозиторних секретів E2E_EMAIL, E2E_PASSWORD, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY;
 # немає секретів (ще не додано або PR із форку) — робота пропускає кроки й лишається зеленою.
 # Оновлення залежностей (рішення власника 2026-12-07): на PR від Dependabot E2E з входом не запускається і не стає
@@ -71,6 +71,24 @@ jobs:
     name: SQL-тести (локальна Postgres)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # Як у робочій базі (рішення власника 2026-12-07): PostgreSQL 17 і сортування en_US.UTF-8 (до цього — 16 і стандартне;
+    # через різницю 2026-11-18 тести PR #60 пройшли в CI і впали в робочій базі). Порожній контейнер на кожен запуск.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_INITDB_ARGS: --locale=en_US.UTF-8 --encoding=UTF8
+        ports:
+          - 5491:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      CURDB_HOST: 127.0.0.1
+      CURDB_PORT: 5491
     steps:
       - uses: actions/checkout@v7
         with:
@@ -96,15 +114,17 @@ jobs:
           python3 -B scripts/lexeme_checks.py --selftest
           python3 -B scripts/hint_checks.py --selftest
           for f in scripts/writing_data_*.py; do b=$(basename "$f" .py); python3 -B scripts/gen_writing.py "${b#writing_data_}" --hints > /dev/null; done
-      - name: PostgreSQL 16
+      - name: Клієнт psql
         if: steps.scope.outputs.skip != 'true'
         run: |
-          if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then
-            sudo apt-get update -q && sudo apt-get install -y -q postgresql-16
-          fi
-      - name: Локальна база (міграції + пакети контенту)
+          command -v psql >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q postgresql-client; }
+          psql --version
+      # База = стан main (HEAD^1), потім нові SQL-файли й тести PR — тим самим scripts/db/apply.sh і в тому самому порядку,
+      # що й «Apply SQL (production)» після мержу (рішення власника 2026-12-07; 2026-11-17 порядок файлів PR #57 у CI
+      # і в робочій базі був різний). Підсумок запуску — у Summary, як у «Apply SQL».
+      - name: База як main, потім нові SQL-файли PR — як «Apply SQL»
         if: steps.scope.outputs.skip != 'true'
-        run: sudo bash scripts/dev/curdb.sh
+        run: bash scripts/dev/apply_like_prod.sh HEAD^1
       - name: SQL-тести
         if: steps.scope.outputs.skip != 'true'
         run: bash scripts/dev/sqltests.sh
