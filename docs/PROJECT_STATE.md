@@ -7,7 +7,7 @@
 project: Croatia survival
 release: pre-MVP (з 2026-11-07 — робота через PR: Claude готує гілку й PR, власник мерджить; SQL — «Apply SQL» після Approve)
 supabase_project: "New app for learning" (ref mhdgozragkkogvxpjksp, eu-west-2)
-active_work: 2026-12-07 — «Apply SQL» однією транзакцією; далі — A1 20–25 слів
+active_work: 2026-12-07 — заголовки безпеки; далі — A1 20–25 слів
 completed_slices: [VS-001, VS-002, VS-003, VS-004]
 content:                      # робоча база; уроки, модулі й граматика — 2026-10-27, решта — дати нижче
   lexemes: {published: 6192}   # 2026-11-12, після A2 v2; vulgar — 0
@@ -19,9 +19,9 @@ content:                      # робоча база; уроки, модулі 
   phrases: {A0: 27, A1: 59, A2: 56}
   assessments: {placement: 1, A0: 13, A1: 15, A2: 16}   # схема 2026-11-07: A0 232, A1 302, A2 260 (A1, A2 — наново 11-19)
   songs: 7                    # «Ситуації» → «Пісні», lib/songs.ts
-tests: {unit: 388, sql_files: 66, e2e_user: 20, failing: 0}   # npm test; supabase/tests/*.test.sql; e2e/user.spec.ts
+tests: {unit: 395, sql_files: 66, e2e_user: 20, failing: 0}   # npm test; supabase/tests/*.test.sql; e2e/user.spec.ts
 docs_limits: {PROJECT_STATE: 15 KB, HISTORY: 30 KB, SPEC_CHANGELOG: 30 KB, ТЗ і довідники: 60 KB, DECISIONS: без ліміту}   # рішення 2026-11-14
-last_updated: 2026-12-07 (#68–#77 у main)
+last_updated: 2026-12-07 (#68–#79 у main)
 ```
 
 ## Чинні рішення власника (коротко)
@@ -93,4 +93,4 @@ last_updated: 2026-12-07 (#68–#77 у main)
 
 1. **A1 — 20–25 слів** по модулях (`lesson-topic-rebuild`); A2.11 — звірити з новими уроками A1.11.
 2. Перевірки рівня — запас ×1,5, ⅓ з модулів мети, частини за хвилинами, `skill_progress` у «Профілі»; письмо й переказ у перевірках A1 — після «ок» на формат.
-3. «Apply SQL»: як прибрати змерджений файл, що впав у робочій базі (запускатиметься щоразу) — PROPOSE.
+3. Через тиждень — звіти CSP у Sentry → повну CSP зробити діючою (PROPOSE).
