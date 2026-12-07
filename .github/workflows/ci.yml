@@ -75,6 +75,12 @@ jobs:
       - name: Уже змерджені SQL-файли не змінено
         if: github.event_name == 'pull_request'
         run: bash scripts/dev/check_frozen_sql.sh HEAD^1 HEAD
+      # Правила генераторів контенту (Python, без бази): мітки слів, підказки письма й переказу (з 2026-11-28)
+      - name: Перевірки генераторів контенту
+        run: |
+          python3 -B scripts/lexeme_checks.py --selftest
+          python3 -B scripts/hint_checks.py --selftest
+          for f in scripts/writing_data_*.py; do b=$(basename "$f" .py); python3 -B scripts/gen_writing.py "${b#writing_data_}" --hints > /dev/null; done
       - name: PostgreSQL 16
         run: |
           if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then
