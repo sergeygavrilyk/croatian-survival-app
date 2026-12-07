@@ -7,7 +7,7 @@
 project: Croatia survival
 release: pre-MVP (з 2026-11-07 — робота через PR: Claude готує гілку й PR, власник мерджить; SQL — «Apply SQL» після Approve)
 supabase_project: "New app for learning" (ref mhdgozragkkogvxpjksp, eu-west-2)
-active_work: 2026-12-07 — «Apply SQL» однією транзакцією; далі — A1 20–25 слів
+active_work: 2026-12-07 — заголовки безпеки; далі — A1 20–25 слів
 completed_slices: [VS-001, VS-002, VS-003, VS-004]
 content:                      # робоча база; уроки, модулі й граматика — 2026-10-27, решта — дати нижче
   lexemes: {published: 6192}   # 2026-11-12, після A2 v2; vulgar — 0
@@ -19,9 +19,9 @@ content:                      # робоча база; уроки, модулі 
   phrases: {A0: 27, A1: 59, A2: 56}
   assessments: {placement: 1, A0: 13, A1: 15, A2: 16}   # схема 2026-11-07: A0 232, A1 302, A2 260 (A1, A2 — наново 11-19)
   songs: 7                    # «Ситуації» → «Пісні», lib/songs.ts
-tests: {unit: 388, sql_files: 66, e2e_user: 20, failing: 0}   # npm test; supabase/tests/*.test.sql; e2e/user.spec.ts
+tests: {unit: 395, sql_files: 66, e2e_user: 20, failing: 0}   # npm test; supabase/tests/*.test.sql; e2e/user.spec.ts
 docs_limits: {PROJECT_STATE: 15 KB, HISTORY: 30 KB, SPEC_CHANGELOG: 30 KB, ТЗ і довідники: 60 KB, DECISIONS: без ліміту}   # рішення 2026-11-14
-last_updated: 2026-12-07 (#68–#78 у main)
+last_updated: 2026-12-07 (#68–#79 у main)
 ```
 
 ## Чинні рішення власника (коротко)
@@ -45,7 +45,7 @@ last_updated: 2026-12-07 (#68–#78 у main)
 - **Git і SQL (2026-11-07, 11-16):** Claude — гілка й PR, власник — мерж, Approve SQL, `git pull`; SQL запускає «Apply SQL (production)» — файли й тести однією транзакцією, файл, що впав, — у `sql_journal_skip.txt` лише з «ок» (12-07); дрібні правки документів / CI — у найближчий PR.
 - **Документи (2026-11-11, 11-14, 11-19):** у PR; у проєкт claude.ai — ключові; у папку власника — нічого; рішення → `DECISIONS.md` (помісячно в архів), ТЗ + `SPEC_CHANGELOG.md`; змерджений SQL не змінюється (CI); подробиці — `CLAUDE.md`.
 - **Skills (11-13):** до першої зміни — усі за таблицею в `CLAUDE.md`, назвати власнику. **CI (11-14, 11-16, 12-07):** `e2e-user` на кожному PR, паралельно; крім PR Dependabot (Next.js / Supabase — через гілку Claude); лише `package*.json` — без SQL-тестів; SQL — як «Apply SQL» (PG 17); після мержу E2E з входом — лише Dependabot.
-- **Моніторинг (12-07):** Sentry — лише з `NEXT_PUBLIC_SENTRY_DSN`, без особистих даних, Replay вимкнено (ARCHITECTURE §97).
+- **Моніторинг і заголовки (12-07):** Sentry — лише з DSN, без особистих даних; заголовки безпеки (ARCHITECTURE §97).
 - **Внутрішні документи (2026-11-14):** аудити, ADR, безпека, економіка — лише в проєкті claude.ai `internal/`, не в репозиторії (він публічний).
 - **Робоча база й тести (2026-11-06 / 07):** база — лише читання; інші зміни — з дозволу на кожен запуск; тести не послаблювати без «ок».
 
@@ -87,7 +87,7 @@ last_updated: 2026-12-07 (#68–#78 у main)
 - **Озвучення** — неофіційний Google TTS; лише після входу, ≤ 300 символів, ≤ 300 запитів на добу (M22).
 - **База** (Advisor, не терміново): RLS → `(select auth.uid())` (14), дублі політик, 24 FK без індексу. **Безпека:** захист від злитих паролів — лише Pro (прийнятий ризик).
 - **Залежності:** next 16.4.6; `npm audit` — 6 (1 high), усі від `@ducanh2912/next-pwa`, лише під час збірки; override — PROPOSE; `npm audit` раз на місяць.
-- **Sentry:** перевірено 12-07; `SENTRY_AUTH_TOKEN` (source maps) — за бажанням власника.
+- **Sentry:** source maps — за бажанням. **CSP:** повна — лише звіт; діюча — після тижня без звітів.
 
 ## Рекомендовані наступні 3 задачі
 

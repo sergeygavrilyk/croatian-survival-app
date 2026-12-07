@@ -90,6 +90,13 @@ This allows changing AI provider without rewriting the product.
 
 ## 97. Security
 
+**Заголовки безпеки (рішення власника 2026-12-07).** `next.config.ts` → `headers()` для всіх адрес, значення — `lib/security-headers.ts` (+ тест, smoke E2E):
+- `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`;
+- `Permissions-Policy`: мікрофон — лише свій сайт (вимова), камера, геолокація, оплата та інше — вимкнено;
+- `Content-Security-Policy` (діє) — лише безпечні правила: `frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'`;
+- `Content-Security-Policy-Report-Only` — повна політика (свій сайт; Supabase з `NEXT_PUBLIC_SUPABASE_URL` — https + wss; Sentry з DSN; звук `/api/tts`; шрифти next/font — свої); браузер нічого не блокує, порушення — у консоль і, з DSN, у Sentry (security endpoint). Зробити повну політику діючою — окремим рішенням, коли звітів не буде;
+- HSTS ставить хостинг, у `next.config.ts` не дублюється.
+
 Required:
 - encrypted communication;
 - secure authentication;

@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import withPWAInit from "@ducanh2912/next-pwa";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import { pageCacheRules } from "./lib/pwa-cache.ts";
+import { securityHeaders } from "./lib/security-headers.ts";
 
 const withPWA = withPWAInit({
   dest: "public",
@@ -27,6 +28,19 @@ const buildId = process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMI
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   env: { NEXT_PUBLIC_BUILD_ID: buildId },
+  // Заголовки безпеки для всіх сторінок і файлів (lib/security-headers.ts): повна CSP — поки лише звіт.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: securityHeaders({
+          supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+          sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+          dev: process.env.NODE_ENV === "development",
+        }),
+      },
+    ];
+  },
 };
 
 // Sentry (рішення власника 2026-12-07): збірка без SENTRY_AUTH_TOKEN працює, лише без завантаження source maps
