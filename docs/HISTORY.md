@@ -7,7 +7,8 @@
 
 | Дата | Що зроблено | PR | Подробиці |
 |---|---|---|---|
-| 2026-12-07 | Моніторинг помилок Sentry (`@sentry/nextjs` 11): браузер, сервер, edge, `global-error`; лише з `NEXT_PUBLIC_SENTRY_DSN`; без особистих даних (`lib/sentry-options.ts` + тест); перевірка `/api/sentry-test` (лише локально) | цей PR | опис PR |
+| 2026-12-07 | CI, другий PR: на `main` запуски не скасовуються, E2E з входом після мержу — лише для Dependabot, браузер Playwright з кешу без apt, `check_doc_sizes.sh`, `npm test` без списку, ліміти часу «Apply SQL», дії за хешем | цей PR | опис PR |
+| 2026-12-07 | Моніторинг помилок Sentry (`@sentry/nextjs` 11): браузер, сервер, edge, `global-error`; лише з `NEXT_PUBLIC_SENTRY_DSN`; без особистих даних (`lib/sentry-options.ts` + тест); перевірка `/api/sentry-test` (лише локально) | #75 | опис PR |
 | 2026-12-07 | SQL у CI як у робочій базі: контейнер PostgreSQL 17 з `en_US.UTF-8`, база = стан `main`, нові файли PR — `scripts/db/apply.sh` за назвою (`scripts/dev/apply_like_prod.sh`); `curdb.sh` — історичний список заморожено, нові файли й сиди запускаються самі | #74 | опис PR |
 | 2026-12-07 | CI для оновлень Dependabot: E2E з входом пропущено й поза спільною чергою (Next.js / Supabase — червоне, через гілку Claude, `scripts/dev/dependabot_core_bump.mjs`), SQL-тести — пропущено, якщо PR змінює лише `package*.json`; листопадові рішення — в `docs/archive/DECISIONS_2026-11.md` | #73 | опис PR |
 | 2026-12-07 | Оновлення залежностей від Dependabot (мінорні й патч-версії, у т. ч. виправлення вразливостей): #69, #72, #70 (cross-spawn), #71 (terser — ще відкритий); #70 і #71 блокувала скасована черга E2E — перезапущено | #69–#72 | описи PR |

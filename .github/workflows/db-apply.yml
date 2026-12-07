@@ -30,10 +30,11 @@ permissions:
 jobs:
   plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       tests: ${{ steps.plan.outputs.tests }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - id: plan
@@ -68,8 +69,10 @@ jobs:
     needs: plan
     runs-on: ubuntu-latest
     environment: production
+    # Найдовший запуск досі — 74 с; ліміт рахується після Approve (рішення власника 2026-12-07)
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Перевірити psql
         run: psql --version
       - name: Застосувати SQL
