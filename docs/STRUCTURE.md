@@ -32,6 +32,8 @@ e2e/                E2E Playwright: smoke.spec.ts (без входу, і в CI),
 .github/workflows/  ci.yml — CI після кожного push: lint, unit, збірка, типи, smoke E2E, SQL-тести
 supabase/functions/ Edge Functions (generate-audio)
 proxy.ts            захист маршрутів, оновлення сесії Supabase, cookie `cs_uid` (чия офлайн-черга)
+instrumentation.ts  Sentry для сервера й edge (+ `onRequestError`); `sentry.server.config.ts`, `sentry.edge.config.ts`
+instrumentation-client.ts  Sentry у браузері; налаштування й очищення особистих даних — `lib/sentry-options.ts` (з 2026-12-07)
 docs/               ТЗ і стан проєкту
 scripts/legacy/     скрипти першої версії (check.py, data.json, generate_*.py; перенесено з кореня 2026-11-03, ніде не використовуються)
 ```

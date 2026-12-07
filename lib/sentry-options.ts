@@ -53,11 +53,12 @@ export function stripQuery(url: string): string {
 export function scrubEvent<T>(event: T): T | null {
   try {
     if (!isObject(event)) return event;
-    const user = event.user;
+    const e = event as Loose;
+    const user = e.user;
     if (isObject(user)) {
-      event.user = typeof user.id === 'string' || typeof user.id === 'number' ? { id: user.id } : undefined;
+      e.user = typeof user.id === 'string' || typeof user.id === 'number' ? { id: user.id } : undefined;
     }
-    const request = event.request;
+    const request = e.request;
     if (isObject(request)) {
       delete request.cookies;
       delete request.data;
@@ -80,7 +81,7 @@ export function scrubEvent<T>(event: T): T | null {
 export function scrubBreadcrumb<T>(crumb: T): T | null {
   try {
     if (!isObject(crumb)) return crumb;
-    const data = crumb.data;
+    const data = (crumb as Loose).data;
     if (isObject(data)) {
       for (const key of ['url', 'from', 'to']) {
         if (typeof data[key] === 'string') data[key] = stripQuery(data[key] as string);
