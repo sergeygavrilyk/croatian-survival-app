@@ -3,6 +3,9 @@
 # (scripts/dev/curdb.sh), без доступу до робочої бази. E2E з тестовим акаунтом (робота e2e-user, рішення власника
 # 2026-11-14) — з репозиторних секретів E2E_EMAIL, E2E_PASSWORD, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY;
 # немає секретів (ще не додано або PR із форку) — робота пропускає кроки й лишається зеленою.
+# Оновлення залежностей (рішення власника 2026-12-07): на PR від Dependabot E2E з входом не запускається і не стає
+# в спільну чергу (без Next.js / Supabase — пропущено, з ними — червоне: Claude готує свою гілку з тим самим оновленням);
+# SQL-тести пропускаються, якщо PR змінює лише package.json / package-lock.json.
 name: CI
 
 on:
@@ -72,23 +75,38 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2   # merge commit of a PR + main tip, for the frozen-SQL check
-      - name: Уже змерджені SQL-файли не змінено
+      # Лише package.json / package-lock.json (оновлення бібліотек) — базу не зачіпає, SQL-тести пропускаємо (рішення 2026-12-07)
+      - name: Що змінено в PR
+        id: scope
         if: github.event_name == 'pull_request'
+        run: |
+          changed=$(git diff --name-only HEAD^1 HEAD)
+          echo "$changed"
+          if [ -n "$changed" ] && ! echo "$changed" | grep -qvxE 'package(-lock)?\.json'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::SQL-тести пропущено: у PR змінено лише package.json / package-lock.json (рішення власника 2026-12-07)"
+          fi
+      - name: Уже змерджені SQL-файли не змінено
+        if: github.event_name == 'pull_request' && steps.scope.outputs.skip != 'true'
         run: bash scripts/dev/check_frozen_sql.sh HEAD^1 HEAD
       # Правила генераторів контенту (Python, без бази): мітки слів, підказки письма й переказу (з 2026-11-28)
       - name: Перевірки генераторів контенту
+        if: steps.scope.outputs.skip != 'true'
         run: |
           python3 -B scripts/lexeme_checks.py --selftest
           python3 -B scripts/hint_checks.py --selftest
           for f in scripts/writing_data_*.py; do b=$(basename "$f" .py); python3 -B scripts/gen_writing.py "${b#writing_data_}" --hints > /dev/null; done
       - name: PostgreSQL 16
+        if: steps.scope.outputs.skip != 'true'
         run: |
           if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then
             sudo apt-get update -q && sudo apt-get install -y -q postgresql-16
           fi
       - name: Локальна база (міграції + пакети контенту)
+        if: steps.scope.outputs.skip != 'true'
         run: sudo bash scripts/dev/curdb.sh
       - name: SQL-тести
+        if: steps.scope.outputs.skip != 'true'
         run: bash scripts/dev/sqltests.sh
 
   e2e-user:
@@ -99,9 +117,10 @@ jobs:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    # Один тестовий акаунт — запуски по черзі, не паралельно
+    # Один тестовий акаунт — запуски по черзі, не паралельно. PR від Dependabot тест із входом не запускають, тож у спільну
+    # чергу не стають: у ній чекає лише один запуск, решту GitHub скасовує (так 2026-12-07 заблокувались #70 і #71)
     concurrency:
-      group: e2e-test-account
+      group: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && format('e2e-dependabot-{0}', github.ref) || 'e2e-test-account' }}
       cancel-in-progress: false
     env:
       # Справжні адреси Supabase (перекривають підставні вище): NEXT_PUBLIC_* вшиваються в збірку
@@ -110,8 +129,17 @@ jobs:
       E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
       E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
     steps:
+      # PR від Dependabot (секретів у нього немає): без Next.js / Supabase — пропущено, з ними — червоне (рішення 2026-12-07)
+      - uses: actions/checkout@v7
+        if: github.event.pull_request.user.login == 'dependabot[bot]'
+        with:
+          fetch-depth: 2
+      - name: Оновлення від Dependabot — чи є Next.js / Supabase
+        if: github.event.pull_request.user.login == 'dependabot[bot]'
+        run: node scripts/dev/dependabot_core_bump.mjs HEAD^1 HEAD
       - name: Чи є секрети тестового акаунта
         id: secrets
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
         run: |
           if [ -n "$E2E_EMAIL" ] && [ -n "$E2E_PASSWORD" ] && [ -n "$NEXT_PUBLIC_SUPABASE_URL" ] && [ -n "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
