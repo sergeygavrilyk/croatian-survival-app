@@ -7,7 +7,7 @@
 project: Croatia survival
 release: pre-MVP (з 2026-11-07 — робота через PR: Claude готує гілку й PR, власник мерджить; SQL — «Apply SQL» після Approve)
 supabase_project: "New app for learning" (ref mhdgozragkkogvxpjksp, eu-west-2)
-active_work: 2026-12-07 — CI, другий PR; далі — «Apply SQL»: тести до запису, A1 20–25 слів
+active_work: 2026-12-07 — «Apply SQL» однією транзакцією; далі — A1 20–25 слів
 completed_slices: [VS-001, VS-002, VS-003, VS-004]
 content:                      # робоча база; уроки, модулі й граматика — 2026-10-27, решта — дати нижче
   lexemes: {published: 6192}   # 2026-11-12, після A2 v2; vulgar — 0
@@ -21,7 +21,7 @@ content:                      # робоча база; уроки, модулі 
   songs: 7                    # «Ситуації» → «Пісні», lib/songs.ts
 tests: {unit: 388, sql_files: 66, e2e_user: 20, failing: 0}   # npm test; supabase/tests/*.test.sql; e2e/user.spec.ts
 docs_limits: {PROJECT_STATE: 15 KB, HISTORY: 30 KB, SPEC_CHANGELOG: 30 KB, ТЗ і довідники: 60 KB, DECISIONS: без ліміту}   # рішення 2026-11-14
-last_updated: 2026-12-07 (#68–#76 у main; цей PR — доробка Sentry)
+last_updated: 2026-12-07 (#68–#77 у main)
 ```
 
 ## Чинні рішення власника (коротко)
@@ -42,7 +42,7 @@ last_updated: 2026-12-07 (#68–#76 у main; цей PR — доробка Sentry
 - **Тренажер:** лише вивчені слова.
 - **AI:** через `AIProvider`, моделі по черзі (`lib/ai-fallback.ts`); «Мені потрібно сказати…»: перевірені фрази → збережений переклад → AI. **Мовлення:** Web Speech API (hr-HR).
 - **Дизайн:** навігація «Сьогодні · Уроки · Практика · Ситуації · Профіль»; колір рівня, емодзі модуля; талісман — *Pjegica*, *Šime*, *Točka* (M18).
-- **Git і SQL (2026-11-07, 11-16):** Claude — гілка й PR, власник — мерж, Approve SQL, `git pull`; SQL запускає «Apply SQL (production)»; дрібні правки документів / CI — у найближчий PR.
+- **Git і SQL (2026-11-07, 11-16):** Claude — гілка й PR, власник — мерж, Approve SQL, `git pull`; SQL запускає «Apply SQL (production)» — файли й тести однією транзакцією (12-07); дрібні правки документів / CI — у найближчий PR.
 - **Документи (2026-11-11, 11-14, 11-19):** у PR; у проєкт claude.ai — ключові; у папку власника — нічого; рішення → `DECISIONS.md` (помісячно в архів), ТЗ + `SPEC_CHANGELOG.md`; змерджений SQL не змінюється (CI); подробиці — `CLAUDE.md`.
 - **Skills (11-13):** до першої зміни — усі за таблицею в `CLAUDE.md`, назвати власнику. **CI (11-14, 11-16, 12-07):** `e2e-user` на кожному PR, паралельно; крім PR Dependabot (Next.js / Supabase — через гілку Claude); лише `package*.json` — без SQL-тестів; SQL — як «Apply SQL» (PG 17); після мержу E2E з входом — лише Dependabot.
 - **Моніторинг (12-07):** Sentry — лише з `NEXT_PUBLIC_SENTRY_DSN`, без особистих даних, Replay вимкнено (ARCHITECTURE §97).
@@ -86,11 +86,11 @@ last_updated: 2026-12-07 (#68–#76 у main; цей PR — доробка Sentry
   - для носія: порядки «Складіть» (`content/reviews/2026-11-16_sentence_orders.md`), `lexemes` (`content/reviews/2026-10-21_lexemes_*.md`), A2 v2 (омоніми, 7 перекладів), типові помилки v2, 25 сумнівних регістрів і відповідники (`content/reviews/2026-11-13_lexeme_labels.md`, `…_lexeme_standard_links.md`), *nastavnik*.
 - **Озвучення** — неофіційний Google TTS; лише після входу, ≤ 300 символів, ≤ 300 запитів на добу (M22).
 - **База** (Advisor, не терміново): RLS → `(select auth.uid())` (14), дублі політик, 24 FK без індексу. **Безпека:** захист від злитих паролів — лише Pro (прийнятий ризик).
-- **Залежності:** next 16.4.6; `npm audit` — 6 (1 high: `serialize-javascript`), усі від `@ducanh2912/next-pwa`, лише під час збірки, без виправлення — override — PROPOSE; `npm audit` раз на місяць.
-- **Sentry:** перевірено 12-07; `SENTRY_AUTH_TOKEN` (source maps) на хостингу — за бажанням власника.
+- **Залежності:** next 16.4.6; `npm audit` — 6 (1 high), усі від `@ducanh2912/next-pwa`, лише під час збірки; override — PROPOSE; `npm audit` раз на місяць.
+- **Sentry:** перевірено 12-07; `SENTRY_AUTH_TOKEN` (source maps) — за бажанням власника.
 
 ## Рекомендовані наступні 3 задачі
 
-1. **«Apply SQL»: тести до запису** (окремий PR): файли й тести однією транзакцією, тест упав — відкат.
-2. **A1 — 20–25 слів** по модулях (`lesson-topic-rebuild`); A2.11 — звірити з новими уроками A1.11.
-3. Перевірки рівня — запас ×1,5, ⅓ з модулів мети, частини за хвилинами, `skill_progress` у «Профілі»; письмо й переказ у перевірках A1 — після «ок» на формат.
+1. **A1 — 20–25 слів** по модулях (`lesson-topic-rebuild`); A2.11 — звірити з новими уроками A1.11.
+2. Перевірки рівня — запас ×1,5, ⅓ з модулів мети, частини за хвилинами, `skill_progress` у «Профілі»; письмо й переказ у перевірках A1 — після «ок» на формат.
+3. «Apply SQL»: як прибрати змерджений файл, що впав у робочій базі (запускатиметься щоразу) — PROPOSE.

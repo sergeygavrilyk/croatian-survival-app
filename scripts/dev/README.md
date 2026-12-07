@@ -9,6 +9,7 @@
 | `check_doc_sizes.sh` | Ліміти розміру документів (рішення 2026-11-14; 1 КБ = 1024 байти): `PROJECT_STATE` ≤ 15 КБ, `HISTORY` і `SPEC_CHANGELOG` ≤ 30 КБ, решта `docs/*.md` ≤ 60 КБ; `DECISIONS` — попередження про рішення минулих місяців. Запускає CI (робота `app`, з 2026-12-07); локально — `bash scripts/dev/check_doc_sizes.sh`. |
 | `seed/` | `supabase_stub.sql` — ролі `anon` / `authenticated`, схеми `auth`, `extensions`; `seed_*.sql` — модулі, уроки й слова з робочої бази, на які посилаються пакети. |
 | `tscheck.sh` + `tscheck/stubs.d.ts` | Перевірка типів окремих файлів без `node_modules`: `bash scripts/dev/tscheck.sh <файли>`. Помилки «implicitly any» — артефакти заглушок. |
+| `apply_selftest.sh` | Самоперевірка `scripts/db/apply.sh` в окремій тимчасовій базі `apply_selftest`: файли, журнал і тести — одна транзакція; після помилки (файл, тест, `rollback;` / `end;` у файлі, `commit;` у тесті) журнал і дані як до запуску. `bash scripts/dev/apply_selftest.sh`; у CI — на кожному PR. |
 | `sqltests.sh` | Усі SQL-тести (`supabase/tests/*.test.sql`) на локальній базі (той самий `CURDB_HOST` / `CURDB_PORT`, що й у `curdb.sh`): PASS / FAIL на файл, код виходу ≠ 0, якщо щось упало. Так само запускає CI (`.github/workflows/ci.yml`). |
 | `check_frozen_sql.sh` | Чи гілка не змінює й не видаляє SQL-файли, які вже є в `main` (`supabase/migrations/`, `supabase/data_fixes/`): «Apply SQL» запускає кожен файл один раз, тож виправлення — лише новим файлом. Запускати перед push; у CI — на кожному PR. |
 

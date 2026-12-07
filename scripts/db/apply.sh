@@ -4,17 +4,24 @@
 #   SUPABASE_DB_URL=postgresql://... bash scripts/db/apply.sh [тест.test.sql ...]
 #
 # 1. Журнал ops.sql_journal (міграція M20 — запускається щоразу, ідемпотентна) + baseline (supabase/sql_journal_baseline.txt).
-# 2. Нові файли — спершу supabase/migrations/*.sql, потім supabase/data_fixes/*.sql, за назвою (дата на початку).
-#    Файл з власними BEGIN / COMMIT — як є; без них — однією транзакцією (psql --single-transaction).
-#    Перша помилка зупиняє все: решта файлів не запускається, журнал фіксує лише успішні.
-# 3. Файл, уже записаний у журнал, не запускається вдруге, навіть якщо його змінили (лише попередження).
-# 4. Тести з аргументів (supabase/tests/*.test.sql, транзакція + ROLLBACK) — кожен має вивести «ALL TESTS PASSED».
+# 2. Перевірка без змін у базі: нові файли (яких немає в журналі) — спершу supabase/migrations/*.sql, потім
+#    supabase/data_fixes/*.sql, за назвою (дата на початку); тести з аргументів (supabase/tests/*.test.sql).
+#    Власні рядки «begin;» / «commit;» файлу прибираються з робочої копії (усе й так в одній транзакції). Інші команди
+#    транзакцій (rollback, savepoint, start transaction…) у новому файлі чи «зайве» в тесті — зупинка до запуску.
+# 3. ОДНА транзакція на весь запуск (рішення власника 2026-12-07): файли по черзі → запис кожного в журнал → тести.
+#    Помилка будь-де (файл, тест, COMMIT посеред файлу) → ROLLBACK: у базі й журналі не змінюється нічого.
+#    * тест — у точці збереження (savepoint): його «rollback;» відкочує лише тест; провал тесту = exception = відкат усього;
+#    * між файлами — reset role / reset all і видалення тимчасових функцій pg_temp.* (раніше кожен файл ішов окремим
+#      підключенням, тож однакові назви pg_temp.word(…) з різними типами не заважали одна одній);
+#    * запобіжник: відкладений тригер на тимчасовій таблиці падає на будь-якому COMMIT, крім останнього (наприклад, «end;»
+#      у файлі), а після кожного файлу перевіряється, що транзакція та сама.
+# 4. Файл, уже записаний у журнал, не запускається вдруге, навіть якщо його змінили (лише попередження).
 # 5. Наприкінці (і після помилки), якщо запускався хоч один файл, — очищення статистики запитів
 #    (extensions.pg_stat_statements_reset()): довгі тексти контентних пакетів у ній змушували моніторинг Supabase
 #    щохвилини писати тимчасові файли на диск і вичерпали бюджет Disk IO (2026-11-12). Дані й схему не зачіпає;
 #    не вдалося — лише попередження.
 #
-# SQL_ROOT — інша тека supabase/ (для самоперевірки скрипта на локальній базі).
+# SQL_ROOT — інша тека supabase/ (самоперевірка скрипта: scripts/dev/apply_selftest.sh).
 # APPLY_RESET_STATS=0 — без кроку 5, APPLY_TARGET — підпис бази в заголовку (локальна база: scripts/dev/curdb.sh
 # і scripts/dev/apply_like_prod.sh у CI).
 set -euo pipefail
@@ -25,15 +32,20 @@ ROOT="${SQL_ROOT:-$(cd "$HERE/../../supabase" && pwd)}"
 SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
 RUN_URL="${GITHUB_SERVER_URL:-}/${GITHUB_REPOSITORY:-}/actions/runs/${GITHUB_RUN_ID:-local}"
 BY="github-actions:${GITHUB_ACTOR:-local}"
-LOG="$(mktemp)"
+WORK="$(mktemp -d)"
+LOG="$WORK/log"
+trap 'rm -rf "$WORK"' EXIT
 
 psql_db() { psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 "$@"; }
 say() { echo "$*"; echo "$*" >> "$SUMMARY"; }
-show_log() { echo '```' >> "$SUMMARY"; grep -E "NOTICE|WARNING|ERROR|DETAIL|HINT|CONTEXT" "$LOG" | sed 's/^psql:[^ ]* //' | head -40 | tee -a "$SUMMARY" || true; echo '```' >> "$SUMMARY"; }
+# Повідомлення psql (NOTICE «Готово…», помилки) без префікса «psql:файл:рядок:»
+clean() { grep -E "NOTICE|WARNING|ERROR|DETAIL|HINT|CONTEXT" | grep -v "there is no transaction in progress" | sed 's/^psql:[^ ]* //' | head -40 || true; }
+show() { echo '```' >> "$SUMMARY"; clean | tee -a "$SUMMARY"; echo '```' >> "$SUMMARY"; }
+sq() { printf "%s" "$1" | sed "s/'/''/g"; }   # текст у SQL-рядку '…'
 
 say "## Застосування SQL ${APPLY_TARGET:-у робочій базі}"
 
-# 5. Очищення статистики запитів після запуску файлів (див. шапку). Спрацьовує й тоді, коли файл упав.
+# 5. Очищення статистики запитів після запуску файлів (див. шапку). Спрацьовує й тоді, коли запуск упав.
 touched=0
 reset_stats() {
   [ "$touched" -eq 1 ] || return 0
@@ -44,7 +56,7 @@ reset_stats() {
     say "⚠️ Не вдалося очистити статистику запитів (pg_stat_statements) — на дані це не впливає."
   fi
 }
-trap reset_stats EXIT
+trap 'reset_stats; rm -rf "$WORK"' EXIT
 
 # 1. Журнал і baseline
 psql_db -f "$ROOT/migrations/20261107120000_m20_sql_journal.sql" > "$LOG" 2>&1 || { cat "$LOG"; say "❌ Не вдалося створити журнал ops.sql_journal (адреса бази / доступ?)."; exit 1; }
@@ -59,8 +71,12 @@ declare -A DONE_SHA=()
 while IFS='|' read -r name sha; do DONE_SHA["$name"]="$sha"; done \
   < <(psql_db -At -F '|' -c "select filename, coalesce(sha256, '') from ops.sql_journal")
 
-# 2. Нові файли
-applied=0; skipped_changed=0
+# 2. Нові файли й тести: перевірка і робочі копії (у базі ще нічого не змінюється)
+TXCTL='^[[:space:]]*(rollback|abort|savepoint|release|prepare[[:space:]]+transaction|start[[:space:]]+transaction|(begin|commit|end)[[:space:]]+(work|transaction))\b'
+BEGIN_COMMIT='^[[:space:]]*(begin|commit)[[:space:]]*;[[:space:]]*(--.*)?$'
+# у тесті дозволено лише рядки «begin;» і «rollback;» (їх замінює точка збереження)
+TEST_TXCTL='^[[:space:]]*(commit[[:space:]]*;|(rollback[[:space:]]+to|abort|savepoint|release|prepare[[:space:]]+transaction|start[[:space:]]+transaction|(begin|commit|end|rollback)[[:space:]]+(work|transaction))\b)'
+files=(); shas=(); skipped_changed=0; bad=0
 for dir in migrations data_fixes; do
   for path in "$ROOT/$dir"/*.sql; do
     [ -e "$path" ] || continue
@@ -73,45 +89,140 @@ for dir in migrations data_fixes; do
       fi
       continue
     fi
-    say ""
-    say "### ▶ \`$name\`"
-    touched=1
-    if grep -qiE '^[[:space:]]*(begin|commit)[[:space:]]*;' "$path"; then mode=(); else mode=(--single-transaction); fi
-    if psql_db "${mode[@]}" -f "$path" > "$LOG" 2>&1; then
-      show_log
-      psql_db -v f="$name" -v s="$sha" -v by="$BY" -v url="$RUN_URL" <<'SQL' >/dev/null
-insert into ops.sql_journal (filename, sha256, applied_by, run_url)
-values (:'f', :'s', :'by', :'url')
-on conflict (filename) do update set sha256 = excluded.sha256, applied_at = now(),
-  applied_by = excluded.applied_by, run_url = excluded.run_url;
-SQL
-      say "✅ запущено"
-      applied=$((applied + 1))
-    else
-      show_log
-      say "❌ **Помилка — зупинено.** Цей файл і всі наступні не записані в журнал (зміни файлу відкочено його транзакцією)."
-      exit 1
+    if grep -qiE '^[[:space:]]*\\' "$path"; then
+      say "❌ \`$name\`: команди psql (рядок з «\\») у SQL-файлі не підтримуються."; bad=1
     fi
+    if grep -niE "$TXCTL" "$path" > "$LOG"; then
+      say "❌ \`$name\`: команда транзакції, якої не можна в спільній транзакції запуску (дозволено лише рядки «begin;» і «commit;»):"
+      echo '```' >> "$SUMMARY"; head -5 "$LOG" | tee -a "$SUMMARY"; echo '```' >> "$SUMMARY"; bad=1
+    fi
+    mkdir -p "$WORK/$dir"
+    sed -E "s/$BEGIN_COMMIT/-- [apply.sh] &  ← прибрано: увесь запуск — одна транзакція/I" "$path" > "$WORK/$name"
+    files+=("$name"); shas+=("$sha")
   done
 done
-[ "$applied" -eq 0 ] && say "" && say "Нових SQL-файлів немає."
 
-# 3. Тести
-fail=0
-if [ "$#" -gt 0 ]; then
-  say ""
-  say "### Тести"
-  for t in "$@"; do
-    tp="$ROOT/tests/$(basename "$t")"
-    if [ ! -e "$tp" ]; then say "– \`$(basename "$t")\` — файлу немає, пропущено"; continue; fi
-    if psql_db -f "$tp" > "$LOG" 2>&1 && grep -q "ALL TESTS PASSED" "$LOG"; then
-      say "✅ \`$(basename "$t")\` — ALL TESTS PASSED"
-    else
-      say "❌ \`$(basename "$t")\`"; show_log; fail=1
-    fi
+tests=(); missing=()
+for t in "$@"; do
+  tp="$ROOT/tests/$(basename "$t")"
+  if [ ! -e "$tp" ]; then missing+=("$(basename "$t")"); continue; fi
+  nb=$(grep -ciE '^[[:space:]]*begin[[:space:]]*;' "$tp" || true)
+  nr=$(grep -ciE '^[[:space:]]*rollback[[:space:]]*;' "$tp" || true)
+  other=$(grep -ciE "$TEST_TXCTL" "$tp" || true)
+  if [ "$nb" != 1 ] || [ "$nr" != 1 ] || [ "$other" != 0 ]; then
+    say "❌ Тест \`$(basename "$tp")\`: потрібні рівно один рядок «begin;» і один «rollback;», без commit / savepoint."; bad=1
+  fi
+  mkdir -p "$WORK/tests"
+  sed -E -e 's/^([[:space:]]*)begin[[:space:]]*;/\1savepoint apply_test;  -- [apply.sh] замість begin;/I' \
+         -e 's/^([[:space:]]*)rollback[[:space:]]*;/\1rollback to savepoint apply_test; release savepoint apply_test;  -- [apply.sh] замість rollback;/I' \
+         "$tp" > "$WORK/tests/$(basename "$tp")"
+  tests+=("$(basename "$tp")")
+done
+[ "$bad" -eq 0 ] || { say ""; say "❌ **Зупинено до запуску:** у базі нічого не змінено."; exit 1; }
+
+# 3. Одна транзакція: файли → журнал → тести
+if [ "${#files[@]}" -eq 0 ] && [ "${#tests[@]}" -eq 0 ]; then
+  say ""; say "Нових SQL-файлів немає."
+  for m in "${missing[@]}"; do say "– \`$m\` — файлу тесту немає, пропущено"; done
+  say ""; say "Разом: запущено файлів — 0; змінених уже запущених (пропущено) — $skipped_changed."
+  exit 0
+fi
+
+D="$WORK/run.sql"
+{
+  echo "-- [apply.sh] увесь запуск — одна транзакція (psql --single-transaction)"
+  echo "select txid_current() as apply_tx \\gset"
+  # Запобіжник від COMMIT посеред файлу: відкладений тригер падає на будь-якому COMMIT, доки не встановлено apply.commit_ok
+  cat <<'SQL'
+create temp table apply_guard (x int) on commit drop;
+create function pg_temp.apply_guard_check() returns trigger language plpgsql as $g$
+begin
+  if coalesce(current_setting('apply.commit_ok', true), '') <> 'yes' then
+    raise exception 'apply.sh: COMMIT посеред запуску (у файлі є commit / end) — усе відкочено';
+  end if;
+  return null;
+end $g$;
+create constraint trigger apply_guard_trg after insert on pg_temp.apply_guard
+  deferrable initially deferred for each row execute function pg_temp.apply_guard_check();
+insert into pg_temp.apply_guard values (1);
+SQL
+  for i in "${!files[@]}"; do
+    name="${files[$i]}"
+    echo "\\warn @@FILE $name"
+    echo "\\i '$WORK/$name'"
+    cat <<'SQL'
+reset role;
+reset all;
+do $c$ declare r record; begin
+  for r in select p.oid::regprocedure as f from pg_catalog.pg_proc p
+            where p.pronamespace = pg_catalog.pg_my_temp_schema() and p.proname <> 'apply_guard_check' loop
+    execute 'drop function ' || r.f::text;
+  end loop;
+end $c$;
+select txid_current() = :apply_tx as apply_same_tx \gset
+\if :apply_same_tx
+\else
+\warn @@TXBREAK
+do $x$ begin raise exception 'apply.sh: файл завершив транзакцію сам — зупинено'; end $x$;
+\endif
+SQL
+    echo "insert into ops.sql_journal (filename, sha256, applied_by, run_url) values ('$(sq "$name")', '${shas[$i]}', '$(sq "$BY")', '$(sq "$RUN_URL")')"
+    echo "  on conflict (filename) do update set sha256 = excluded.sha256, applied_at = now(), applied_by = excluded.applied_by, run_url = excluded.run_url;"
+  done
+  for t in "${tests[@]}"; do
+    echo "\\warn @@TEST $t"
+    echo "\\i '$WORK/tests/$t'"
+    echo "reset role;"
+  done
+  echo "\\warn @@COMMIT"
+  echo "set local apply.commit_ok = 'yes';"
+} > "$D"
+
+[ "${#files[@]}" -gt 0 ] && touched=1
+OUT="$WORK/out"
+rc=0
+psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 --single-transaction -f "$D" > "$OUT" 2> "$LOG" || rc=$?
+
+# Чи справді зафіксовано: усі нові файли — у журналі з тим самим sha256
+committed=0
+if [ "$rc" -eq 0 ]; then
+  committed=1
+  for i in "${!files[@]}"; do
+    got="$(psql_db -At -c "select sha256 from ops.sql_journal where filename = '$(sq "${files[$i]}")'")"
+    [ "$got" = "${shas[$i]}" ] || committed=0
   done
 fi
 
+# Підсумок: повідомлення кожного файлу й тесту (між мітками @@)
+segment() { awk -v m="$1" '$0 == m {on=1; next} /^@@/ {on=0} on' "$LOG"; }
+last="$(grep -E '^@@(FILE|TEST|COMMIT|TXBREAK)' "$LOG" | tail -1 || true)"
+for name in "${files[@]}"; do
+  say ""; say "### ▶ \`$name\`"
+  segment "@@FILE $name" | show
+  if [ "$committed" -eq 1 ]; then say "✅ запущено"
+  elif [ "$last" = "@@FILE $name" ]; then say "❌ **помилка в цьому файлі**"
+  elif grep -qxF "@@FILE $name" "$LOG"; then say "↩️ відкочено (виконався, але запуск упав далі)"
+  else say "⏭ не запускався"; fi
+done
+if [ "${#tests[@]}" -gt 0 ] || [ "${#missing[@]}" -gt 0 ]; then
+  say ""; say "### Тести (у тій самій транзакції, до запису)"
+  for t in "${tests[@]}"; do
+    if [ "$committed" -eq 1 ]; then say "✅ \`$t\` — ALL TESTS PASSED"
+    elif [ "$last" = "@@TEST $t" ]; then say "❌ \`$t\`"; segment "@@TEST $t" | show
+    elif grep -qxF "@@TEST $t" "$LOG"; then say "✅ \`$t\` — пройшов (але запуск упав далі)"
+    else say "⏭ \`$t\` — не запускався"; fi
+  done
+  for m in "${missing[@]}"; do say "– \`$m\` — файлу тесту немає, пропущено"; done
+fi
+
 say ""
-say "Разом: запущено файлів — $applied; змінених уже запущених (пропущено) — $skipped_changed."
-exit "$fail"
+if [ "$committed" -eq 1 ]; then
+  say "Разом: запущено файлів — ${#files[@]}, тестів — ${#tests[@]} (одна транзакція, зафіксовано); змінених уже запущених (пропущено) — $skipped_changed."
+  exit 0
+fi
+case "$last" in
+  @@TXBREAK) say "❌ Файл завершив транзакцію сам (rollback / commit) — запуск перервано." ;;
+  @@COMMIT|"") echo '```' >> "$SUMMARY"; clean < "$LOG" | tail -10 | tee -a "$SUMMARY"; echo '```' >> "$SUMMARY" ;;
+esac
+say "❌ **Помилка — нічого не записано.** Усі файли цього запуску, записи журналу й тести відкочено (ROLLBACK); робоча база — як до запуску."
+exit 1

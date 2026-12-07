@@ -2,6 +2,7 @@
 # 1) plan — без доступу до бази: які SQL-файли й тести змінились у цьому push (видно в Summary запуску).
 # 2) apply — середовище production: чекає «Approve» власника (Settings → Environments → production → Required reviewers),
 #    лише потім отримує секрет SUPABASE_DB_URL і запускає scripts/db/apply.sh (журнал ops.sql_journal — двічі не запускає).
+#    Нові файли, журнал і тести — одна транзакція: упав файл чи тест — ROLLBACK, база без змін (рішення власника 2026-12-07).
 # Вручну: Actions → «Apply SQL (production)» → Run workflow (тести: «all» — усі supabase/tests, порожньо — без тестів).
 name: Apply SQL (production)
 
@@ -16,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       tests:
-        description: 'Тести після запуску: імена файлів через пробіл, «all» або порожньо'
+        description: 'Тести (у тій самій транзакції, до запису): імена файлів через пробіл, «all» або порожньо'
         required: false
         default: ''
 
@@ -54,7 +55,7 @@ jobs:
             echo "Нові або змінені файли в цьому push:"
             if [ -n "$changed" ]; then echo "$changed" | sed 's/^/- `/; s/$/`/'; else echo "- (немає)"; fi
             echo ""
-            echo "Запускаються лише файли, яких ще немає в журналі \`ops.sql_journal\`. Після «Approve» — job **apply**."
+            echo "Запускаються лише файли, яких ще немає в журналі \`ops.sql_journal\`. Після «Approve» — job **apply**: файли, журнал і тести — одна транзакція; упав файл чи тест — нічого не записано."
           } >> "$GITHUB_STEP_SUMMARY"
           if [ -n "$INPUT_TESTS" ]; then
             if [ "$INPUT_TESTS" = "all" ]; then tests=$(ls supabase/tests/*.test.sql | xargs -n1 basename | tr '\n' ' ');
@@ -63,7 +64,7 @@ jobs:
             tests=$(echo "$changed" | grep '^supabase/tests/.*\.test\.sql$' | xargs -r -n1 basename | tr '\n' ' ' || true)
           fi
           echo "tests=$tests" >> "$GITHUB_OUTPUT"
-          echo "Тести після запуску: ${tests:-(немає)}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Тести (у тій самій транзакції, до запису): ${tests:-(немає)}" >> "$GITHUB_STEP_SUMMARY"
 
   apply:
     needs: plan

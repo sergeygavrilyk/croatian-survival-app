@@ -138,6 +138,10 @@ jobs:
       - name: SQL-тести
         if: steps.scope.outputs.skip != 'true'
         run: bash scripts/dev/sqltests.sh
+      # Сам scripts/db/apply.sh: файли й тести — одна транзакція, помилка → нічого не змінено (рішення власника 2026-12-07)
+      - name: Самоперевірка «Apply SQL» (одна транзакція, відкат)
+        if: steps.scope.outputs.skip != 'true'
+        run: bash scripts/dev/apply_selftest.sh
 
   e2e-user:
     name: E2E з тестовим акаунтом
