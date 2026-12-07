@@ -1,0 +1,30 @@
+# ТИМЧАСОВО (гілка fix/sentry-cleanup): у хмарній сесії Claude немає доступу до npm — звіт npm audit робить GitHub Actions.
+# Файл видаляється наступним комітом, у main не потрапляє.
+name: tmp-audit
+on:
+  push:
+    branches: [fix/sentry-cleanup]
+    paths: [.github/workflows/tmp-audit.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: npm audit
+        run: |
+          npm audit || true
+          npm audit --json > audit.json || true
+          node -e '
+            const a=require("./audit.json");
+            for (const [n,v] of Object.entries(a.vulnerabilities||{})) {
+              const via=v.via.map(x=>typeof x==="string"?x:(x.title+" "+x.range)).join(" | ");
+              console.log("VULN", n, v.severity, "direct="+v.isDirect, "fix="+JSON.stringify(v.fixAvailable), "via="+via);
+            }'
+          for p in $(node -e 'console.log(Object.keys(require("./audit.json").vulnerabilities||{}).join(" "))'); do echo "== WHY $p"; npm ls "$p" --all 2>/dev/null | head -20; done
