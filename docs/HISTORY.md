@@ -7,6 +7,7 @@
 
 | Дата | Що зроблено | PR | Подробиці |
 |---|---|---|---|
+| 2026-12-07 | Sentry після перевірки: тестову адресу `/api/sentry-test` прибрано; трасування — `traceLifecycle: 'static'` (у SDK 11 «stream» вимикав `beforeSendTransaction`), адреси в кроках трасувань — без query (+ тест); `npm audit`: усі 6 — від `@ducanh2912/next-pwa` (лише під час збірки), Sentry нових не додав | цей PR | опис PR |
 | 2026-12-07 | CI, другий PR: на `main` запуски не скасовуються, E2E з входом після мержу — лише для Dependabot, браузер Playwright з кешу без apt, `check_doc_sizes.sh`, `npm test` без списку, ліміти часу «Apply SQL», дії за хешем | цей PR | опис PR |
 | 2026-12-07 | Моніторинг помилок Sentry (`@sentry/nextjs` 11): браузер, сервер, edge, `global-error`; лише з `NEXT_PUBLIC_SENTRY_DSN`; без особистих даних (`lib/sentry-options.ts` + тест); перевірка `/api/sentry-test` (лише локально) | #75 | опис PR |
 | 2026-12-07 | SQL у CI як у робочій базі: контейнер PostgreSQL 17 з `en_US.UTF-8`, база = стан `main`, нові файли PR — `scripts/db/apply.sh` за назвою (`scripts/dev/apply_like_prod.sh`); `curdb.sh` — історичний список заморожено, нові файли й сиди запускаються самі | #74 | опис PR |

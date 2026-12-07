@@ -105,7 +105,8 @@ Required:
 - Особисті дані не надсилаємо (`lib/sentry-options.ts`, тест): `sendDefaultPii: false`; з подій прибрано email, IP, ім'я, cookies, тіло запиту, query-рядки, заголовки входу; у слідах (breadcrumbs) — адреси без query. Session Replay не вмикаємо. Збій очищення — подію не надсилаємо.
 - Трасування: локально — 100 %, продакшн — 10 %. Збій Sentry не ламає навчання (як і аналітика §71).
 - Source maps (читабельні стеки на проді) — лише з `SENTRY_AUTH_TOKEN` у секретах хостингу; без нього збірка працює, стек мініфікований. Токен ніколи не в репозиторії.
-- Перевірка: `npm run dev` → `http://localhost:3000/api/sentry-test` (у продакшні — 404) → Sentry → Issues.
+- Режим трасувань — `traceLifecycle: 'static'` (у SDK 11 типовий «stream», де `beforeSendTransaction` не діє); адреси в кроках трасувань — без query.
+- Перевірено 2026-12-07 тестовою помилкою (дійшла, «Users: 0», стек читається); тестову адресу `/api/sentry-test` прибрано.
 
 ## 98. Accessibility
 
