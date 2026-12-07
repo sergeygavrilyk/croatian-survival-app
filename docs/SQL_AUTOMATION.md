@@ -8,7 +8,7 @@
 2. На PR працює CI (`ci.yml`): ті самі файли застосовуються на чистій тестовій базі в GitHub, проходять усі SQL-тести, lint, збірка.
 3. Власник робить Merge → запускається workflow **Apply SQL (production)** (`.github/workflows/db-apply.yml`):
    - job **plan** (без доступу до бази) показує в Summary, які SQL-файли й тести змінились;
-   - job **apply** чекає кнопки **Review deployments → Approve**; лише після неї отримує секрет `SUPABASE_DB_URL` і запускає `scripts/db/apply.sh`.
+   - job **apply** чекає кнопки **Review deployments → Approve**; лише після неї отримує секрет `SUPABASE_DB_URL` і запускає `scripts/db/apply.sh` (ліміт — 20 хв після Approve, plan — 5 хв; з 2026-12-07, найдовший запуск досі — 74 с). Перед мержем те саме на копії `main` робить CI (`scripts/dev/apply_like_prod.sh`, з 2026-12-07).
 4. `scripts/db/apply.sh`:
    - журнал `ops.sql_journal` (міграція M20): який файл, коли, яким запуском — **кожен файл запускається один раз**;
    - спершу `migrations/`, потім `data_fixes/`, за назвою (дата на початку назви);
