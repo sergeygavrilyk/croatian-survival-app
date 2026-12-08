@@ -34,9 +34,13 @@ select pg_temp.ok((select task ->> 'starter_ua' from mx where left(id::text, 8) 
   'оголошення на вокзалі — «Оголосили, що »');
 select pg_temp.ok(pg_temp.n($q$select 1 from mx where task ? 'starter_ua'$q$) = 52,
   '52 вправи зі своїм початком');
+-- Стан одразу після пакета — наступна версія вправи в content_versions (якщо пізніший пакет, напр. mediation_who_to_whom,
+-- змінив ту саму вправу після цього), інакше поточний. Тест не залежить від порядку пакетів: у робочій базі who_to_whom
+-- запустився раніше (порядок мержу), у CI база з нуля — за назвою файлу, і mediation_starter іде першим.
 select pg_temp.ok(pg_temp.n($q$select 1 from public.content_versions c join public.exercises e on e.id = c.entity_id
+  left join public.content_versions nx on nx.entity_type = 'exercise' and nx.entity_id = c.entity_id and nx.version = c.version + 1
   where c.entity_type = 'exercise' and c.change_reason like 'mediation_starter 2026-12-08%'
-    and (c.payload -> 'task') - 'starter_ua' is distinct from e.task - 'starter_ua'$q$) = 0,
+    and (c.payload -> 'task') - 'starter_ua' is distinct from coalesce(nx.payload -> 'task', e.task) - 'starter_ua'$q$) = 0,
   'крім starter_ua, завдання не змінилося');
 
 select 'ALL TESTS PASSED' as result;
