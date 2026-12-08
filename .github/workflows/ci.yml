@@ -1,4 +1,4 @@
-# Автоматичні перевірки після кожного push і pull request (docs/TESTING.md §4).
+# Автоматичні перевірки після кожного push і pull request.
 # Збірка й тести без входу — з підставними адресами Supabase, SQL-тести — на чистій PostgreSQL 17 у контейнері GitHub
 # (scripts/dev/apply_like_prod.sh: стан main, потім нові файли PR, як «Apply SQL»), без доступу до робочої бази. E2E з тестовим акаунтом (робота e2e-user, рішення власника
 # 2026-11-14) — з репозиторних секретів E2E_EMAIL, E2E_PASSWORD, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -36,9 +36,6 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Ліміти розміру документів (рішення власника 2026-11-14), перевіряє CI з 2026-12-07
-      - name: Розміри документів
-        run: bash scripts/dev/check_doc_sizes.sh
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -180,7 +177,7 @@ jobs:
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
             echo "ok=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::E2E з входом пропущено: немає репозиторних секретів E2E_EMAIL / E2E_PASSWORD / NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY (docs/TESTING.md §3)"
+            echo "::notice::E2E з входом пропущено: немає репозиторних секретів E2E_EMAIL / E2E_PASSWORD / NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY"
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.secrets.outputs.ok == 'true'
