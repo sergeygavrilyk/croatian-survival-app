@@ -131,6 +131,21 @@ test('початок речення не рахується відповіддю
   assert.equal(withoutStarter(sign, 'Там написано, що все'), ' все');
 });
 
+test('свій початок речення з даних: «Вона пише, що»', () => {
+  const raw = { situation_ua: 'Друг не знає хорватської.', source_hr: 'Opet kasnim, oprosti!', friend_ua: 'Даша тобі пише?',
+    direction: 'hr_ua', starter_ua: '  Вона пише, що ', points: [{ ua: 'знову запізнюється', keys: [['запізн']] }], models: ['Пише, що знову запізнюється.'] };
+  const t = parseWritingTask('mediation', raw)!;
+  assert.equal(t.starter_ua, 'Вона пише, що ');
+  assert.equal(answerStarter(t), 'Вона пише, що ');
+  assert.equal(checkWriting(t, 'Вона пише, що ').tooShort, true);
+  assert.equal(checkWriting(t, 'Вона пише, що знову запізнюється.').correct, true);
+  assert.equal(withoutStarter(t, 'вона пише, що все'), ' все');
+  // порожній — як без поля
+  assert.equal(answerStarter(parseWritingTask('mediation', { ...raw, starter_ua: ' ' })!), 'Там написано, що ');
+  // для ua_hr поле не діє
+  assert.equal(answerStarter({ type: 'mediation', direction: 'ua_hr', starter_ua: 'Вона пише, що ' }), '');
+});
+
 test('pointsCountLabel: відмінки', () => {
   assert.equal(pointsCountLabel(1), 'Передайте 1 думку');
   assert.equal(pointsCountLabel(2), 'Передайте 2 думки');

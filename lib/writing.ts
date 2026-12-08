@@ -30,6 +30,8 @@ export interface WritingTask {
   /** Що питає / просить друг українською (mediation) */
   friend_ua?: string;
   direction?: MediationDirection;
+  /** Початок відповіді в полі для переказу hr_ua («Вона пише, що »); немає — «Там написано, що » */
+  starter_ua?: string;
   points: WritingPoint[];
   /** Слова уроку плитками (хорватською) */
   hints: string[];
@@ -73,6 +75,7 @@ export function parseWritingTask(type: string, raw: unknown): WritingTask | null
     ...(typeof r.source_hr === 'string' && r.source_hr.trim() ? { source_hr: r.source_hr.trim() } : {}),
     ...(typeof r.friend_ua === 'string' && r.friend_ua.trim() ? { friend_ua: r.friend_ua.trim() } : {}),
     ...(direction ? { direction } : {}),
+    ...(typeof r.starter_ua === 'string' && r.starter_ua.trim() ? { starter_ua: r.starter_ua.trim() + ' ' } : {}),
     points,
     hints: strings(r.hints),
     models,
@@ -159,8 +162,11 @@ export function mediationHeading(task: Pick<WritingTask, 'type' | 'direction'>):
 }
 
 /** Початок відповіді в полі (переказ hr → ua): людина лише продовжує речення. Перевірку не зачіпає. */
-export function answerStarter(task: Pick<WritingTask, 'type' | 'direction'>): string {
-  return pointsHiddenUntilCheck(task) ? 'Там написано, що ' : '';
+export const DEFAULT_STARTER = 'Там написано, що ';
+
+export function answerStarter(task: Pick<WritingTask, 'type' | 'direction' | 'starter_ua'>): string {
+  if (!pointsHiddenUntilCheck(task)) return '';
+  return task.starter_ua?.trim() ? task.starter_ua.trim() + ' ' : DEFAULT_STARTER;
 }
 
 /** «Передайте 2 думки»: 1 думку, 2–4 думки, 5+ думок. */
@@ -177,7 +183,7 @@ export function friendReply(check: Pick<WritingCheck, 'correct'>): string {
 }
 
 /** Текст без початку речення, який підставив застосунок (щоб «Там написано, що» не рахувалося відповіддю). */
-export function withoutStarter(task: Pick<WritingTask, 'type' | 'direction'>, text: string): string {
+export function withoutStarter(task: Pick<WritingTask, 'type' | 'direction' | 'starter_ua'>, text: string): string {
   const starter = answerStarter(task).trim();
   if (!starter) return text;
   const t = text.trimStart();
