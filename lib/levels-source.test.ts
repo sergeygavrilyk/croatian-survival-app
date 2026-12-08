@@ -5,11 +5,14 @@
  * кілька порівнянь з рівнями в одному рядку (level === 'A0' || level === 'A1') чи регулярний вираз (a0|a1…).
  * Що робити замість: LEVEL_CODES, levelsPresent() (рівні з опублікованого контенту), levelRank(), isLevelAtMost(),
  * nextLevelCode() / previousLevelCode(). Дані за рівнями (Record<'A0', …> з кольорами, іконками, модулями мети) — дозволені.
+ * Другий бік — база: supabase/tests/levels_source.test.sql звіряє public.levels, CHECK-обмеження й опублікований
+ * контент зі своїм списком, а тест нижче — цей список з LEVEL_CODES. Рівень у базі, якого немає в коді, валить один з них.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { LEVEL_CODES } from './levels.ts';
 
 const ROOT = join(import.meta.dirname, '..');
 const DIRS = ['app', 'lib', 'components', 'utils'];
@@ -60,4 +63,12 @@ test('ARCH-03: правила запобіжника ловлять старі �
   assert.ok(caught('const SLUG_RE = /^(a0|a1|a2|b1|b2)-(m\\d{2}|mid|final)$/;'));
   assert.ok(!caught("const MID_LAST_MODULE = { A0: 5, A1: 6, A2: 7 };"));
   assert.ok(!caught("if (kind === 'final') return '🏆';"));
+});
+
+test('ARCH-03: рівні SQL-запобіжника (supabase/tests/levels_source.test.sql) — це LEVEL_CODES', () => {
+  const sql = readFileSync(join(ROOT, 'supabase', 'tests', 'levels_source.test.sql'), 'utf8');
+  const line = sql.split(/\r?\n/).find((l) => l.includes('-- LEVEL_CODES (lib/levels.ts)'));
+  assert.ok(line, 'у SQL-тесті є рядок зі списком рівнів і позначкою «-- LEVEL_CODES (lib/levels.ts)»');
+  const inSql = [...line.replace(/--.*$/, '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(inSql, [...LEVEL_CODES], 'список рівнів у SQL-тесті має збігатися з LEVEL_CODES (ті самі рівні, той самий порядок)');
 });
