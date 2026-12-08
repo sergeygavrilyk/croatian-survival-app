@@ -5,6 +5,7 @@
 import * as Sentry from '@sentry/nextjs';
 import { useEffect } from 'react';
 import ErrorState from '@/components/ui/ErrorState';
+import { GLOBAL_ERROR_COPY } from '@/lib/error-page';
 import './globals.css';
 
 export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
@@ -21,8 +22,9 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
       <body className="font-sans bg-canvas text-ink antialiased">
         <main className="flex min-h-dvh items-center justify-center">
           <ErrorState
-            title="Щось пішло не так"
-            text="Ваш прогрес збережено. Спробуйте відкрити сторінку ще раз."
+            headingAs="h1"
+            title={GLOBAL_ERROR_COPY.title}
+            text={GLOBAL_ERROR_COPY.text}
             onRetry={() => window.location.reload()}
           />
         </main>
