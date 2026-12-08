@@ -93,16 +93,18 @@ test('«Перекажіть другу»: переписка, «головне�
 
   // у полі — початок речення; лише його не зараховуємо
   const answer = page.getByLabel('Ви — другові');
-  await expect(answer).toHaveValue('Там написано, що ');
+  // початок — з даних вправи (лист Даші — «Вона пише, що »), до запуску пакета — «Там написано, що »
+  await expect(answer).toHaveValue(/^(Там написано|Вона пише), що $/);
+  const starter = await answer.inputValue();
   await page.getByRole('button', { name: 'Перевірити' }).click();
   await expect(page.locator('#writing-error')).toContainText('Допишіть речення українською');
 
-  await answer.fill('Там написано, що в неї все добре.');
+  await answer.fill(`${starter}в неї все добре.`);
   await page.getByRole('button', { name: 'Перевірити' }).click();
   await expect(page.getByText('А що ще там написано?')).toBeVisible();
   await expect(page.getByText('Головне, що треба передати')).toBeVisible();
 
-  await answer.fill('Там написано, що в неї все добре, тільки трохи втомилася.');
+  await answer.fill(`${starter}в неї все добре, тільки трохи втомилася.`);
   await page.getByRole('button', { name: 'Перевірити' }).click();
   await expect(page.getByText('Ясно, дякую!')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Далі', exact: true })).toBeVisible();
