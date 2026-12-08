@@ -7,11 +7,14 @@ export default function ErrorState({
   title = 'Не вдалося завантажити',
   text = 'Ваш прогрес збережено. Перевірте інтернет і спробуйте ще раз.',
   onRetry,
+  headingAs: Heading = 'h2',
   className,
 }: {
   title?: string;
   text?: string;
   onRetry?: () => void;
+  /** h1 — коли це вся сторінка (error.tsx, global-error.tsx), §98 */
+  headingAs?: 'h1' | 'h2';
   className?: string;
 }) {
   return (
@@ -19,7 +22,7 @@ export default function ErrorState({
       <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-danger-soft text-danger-ink">
         <CloudOff className="size-6" aria-hidden="true" />
       </div>
-      <h2 className="font-heading text-h3">{title}</h2>
+      <Heading className="font-heading text-h3">{title}</Heading>
       <p className="mt-2 max-w-sm text-body text-ink-muted">{text}</p>
       {onRetry && (
         <Button variant="secondary" className="mt-6" onClick={onRetry}>
