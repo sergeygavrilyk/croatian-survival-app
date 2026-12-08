@@ -145,10 +145,49 @@ export interface WritingCheck {
   tooShort: boolean;
 }
 
+/* ---------- Вигляд переказу (рішення власника 2026-12-08): переписка, пункти після спроби, початок речення ---------- */
+
+/** Переказ хорватського тексту українською: «головне» — це і є відповідь, тож до спроби його не показуємо. */
+export function pointsHiddenUntilCheck(task: Pick<WritingTask, 'type' | 'direction'>): boolean {
+  return task.type === 'mediation' && task.direction === 'hr_ua';
+}
+
+/** Короткий заголовок переказу замість довгої інструкції з бази; для «Напишіть повідомлення» — null (лишається ситуація). */
+export function mediationHeading(task: Pick<WritingTask, 'type' | 'direction'>): string | null {
+  if (task.type !== 'mediation') return null;
+  return task.direction === 'hr_ua' ? 'Поясніть українською' : 'Скажіть хорватською';
+}
+
+/** Початок відповіді в полі (переказ hr → ua): людина лише продовжує речення. Перевірку не зачіпає. */
+export function answerStarter(task: Pick<WritingTask, 'type' | 'direction'>): string {
+  return pointsHiddenUntilCheck(task) ? 'Там написано, що ' : '';
+}
+
+/** «Передайте 2 думки»: 1 думку, 2–4 думки, 5+ думок. */
+export function pointsCountLabel(n: number): string {
+  const d10 = n % 10;
+  const d100 = n % 100;
+  const word = d10 === 1 && d100 !== 11 ? 'думку' : d10 >= 2 && d10 <= 4 && (d100 < 12 || d100 > 14) ? 'думки' : 'думок';
+  return `Передайте ${n} ${word}`;
+}
+
+/** Відповідь друга після перевірки переказу hr → ua (без роду: друг у даних — і він, і вона). */
+export function friendReply(check: Pick<WritingCheck, 'correct'>): string {
+  return check.correct ? 'Ясно, дякую!' : 'А що ще там написано?';
+}
+
+/** Текст без початку речення, який підставив застосунок (щоб «Там написано, що» не рахувалося відповіддю). */
+export function withoutStarter(task: Pick<WritingTask, 'type' | 'direction'>, text: string): string {
+  const starter = answerStarter(task).trim();
+  if (!starter) return text;
+  const t = text.trimStart();
+  return t.toLowerCase().startsWith(starter.toLowerCase()) ? t.slice(starter.length) : text;
+}
+
 /** Перевірка відповіді без AI. */
 export function checkWriting(task: WritingTask, text: string): WritingCheck {
   const lang = answerLang(task);
-  const words = wordsOf(text, lang);
+  const words = wordsOf(withoutStarter(task, text), lang);
   const tooShort = words.length < 2;
   const points = task.points.map((p) => ({ ua: p.ua, done: !tooShort && pointDone(words, p, lang) }));
   const done = points.filter((p) => p.done).length;

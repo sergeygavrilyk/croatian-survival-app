@@ -15,7 +15,7 @@ import { checkTypedAnswer } from '@/lib/answer';
 import { checkSentence } from '@/lib/mistakes';
 import { choicesFrom, isUkrainian, tilesFrom, type PracticeOutcome } from '@/lib/lesson-flow';
 import { cn } from '@/lib/ui';
-import { isWritingType, parseWritingTask } from '@/lib/writing';
+import { isWritingType, mediationHeading, parseWritingTask } from '@/lib/writing';
 import WritingExercise, { type WritingAttempt } from './WritingExercise';
 import ListeningDialogueExercise, { type ListeningDetails } from './ListeningDialogueExercise';
 import { LISTENING_TYPE, parseListeningTask } from '@/lib/listening';
@@ -132,12 +132,18 @@ export default function LessonExercise({
         </p>
         {type !== 'listening' && (
           <h2 className="mt-1 font-heading text-h2 break-words">
-            {type === 'speaking' ? exercise.question_text : <QuestionText text={exercise.question_text} />}
+            {type === 'speaking' ? (
+              exercise.question_text
+            ) : writingTask && mediationHeading(writingTask) ? (
+              mediationHeading(writingTask)
+            ) : (
+              <QuestionText text={exercise.question_text} />
+            )}
           </h2>
         )}
       </div>
 
-      {writingTask && <WritingExercise task={writingTask} onNext={(o) => onNext(o)} onAttempt={onWritingAttempt} />}
+      {writingTask && <WritingExercise task={writingTask} onNext={(o, v) => onNext(o, v)} onAttempt={onWritingAttempt} />}
       {listeningTask && <ListeningDialogueExercise task={listeningTask} onNext={(o, d) => onNext(o, undefined, d)} />}
 
       {(type === 'multiple_choice' || type === 'fill_in_the_blank') && (

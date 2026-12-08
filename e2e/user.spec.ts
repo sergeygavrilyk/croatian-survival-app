@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page, type Route } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page, type Route } from '@playwright/test';
 import { HAS_USER, NO_USER_REASON, TEST_LESSON_ID } from './env';
 
 /**
@@ -71,6 +71,41 @@ test('урок від початку до святкового екрана: п�
   await expect(page.getByText('Зберігаємо прогрес…')).toBeHidden({ timeout: 30_000 });
   await expect(page.getByText('Не вдалося зберегти прогрес')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'До уроків' })).toHaveAttribute('href', /^\/lessons/);
+});
+
+test('«Перекажіть другу»: переписка, «головне» лише після спроби, відповідає друг', async ({ page }) => {
+  test.slow();
+  await page.goto(`/lesson/${TEST_LESSON_ID}`);
+  await page.getByRole('button', { name: 'Почати урок' }).click();
+  const heading = page.getByRole('heading', { name: 'Поясніть українською' });
+  await walkThroughLesson(page, heading);
+  await expect(heading).toBeVisible();
+
+  // текст хорватською з 🔊, питання друга; «головне» сховано — лише кількість і підказка
+  await expect(page.getByText('Текст хорватською')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Прослухати' }).first()).toBeVisible();
+  await expect(page.getByText('Передайте 2 думки')).toBeVisible();
+  await expect(page.getByText('Головне, що треба передати')).toHaveCount(0);
+  const points = page.getByRole('region', { name: 'Що має бути у відповіді' }).getByRole('listitem');
+  await expect(points).toHaveCount(0);
+  await page.getByRole('button', { name: 'Підказка' }).click();
+  await expect(points).toHaveCount(1);
+
+  // у полі — початок речення; лише його не зараховуємо
+  const answer = page.getByLabel('Ви — другові');
+  await expect(answer).toHaveValue('Там написано, що ');
+  await page.getByRole('button', { name: 'Перевірити' }).click();
+  await expect(page.getByRole('alert')).toContainText('Допишіть речення українською');
+
+  await answer.fill('Там написано, що в неї все добре.');
+  await page.getByRole('button', { name: 'Перевірити' }).click();
+  await expect(page.getByText('А що ще там написано?')).toBeVisible();
+  await expect(page.getByText('Головне, що треба передати')).toBeVisible();
+
+  await answer.fill('Там написано, що в неї все добре, тільки трохи втомилася.');
+  await page.getByRole('button', { name: 'Перевірити' }).click();
+  await expect(page.getByText('Ясно, дякую!')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Далі', exact: true })).toBeVisible();
 });
 
 test.describe('«Сьогодні» на iPhone', () => {
@@ -386,7 +421,7 @@ async function queuedKinds(page: Page): Promise<string[]> {
  *  неправильна вправа повторюється один раз, тож урок усе одно доходить до кінця.
  *  Пропускаємо «скажіть уголос», «напишіть повідомлення» / «перекажіть другу» (з 2026-11-05 — дві останні вправи
  *  тестового уроку) і «прослухайте діалог чи оголошення»: пропуск зараховано, вправа не повертається. */
-async function walkThroughLesson(page: Page) {
+async function walkThroughLesson(page: Page, until?: Locator) {
   const done = page.getByRole('heading', { name: 'Урок пройдено!' });
   const exact = (name: string) => page.getByRole('button', { name, exact: true });
   const stageNext = [exact('Далі'), exact('Наступний діалог'), exact('До вправ')];
@@ -397,6 +432,7 @@ async function walkThroughLesson(page: Page) {
   const choices = page.getByRole('group', { name: 'Варіанти відповіді' }).getByRole('button');
 
   for (let step = 0; step < 120; step++) {
+    if (until && (await until.isVisible())) return;
     if (await done.isVisible()) return;
     if (await giveUp.isVisible()) await giveUp.click();
     else if (await skipSpeech.isVisible()) await skipSpeech.click();

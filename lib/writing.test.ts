@@ -1,6 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { answerLang, checkWriting, diacriticHints, parseWritingTask, pointDone, wordsOf, type WritingTask } from './writing.ts';
+import {
+  answerLang,
+  answerStarter,
+  checkWriting,
+  diacriticHints,
+  friendReply,
+  mediationHeading,
+  parseWritingTask,
+  pointDone,
+  pointsCountLabel,
+  pointsHiddenUntilCheck,
+  withoutStarter,
+  wordsOf,
+  type WritingTask,
+} from './writing.ts';
 
 const doctor: WritingTask = parseWritingTask('write_message', {
   situation_ua: 'Ви не можете прийти до лікаря завтра. Напишіть SMS у поліклініку.',
@@ -92,4 +106,41 @@ test('переказ ua → hr: відповідь хорватською', () =
 test('diacriticHints: без повторів, не більше 5, правильне слово не чіпаємо', () => {
   assert.deepEqual(diacriticHints('kuca kuca kuća', ['Kuća je velika.']), [{ written: 'kuca', correct: 'kuća' }]);
   assert.deepEqual(diacriticHints('doći', ['doći']), []);
+});
+
+test('переказ hr → ua: «головне» ховаємо до спроби, короткий заголовок, початок речення', () => {
+  assert.equal(pointsHiddenUntilCheck(sign), true);
+  assert.equal(mediationHeading(sign), 'Поясніть українською');
+  assert.equal(answerStarter(sign), 'Там написано, що ');
+  const uaHr = { type: 'mediation' as const, direction: 'ua_hr' as const };
+  assert.equal(pointsHiddenUntilCheck(uaHr), false);
+  assert.equal(mediationHeading(uaHr), 'Скажіть хорватською');
+  assert.equal(answerStarter(uaHr), '');
+  const msg = { type: 'write_message' as const };
+  assert.equal(pointsHiddenUntilCheck(msg), false);
+  assert.equal(mediationHeading(msg), null);
+  assert.equal(answerStarter(msg), '');
+});
+
+test('початок речення не рахується відповіддю', () => {
+  assert.equal(checkWriting(sign, 'Там написано, що ').tooShort, true);
+  assert.equal(checkWriting(sign, '  там написано, що  ').tooShort, true);
+  assert.equal(checkWriting(sign, 'Там написано, що в неділю зачинено, а в суботу до 14.').correct, true);
+  // людина стерла початок і написала своє — теж перевіряємо
+  assert.equal(checkWriting(sign, 'Неділя — вихідний, субота до 14.').correct, true);
+  assert.equal(withoutStarter(sign, 'Там написано, що все'), ' все');
+});
+
+test('pointsCountLabel: відмінки', () => {
+  assert.equal(pointsCountLabel(1), 'Передайте 1 думку');
+  assert.equal(pointsCountLabel(2), 'Передайте 2 думки');
+  assert.equal(pointsCountLabel(4), 'Передайте 4 думки');
+  assert.equal(pointsCountLabel(5), 'Передайте 5 думок');
+  assert.equal(pointsCountLabel(11), 'Передайте 11 думок');
+  assert.equal(pointsCountLabel(21), 'Передайте 21 думку');
+});
+
+test('friendReply: усе передали / чогось бракує', () => {
+  assert.equal(friendReply({ correct: true }), 'Ясно, дякую!');
+  assert.equal(friendReply({ correct: false }), 'А що ще там написано?');
 });
