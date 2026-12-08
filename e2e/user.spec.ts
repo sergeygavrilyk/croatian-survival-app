@@ -95,7 +95,7 @@ test('«Перекажіть другу»: переписка, «головне�
   const answer = page.getByLabel('Ви — другові');
   await expect(answer).toHaveValue('Там написано, що ');
   await page.getByRole('button', { name: 'Перевірити' }).click();
-  await expect(page.getByRole('alert')).toContainText('Допишіть речення українською');
+  await expect(page.locator('#writing-error')).toContainText('Допишіть речення українською');
 
   await answer.fill('Там написано, що в неї все добре.');
   await page.getByRole('button', { name: 'Перевірити' }).click();
