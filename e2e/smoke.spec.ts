@@ -84,3 +84,13 @@ test('заголовки безпеки: сайт не вбудовується 
     expect(h['content-security-policy-report-only'], path).toContain("default-src 'self'");
   }
 });
+
+test('Web Vitals: /api/vitals приймає замір без входу й хибне тіло — 204, нічого не ламає', async ({ request }) => {
+  const ok = await request.post('/api/vitals', { data: { name: 'LCP', value: 1200, url: '/lessons', navigation_type: 'navigate' } });
+  expect(ok.status()).toBe(204);
+  const bad = await request.post('/api/vitals', { data: '{not json', headers: { 'Content-Type': 'application/json' } });
+  expect(bad.status()).toBe(204);
+  const big = await request.post('/api/vitals', { data: { name: 'LCP', value: 1200, pad: 'x'.repeat(5000) } });
+  expect(big.status()).toBe(204);
+  expect((await request.get('/api/vitals')).status()).toBe(405);
+});
