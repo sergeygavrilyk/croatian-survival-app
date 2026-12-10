@@ -2,8 +2,10 @@ import { defineConfig, devices } from '@playwright/test';
 import { AUTH_FILE, HAS_USER } from './e2e/env';
 
 /**
- * E2E (docs/TESTING.md §3). Запуск: `npm run e2e` (збірка + сервер на :3100 + усі сценарії)
- * або `npm run e2e:smoke` (лише без входу). CI: робота `app` — smoke, робота `e2e-user` — setup + user.
+ * E2E (docs/TESTING.md §3). Запуск: `npm run e2e` (збірка + сервер на :3100 + smoke, setup, user),
+ * `npm run e2e:smoke` (лише без входу) або `npm run e2e:smoke:all` (без входу в усіх браузерах і ширинах;
+ * спершу `npx playwright install chromium webkit`). CI: робота `app` — smoke, `e2e-browsers` — інші браузери,
+ * `e2e-user` — setup + user.
  *
  * Тестовий акаунт: E2E_EMAIL і E2E_PASSWORD — у .env.local на комп'ютері власника (у git не потрапляє)
  * і в репозиторних секретах GitHub для CI (рішення власника 2026-11-14). Без них сценарії з входом пропускаються.
@@ -31,6 +33,21 @@ export default defineConfig({
   },
   projects: [
     { name: 'smoke', testMatch: /smoke\.spec\.ts/ },
+    // Інші браузери й ширини — лише сценарії зі сторінкою (тег @ui), без входу. Тримаємо за рушієм і шириною,
+    // а не за моделями телефонів: Android 360 px (Chromium, темна тема, процесор ×4) і iPhone (WebKit — усі браузери на iOS).
+    {
+      name: 'smoke-android-360',
+      testMatch: /smoke\.spec\.ts/,
+      grep: /@ui/,
+      use: { ...devices['Galaxy S24'], colorScheme: 'dark', reducedMotion: 'reduce' },
+      metadata: { cpuSlowdown: 4 },
+    },
+    {
+      name: 'smoke-iphone',
+      testMatch: /smoke\.spec\.ts/,
+      grep: /@ui/,
+      use: { ...devices['iPhone 17'], reducedMotion: 'reduce' },
+    },
     { name: 'setup', testMatch: /auth\.setup\.ts/ },
     {
       name: 'user',

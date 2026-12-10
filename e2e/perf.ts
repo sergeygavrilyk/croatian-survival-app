@@ -34,6 +34,12 @@ export interface PageTiming {
   transferredKb: number;
 }
 
+/** Повільніший процесор для вкладки (Chromium, CDP), без обмеження мережі. */
+export async function slowCpu(page: Page, rate: number = CPU_SLOWDOWN): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+}
+
 /** Вмикає профіль «телефон + повільна мережа» для вкладки (Chromium, CDP). */
 export async function throttle(page: Page): Promise<void> {
   const cdp = await page.context().newCDPSession(page);
