@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import AnalyticsSession from "@/components/AnalyticsSession";
+import WebVitals from "@/components/WebVitals";
 import MotionProvider from "@/components/MotionProvider";
 import BottomNav from "@/components/ui/BottomNav";
 import OfflineSync from "@/components/OfflineSync";
@@ -40,6 +41,8 @@ export default function RootLayout({
     <html lang="uk" className={`${inter.variable} ${jakarta.variable}`}>
       <body className="font-sans bg-canvas text-ink antialiased" suppressHydrationWarning>
         <AnalyticsSession />
+        {/* швидкість сторінок у реальних користувачів: LCP / INP / CLS → подія web_vital */}
+        <WebVitals />
         <MotionProvider>
           {children}
           <BottomNav />

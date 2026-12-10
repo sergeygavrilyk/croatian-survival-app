@@ -44,6 +44,8 @@ export const EVENT_NAMES = [
   'offline_prefetched',
   // службова: як браузер відпрацював розпізнавання мовлення (діагностика Safari, 2026-10-21); не навчальна подія
   'speech_diagnostic',
+  // службова: швидкість сторінок у реальних користувачів — LCP / INP / CLS (lib/web-vitals.ts); не навчальна подія
+  'web_vital',
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];
@@ -103,6 +105,13 @@ export interface EventProps {
   age_ms?: number;
   /** «Словник»: фільтр «Категорія», з якого додали слово (lib/lexeme-labels.ts WORD_CATEGORIES; `all` — без фільтра) */
   category?: string;
+  /** web_vital (lib/web-vitals.ts): метрика LCP / INP / CLS, значення (мс; CLS — без одиниць), оцінка good / needs-improvement / poor,
+   *  тип переходу (navigate, reload, soft-navigation…) і тип мережі браузера (4g, 3g…, лише Chromium) */
+  metric?: string;
+  value?: number;
+  rating?: string;
+  navigation_type?: string;
+  effective_type?: string;
   device?: string;
   app_version?: string;
 }

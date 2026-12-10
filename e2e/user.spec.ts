@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Locator, type Page, type Route } from '@playwright/test';
 import { HAS_USER, NO_USER_REASON, TEST_LESSON_ID } from './env';
+import { overTarget, readTiming, throttle, timingTable, writeStepSummary, type PageTiming } from './perf';
 
 /**
  * Сценарії з тестовим акаунтом: у власника — `npm run e2e`, у CI — робота `e2e-user` на кожному PR (з 2026-11-14).
@@ -647,4 +648,37 @@ test('ARCH-03: рівні з опублікованими перевірками
   await expect(page.getByRole('link', { name: /Перевірки рівня A2/ })).toHaveAttribute('href', '/lessons/tests?level=A2');
   await expect(page.locator('a[href="/assessment/a2-m01"]')).toBeVisible();
   await expect(page.locator('a[href="/assessment/a2-final"]')).toBeVisible();
+});
+
+test.describe('швидкість сторінок', () => {
+  // Без service worker: міряємо мережу й сервер, а не відповідь з кешу PWA
+  test.use({ serviceWorkers: 'block' });
+
+  test('телефон + повільна 4G: час відкриття 6 сторінок після входу записано (звіт — у підсумку запуску)', async ({ page }, testInfo) => {
+    test.setTimeout(240_000);
+    const pages = ['/', '/lessons', `/lesson/${TEST_LESSON_ID}`, '/reading', '/dictionary', '/trainer'];
+
+    // Розігрів без обмежень: спільний JavaScript у кеші, як у людини, що вже відкривала застосунок
+    await page.goto('/');
+    await expect(page.getByRole('navigation').first()).toBeVisible();
+    await throttle(page);
+
+    const rows: PageTiming[] = [];
+    for (const path of pages) {
+      await page.goto(path, { waitUntil: 'load', timeout: 60_000 });
+      await expect(page, `${path}: відкрилась сама сторінка, а не вхід`).not.toHaveURL(/\/(login|onboarding)(\?|$)/);
+      await expect(page.getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
+      await page.waitForTimeout(1_500); // LCP і зсуви після гідратації
+      const timing = await readTiming(page, path.replace(TEST_LESSON_ID, '[id]'));
+      expect(timing.loadMs, `${path}: подія load`).toBeGreaterThan(0);
+      rows.push(timing);
+    }
+
+    const table = timingTable(rows);
+    console.log(`\n${table}`);
+    writeStepSummary(table);
+    await testInfo.attach('page-timings.json', { body: JSON.stringify(rows, null, 2), contentType: 'application/json' });
+    for (const warning of overTarget(rows)) testInfo.annotations.push({ type: 'warning', description: warning });
+    expect(rows).toHaveLength(pages.length);
+  });
 });
