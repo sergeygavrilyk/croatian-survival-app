@@ -1,11 +1,25 @@
-import { expect, test } from '@playwright/test';
+import { expect, test as base } from '@playwright/test';
+import { slowCpu } from './perf';
 
 /**
  * Smoke — без входу й без бази: працює і в CI (підставні адреси Supabase), і на комп'ютері власника.
  * Перевіряє, що збірка відкривається, захищені сторінки ведуть на вхід, а PWA зібрано.
+ *
+ * Тег `@ui` — сценарії зі сторінкою в браузері: вони ще й у проєктах інших браузерів і ширин (playwright.config.ts).
+ * Перевірки через `request` (заголовки, API, маніфест) від браузера не залежать — лише в проєкті `smoke`.
  */
+const UI = { tag: '@ui' };
 
-test('вхід: форма українською, перемикач «Реєстрація»', async ({ page }) => {
+/** Проєкт з `metadata.cpuSlowdown` (Chromium) — процесор повільніший, як на бюджетному Android. */
+const test = base.extend({
+  page: async ({ page, browserName }, provide, testInfo) => {
+    const rate = Number((testInfo.project.metadata as { cpuSlowdown?: number })?.cpuSlowdown ?? 0);
+    if (rate > 1 && browserName === 'chromium') await slowCpu(page, rate);
+    await provide(page);
+  },
+});
+
+test('вхід: форма українською, перемикач «Реєстрація»', UI, async ({ page }) => {
   await page.goto('/login');
   await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
   await expect(page.getByRole('heading', { level: 1, name: 'Раді вас бачити!' })).toBeVisible();
@@ -26,20 +40,20 @@ for (const path of [
   '/lessons/grammar?level=A1',
   '/lessons/grammar/review?level=A0',
 ]) {
-  test(`без входу ${path} → сторінка входу`, async ({ page }) => {
+  test(`без входу ${path} → сторінка входу`, UI, async ({ page }) => {
     await page.goto(path);
     await expect(page).toHaveURL(/\/login(\?|$)/);
     await expect(page.getByRole('heading', { level: 1, name: 'Раді вас бачити!' })).toBeVisible();
   });
 }
 
-test('текст для читання з хибною адресою — «Текст не знайдено» і шлях назад', async ({ page }) => {
+test('текст для читання з хибною адресою — «Текст не знайдено» і шлях назад', UI, async ({ page }) => {
   await page.goto('/reading/not-a-text');
   await expect(page.getByRole('heading', { name: 'Текст не знайдено' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'До текстів' })).toHaveAttribute('href', '/reading');
 });
 
-test('хибна адреса — 404 і сторінка «Сторінку не знайдено» українською з шляхом на головну', async ({ page }) => {
+test('хибна адреса — 404 і сторінка «Сторінку не знайдено» українською з шляхом на головну', UI, async ({ page }) => {
   const res = await page.goto('/takoi-storinky-nemaje');
   expect(res?.status()).toBe(404);
   await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
