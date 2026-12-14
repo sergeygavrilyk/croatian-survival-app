@@ -113,3 +113,36 @@ export function scrubBreadcrumb<T>(crumb: T): T | null {
     return null;
   }
 }
+
+/** Ознаки збою реєстрації service worker: текст помилки браузера або кадр стеку `ServiceWorkerContainer.register`. */
+const SW_REGISTER_TEXT = /Failed to register a ServiceWorker/i;
+const SW_REGISTER_FRAME = /ServiceWorkerContainer\.register/;
+
+/** Чи це збій реєстрації service worker (не вдалося завантажити `sw.js`: фільтр мережі, обрив зв'язку тощо). */
+export function isServiceWorkerRegistrationFailure(event: unknown): boolean {
+  if (!isObject(event) || !isObject(event.exception) || !Array.isArray(event.exception.values)) return false;
+  return event.exception.values.some((ex: unknown) => {
+    if (!isObject(ex)) return false;
+    if (typeof ex.value === 'string' && SW_REGISTER_TEXT.test(ex.value)) return true;
+    const frames = isObject(ex.stacktrace) && Array.isArray(ex.stacktrace.frames) ? ex.stacktrace.frames : [];
+    return frames.some((f: unknown) => isObject(f) && typeof f.function === 'string' && SW_REGISTER_FRAME.test(f.function));
+  });
+}
+
+/**
+ * Збій реєстрації service worker — не помилка застосунку: навчання працює, лише без офлайну на цьому пристрої.
+ * Надсилаємо як попередження (без листів-тривог), з позначкою `cause: sw_register` і одним спільним issue,
+ * щоб бачити, скільки людей без офлайну. Інші події — без змін.
+ */
+export function markServiceWorkerFailure<T>(event: T): T {
+  try {
+    if (!isServiceWorkerRegistrationFailure(event)) return event;
+    const e = event as Loose;
+    e.level = 'warning';
+    e.fingerprint = ['service-worker-registration-failed'];
+    e.tags = { ...(isObject(e.tags) ? e.tags : {}), cause: 'sw_register' };
+    return event;
+  } catch {
+    return event;
+  }
+}

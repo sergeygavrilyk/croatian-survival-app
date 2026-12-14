@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck, Megaphone, Play, Square, Turtle, WifiOff } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
@@ -13,16 +13,7 @@ import {
 } from '@/lib/listening';
 import type { PracticeOutcome } from '@/lib/lesson-flow';
 import { cn } from '@/lib/ui';
-
-/** Стан мережі для useSyncExternalStore: без звуку вправу можна пропустити. */
-function subscribeOnline(onChange: () => void): () => void {
-  window.addEventListener('online', onChange);
-  window.addEventListener('offline', onChange);
-  return () => {
-    window.removeEventListener('online', onChange);
-    window.removeEventListener('offline', onChange);
-  };
-}
+import { useOnline } from '@/components/useOnline';
 
 /** Що піде в подію exercise_completed (§71). */
 export interface ListeningDetails {
@@ -50,7 +41,7 @@ export default function ListeningDialogueExercise({
   const [slow, setSlow] = useState(false);
   const [slowUsed, setSlowUsed] = useState(false);
   const [audioError, setAudioError] = useState(false);
-  const offline = !useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
+  const offline = !useOnline();
   const [answers, setAnswers] = useState<ListeningAnswer[]>(() => task.questions.map(() => null));
   const [score, setScore] = useState<ListeningScore | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

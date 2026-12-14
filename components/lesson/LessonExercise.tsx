@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CircleAlert, CircleCheck, Lightbulb, Mic, Play, Square } from 'lucide-react';
+import { CircleAlert, CircleCheck, Lightbulb, Mic, Play, Square, WifiOff } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Hr from '@/components/ui/Hr';
 import AudioButton from '@/components/ui/AudioButton';
 import FeedbackBanner, { type FeedbackKind } from '@/components/ui/FeedbackBanner';
-import { speakCroatian } from '@/utils/speech';
+import { speakCroatian, playCroatian } from '@/utils/speech';
 import { browserSpeech, micHelpHere } from '@/utils/speech-recognition';
 import { SpeechError, type ListeningSession, type SpeechErrorCode } from '@/lib/speech-provider';
 import { evaluateSpeech, type SpeechEvaluation, type SpeechVerdict } from '@/lib/speaking';
@@ -18,6 +18,7 @@ import { cn } from '@/lib/ui';
 import { isWritingType, mediationHeading, parseWritingTask } from '@/lib/writing';
 import WritingExercise, { type WritingAttempt } from './WritingExercise';
 import ListeningDialogueExercise, { type ListeningDetails } from './ListeningDialogueExercise';
+import { useOnline } from '@/components/useOnline';
 import { LISTENING_TYPE, parseListeningTask } from '@/lib/listening';
 
 export interface LessonExerciseData {
@@ -151,7 +152,13 @@ export default function LessonExercise({
       )}
       {type === 'type_answer' && <TypeExercise answer={answer} locked={result !== null} onAnswer={finish} />}
       {(type === 'sentence_builder' || type === 'listening') && (
-        <TilesExercise exercise={exercise} listening={type === 'listening'} locked={result !== null} onAnswer={finish} />
+        <TilesExercise
+          exercise={exercise}
+          listening={type === 'listening'}
+          locked={result !== null}
+          onAnswer={finish}
+          onSkip={(reason) => onNext('skipped', reason)}
+        />
       )}
       {type === 'speaking' && <SpeakingExercise answer={answer} onAnswer={finish} onAttempt={onSpeechAttempt} />}
 
@@ -287,22 +294,33 @@ function TilesExercise({
   listening,
   locked,
   onAnswer,
+  onSkip,
 }: {
   exercise: LessonExerciseData;
   listening: boolean;
   locked: boolean;
   onAnswer: (r: Result) => void;
+  /** Аудіювання без звуку (немає мережі / звук не відтворився): пропуск — не помилка (§76) */
+  onSkip?: (reason: 'offline' | 'audio_error') => void;
 }) {
   const tiles = useMemo(() => tilesFrom(exercise.options), [exercise.options]);
   const [picked, setPicked] = useState<typeof tiles>([]);
   const pool = tiles.filter((t) => !picked.some((p) => p.key === t.key));
   const playedRef = useRef(false);
+  const offline = !useOnline();
+  const [audioError, setAudioError] = useState(false);
+  const cantListen = listening && (offline || audioError);
 
-  // Аудіювання: одразу програємо фразу (користувач щойно натиснув «Далі», тож звук дозволено)
+  const play = () => {
+    setAudioError(false);
+    playCroatian(exercise.correct_answer, { onError: () => setAudioError(true) });
+  };
+
+  // Аудіювання: одразу програємо фразу (користувач щойно натиснув «Далі», тож звук дозволено); без мережі — ні
   useEffect(() => {
-    if (listening && !playedRef.current) {
+    if (listening && !playedRef.current && navigator.onLine) {
       playedRef.current = true;
-      speakCroatian(exercise.correct_answer);
+      playCroatian(exercise.correct_answer, { onError: () => setAudioError(true) });
     }
   }, [listening, exercise.correct_answer]);
 
@@ -318,13 +336,23 @@ function TilesExercise({
         <div className="flex flex-col items-center gap-2 py-2">
           <button
             type="button"
-            onClick={() => speakCroatian(exercise.correct_answer)}
+            onClick={play}
+            disabled={offline}
             aria-label="Прослухати фразу"
-            className="flex size-20 items-center justify-center rounded-full bg-primary text-white shadow-md transition-colors duration-150 hover:bg-primary-hover active:scale-[0.98]"
+            className="flex size-20 items-center justify-center rounded-full bg-primary text-white shadow-md transition-colors duration-150 hover:bg-primary-hover active:scale-[0.98] disabled:bg-surface-muted disabled:text-ink-subtle disabled:shadow-none"
           >
             <Play className="size-8 translate-x-0.5" aria-hidden="true" />
           </button>
-          <p className="text-label font-normal text-ink-muted">Натисніть, щоб послухати ще раз</p>
+          {!offline && <p className="text-label font-normal text-ink-muted">Натисніть, щоб послухати ще раз</p>}
+        </div>
+      )}
+
+      {cantListen && !locked && (
+        <div role="status" className="flex gap-2 rounded-card border border-warning-line bg-warning-soft p-3 text-warning-ink">
+          <WifiOff className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+          <p className="text-label font-normal">
+            {offline ? 'Аудіо доступне з інтернетом.' : 'Не вдалося відтворити звук.'} Вправу можна пропустити — це не помилка.
+          </p>
         </div>
       )}
 
@@ -368,9 +396,15 @@ function TilesExercise({
           <Button block disabled={picked.length === 0} onClick={check}>
             Перевірити
           </Button>
-          <Button variant="tertiary" block onClick={() => onAnswer({ outcome: 'wrong', kind: 'gave_up' })}>
-            Не знаю — показати
-          </Button>
+          {cantListen && onSkip ? (
+            <Button variant="tertiary" block onClick={() => onSkip(offline ? 'offline' : 'audio_error')}>
+              Пропустити
+            </Button>
+          ) : (
+            <Button variant="tertiary" block onClick={() => onAnswer({ outcome: 'wrong', kind: 'gave_up' })}>
+              Не знаю — показати
+            </Button>
+          )}
         </>
       )}
     </div>
