@@ -36,30 +36,44 @@ insert into public.ai_conversations (id, user_id, mode, situation, level) values
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"a9a9a9a9-0000-4000-8000-0000000000a9","role":"authenticated"}', true);
 
+-- M31: розмови й репліки пише лише сервер (службовий ключ); напряму через API — ні
+select pg_temp.ok(pg_temp.raises($q$insert into public.ai_conversations (id, user_id, mode, situation, level)
+  values ('c9a00000-0000-4000-8000-0000000000a9', 'a9a9a9a9-0000-4000-8000-0000000000a9', 'roleplay', 'cafe_restaurant', 'A1')$q$),
+  'A не створює розмову напряму (M31)');
+
+-- сервер застосунку (service_role) — ті самі записи й обмеження таблиць
+set local role service_role;
 select pg_temp.ok(not pg_temp.raises($q$insert into public.ai_conversations (id, user_id, mode, situation, level)
   values ('c9a00000-0000-4000-8000-0000000000a9', 'a9a9a9a9-0000-4000-8000-0000000000a9', 'roleplay', 'cafe_restaurant', 'A1')$q$),
-  'A починає рольову гру');
+  'сервер починає рольову гру для A');
 select pg_temp.ok(pg_temp.raises($q$insert into public.ai_conversations (user_id, mode, situation, level)
   values ('a9a9a9a9-0000-4000-8000-0000000000a9', 'roleplay', 'cafe', 'C2')$q$),
   'невідомий рівень відхиляється');
 select pg_temp.ok(not pg_temp.raises($q$insert into public.ai_messages (conversation_id, role, content, translation_ua)
   values ('c9a00000-0000-4000-8000-0000000000a9', 'assistant', 'Dobar dan! Izvolite?', 'Добрий день! Прошу?')$q$),
-  'A додає репліку AI у свою розмову');
+  'сервер додає репліку AI у розмову A');
 select pg_temp.ok(not pg_temp.raises($q$insert into public.ai_messages (conversation_id, role, content, correction)
   values ('c9a00000-0000-4000-8000-0000000000a9', 'user', 'jedna kava', '{"corrected_hr":"Jednu kavu, molim.","explanation_ua":"Відмінок","type":"grammar"}')$q$),
-  'A додає свою репліку з виправленням');
-select pg_temp.ok(pg_temp.raises($q$insert into public.ai_messages (conversation_id, role, content)
-  values ('c9b00000-0000-4000-8000-0000000000b9', 'user', 'hack')$q$),
-  'A не може писати в чужу розмову');
+  'сервер додає репліку A з виправленням');
 select pg_temp.ok(pg_temp.raises($q$insert into public.ai_messages (conversation_id, role, content)
   values ('c9a00000-0000-4000-8000-0000000000a9', 'hacker', 'x')$q$),
   'невідома роль повідомлення відхиляється');
-select pg_temp.ok(pg_temp.raises($q$update public.ai_messages set content = 'змінено'$q$),
-  'повідомлення не можна змінювати');
 update public.ai_conversations set user_turns = 1, ended_at = now(), goal_reached = true,
   summary = '{"task_completed":true}' where id = 'c9a00000-0000-4000-8000-0000000000a9';
+
+set local role authenticated;
 select pg_temp.ok((select goal_reached from public.ai_conversations where id = 'c9a00000-0000-4000-8000-0000000000a9'),
-  'A завершує свою розмову');
+  'A бачить завершену розмову');
+select pg_temp.ok(pg_temp.raises($q$insert into public.ai_messages (conversation_id, role, content)
+  values ('c9a00000-0000-4000-8000-0000000000a9', 'assistant', 'підроблена репліка AI')$q$),
+  'A не додає репліку у свою розмову напряму (M31)');
+select pg_temp.ok(pg_temp.raises($q$insert into public.ai_messages (conversation_id, role, content)
+  values ('c9b00000-0000-4000-8000-0000000000b9', 'user', 'hack')$q$),
+  'A не може писати в чужу розмову');
+select pg_temp.ok(pg_temp.raises($q$update public.ai_messages set content = 'змінено'$q$),
+  'повідомлення не можна змінювати');
+select pg_temp.ok(pg_temp.raises($q$update public.ai_conversations set user_turns = 0 where id = 'c9a00000-0000-4000-8000-0000000000a9'$q$),
+  'A не скидає лічильник реплік напряму (M31)');
 select pg_temp.ok(pg_temp.raises($q$update public.ai_conversations set user_id = 'b9b9b9b9-0000-4000-8000-0000000000b9' where id = 'c9a00000-0000-4000-8000-0000000000a9'$q$),
   'розмову не можна передати іншому');
 

@@ -108,16 +108,22 @@ select pg_temp.ok(pg_temp.n($q$select 1 from public.app_admins$q$) = 0,
 select pg_temp.ok(pg_temp.raises($q$insert into public.content_reviews (entity_type, entity_id, verdict) values ('lexeme', 'e1000000-0000-4000-8000-000000000002', 'approved')$q$),
   'користувач не може записати рев''ю контенту');
 
--- облік AI: свої події
-select pg_temp.ok(not pg_temp.raises($q$insert into public.ai_usage_events (user_id, feature, provider, model, input_tokens, output_tokens, latency_ms)
+-- облік AI: пише лише сервер (M31)
+select pg_temp.ok(pg_temp.raises($q$insert into public.ai_usage_events (user_id, feature, provider, model, input_tokens, output_tokens, latency_ms)
   values ('a1a1a1a1-0000-4000-8000-0000000000a1', 'quick_translate', 'gemini', 'test-model', 10, 5, 300)$q$),
-  'користувач записує свою подію AI');
-select pg_temp.ok(not pg_temp.raises($q$insert into public.ai_usage_events (feature, provider) values ('tts', 'google_translate_tts')$q$),
-  'user_id підставляється автоматично');
+  'користувач не записує подію AI напряму (M31)');
 select pg_temp.ok(pg_temp.raises($q$insert into public.ai_usage_events (user_id, feature, provider) values ('ad000000-0000-4000-8000-0000000000ad', 'chat', 'gemini')$q$),
   'не можна записати подію AI від імені іншого');
+-- сервер застосунку (service_role) — ті самі обмеження таблиці
+set local role service_role;
+select pg_temp.ok(not pg_temp.raises($q$insert into public.ai_usage_events (user_id, feature, provider, model, input_tokens, output_tokens, latency_ms)
+  values ('a1a1a1a1-0000-4000-8000-0000000000a1', 'quick_translate', 'gemini', 'test-model', 10, 5, 300)$q$),
+  'сервер записує подію AI користувача');
+select pg_temp.ok(not pg_temp.raises($q$insert into public.ai_usage_events (feature, provider) values ('tts', 'google_translate_tts')$q$),
+  'user_id підставляється автоматично');
 select pg_temp.ok(pg_temp.raises($q$insert into public.ai_usage_events (feature, provider) values ('Hack', 'gemini')$q$),
   'невідома функція AI відхиляється');
+set local role authenticated;
 select pg_temp.ok(pg_temp.raises($q$update public.ai_usage_events set cost_usd = 0$q$),
   'події AI не можна змінювати (append-only)');
 

@@ -81,15 +81,21 @@ select pg_temp.ok(pg_temp.raises($q$insert into public.assessment_items (assessm
   values ('a5000000-0000-4000-8000-000000000001', 5, 'A0', 'vocabulary', 'x', '["a","b"]', 0)$q$),
   'користувач не може додати питання');
 
-select pg_temp.ok(not pg_temp.raises($q$insert into public.assessment_attempts (assessment_id, estimated_cefr, confidence, recommended_start, answers)
+select pg_temp.ok(pg_temp.raises($q$insert into public.assessment_attempts (assessment_id, estimated_cefr, confidence, recommended_start, answers)
   values ('a5000000-0000-4000-8000-000000000001', 'A0', 'high', 'A1', '[]')$q$),
-  'користувач зберігає свою спробу (user_id підставляється)');
+  'користувач не записує спробу напряму: лише сервер (M31)');
 select pg_temp.ok(pg_temp.raises($q$insert into public.assessment_attempts (user_id, assessment_id, estimated_cefr, confidence, recommended_start)
   values ('b7b7b7b7-0000-4000-8000-0000000000b7', 'a5000000-0000-4000-8000-000000000001', 'B1', 'high', 'B1')$q$),
   'не можна записати спробу за іншого');
+-- сервер застосунку (service_role) — ті самі обмеження таблиці
+set local role service_role;
+select pg_temp.ok(not pg_temp.raises($q$insert into public.assessment_attempts (assessment_id, estimated_cefr, confidence, recommended_start, answers)
+  values ('a5000000-0000-4000-8000-000000000001', 'A0', 'high', 'A1', '[]')$q$),
+  'сервер зберігає спробу користувача (user_id підставляється)');
 select pg_temp.ok(pg_temp.raises($q$insert into public.assessment_attempts (assessment_id, estimated_cefr, confidence, recommended_start, is_official)
   values ('a5000000-0000-4000-8000-000000000001', 'B2', 'high', 'B1', true)$q$),
   'результат не може бути «офіційним» сертифікатом');
+set local role authenticated;
 select pg_temp.ok(pg_temp.raises($q$update public.assessment_attempts set estimated_cefr = 'B2'$q$),
   'результат тесту не можна змінити');
 

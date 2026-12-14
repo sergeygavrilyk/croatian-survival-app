@@ -141,17 +141,25 @@ on conflict (id) do nothing;
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"a1700000-0000-4000-8000-0000000000a1","role":"authenticated"}', true);
+select pg_temp.ok(pg_temp.raises($q$insert into public.assessment_attempts (user_id, assessment_id, answers, score, passed, area_scores,
+    skill_profile, estimated_cefr, confidence, recommended_start)
+  select 'a1700000-0000-4000-8000-0000000000a1', id, '[]', 0.8, true,
+    '{"understand": {"correct": 3, "total": 3, "skipped": 0}}', '{}', 'A0', 'medium', 'A0'
+  from public.assessments where slug = 'a0-m01'$q$), 'користувач не записує спробу напряму: оцінює й пише лише сервер (M31)');
+select pg_temp.ok(pg_temp.raises($q$insert into public.assessment_attempts (user_id, assessment_id, estimated_cefr, confidence, recommended_start)
+  select 'b1700000-0000-4000-8000-0000000000b1', id, 'A0', 'low', 'A0' from public.assessments where slug = 'a0-m01'$q$),
+  'чужу спробу записати не можна');
+-- сервер застосунку (service_role) — ті самі обмеження таблиці
+set local role service_role;
 select pg_temp.ok(not pg_temp.raises($q$insert into public.assessment_attempts (user_id, assessment_id, answers, score, passed, area_scores,
     skill_profile, estimated_cefr, confidence, recommended_start)
   select 'a1700000-0000-4000-8000-0000000000a1', id, '[]', 0.8, true,
     '{"understand": {"correct": 3, "total": 3, "skipped": 0}}', '{}', 'A0', 'medium', 'A0'
-  from public.assessments where slug = 'a0-m01'$q$), 'користувач зберігає свою спробу з балом і «пройдено»');
+  from public.assessments where slug = 'a0-m01'$q$), 'сервер зберігає спробу з балом і «пройдено»');
 select pg_temp.ok(pg_temp.raises($q$insert into public.assessment_attempts (user_id, assessment_id, score, estimated_cefr, confidence, recommended_start)
   select 'a1700000-0000-4000-8000-0000000000a1', id, 1.5, 'A0', 'low', 'A0' from public.assessments where slug = 'a0-m01'$q$),
   'бал поза 0…1 відхиляється');
-select pg_temp.ok(pg_temp.raises($q$insert into public.assessment_attempts (user_id, assessment_id, estimated_cefr, confidence, recommended_start)
-  select 'b1700000-0000-4000-8000-0000000000b1', id, 'A0', 'low', 'A0' from public.assessments where slug = 'a0-m01'$q$),
-  'чужу спробу записати не можна');
+set local role authenticated;
 select pg_temp.ok(pg_temp.raises($q$update public.assessment_attempts set passed = false where user_id = 'a1700000-0000-4000-8000-0000000000a1'$q$)
   and pg_temp.n($q$select 1 from public.assessment_attempts where user_id = 'a1700000-0000-4000-8000-0000000000a1' and passed$q$) = 1,
   'результат спроби змінити не можна');
