@@ -111,6 +111,30 @@ test('«Перекажіть другу»: переписка, «головне�
   await expect(page.getByRole('button', { name: 'Далі', exact: true })).toBeVisible();
 });
 
+test('«Прослухайте і складіть фразу» без мережі: пояснення і «Пропустити» без помилки (§76)', async ({ page, context }) => {
+  test.slow();
+  await page.goto(`/lesson/${TEST_LESSON_ID}`);
+  await page.getByRole('button', { name: 'Почати урок' }).click();
+  const title = page.getByText('Прослухайте і складіть фразу');
+  await walkThroughLesson(page, title);
+  await expect(title).toBeVisible();
+  const counter = page.getByText(/Вправа \d+ з \d+/);
+  const before = await counter.textContent();
+
+  await context.setOffline(true);
+  try {
+    await expect(page.getByRole('status').filter({ hasText: 'Аудіо доступне з інтернетом.' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Прослухати фразу' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Не знаю — показати', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Пропустити', exact: true }).click();
+    // одразу наступна вправа, без «Ця вправа повториться наприкінці» — пропуск не помилка
+    await expect(counter).not.toHaveText(before ?? '');
+    await expect(page.getByText('Ця вправа повториться наприкінці.')).toHaveCount(0);
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
 test.describe('«Сьогодні» на iPhone', () => {
   // Chromium з адресою браузера iPhone: Safari не можна запустити, але логіка підказки дивиться саме на неї
   test.use({

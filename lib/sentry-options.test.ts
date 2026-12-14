@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PROD_TRACES_SAMPLE_RATE, scrubBreadcrumb, scrubEvent, sentryBaseOptions, stripQuery } from './sentry-options.ts';
+import {
+  markServiceWorkerFailure,
+  PROD_TRACES_SAMPLE_RATE,
+  scrubBreadcrumb,
+  scrubEvent,
+  sentryBaseOptions,
+  stripQuery,
+} from './sentry-options.ts';
 
 test('sentryBaseOptions: без DSN Sentry вимкнено (CI, чужі копії)', () => {
   for (const dsn of [undefined, '', '   ']) {
@@ -95,3 +102,52 @@ test('scrubBreadcrumb: адреси переходів і запитів без 
   assert.deepEqual(scrubBreadcrumb({ message: 'click' }), { message: 'click' });
 });
 
+
+test('markServiceWorkerFailure: збій реєстрації service worker — попередження з позначкою й одним issue', () => {
+  // Chrome: «unknown error when fetching the script» (фільтр мережі блокує sw.js)
+  const fetchFailed = {
+    level: 'error',
+    tags: { handled: 'no' },
+    exception: {
+      values: [
+        {
+          type: 'TypeError',
+          value:
+            "Failed to register a ServiceWorker for scope ('https://app.hr/') with script ('https://app.hr/sw.js'): An unknown error occurred when fetching the script.",
+        },
+      ],
+    },
+  };
+  const out = markServiceWorkerFailure(fetchFailed);
+  assert.equal(out.level, 'warning');
+  assert.deepEqual((out as { fingerprint?: string[] }).fingerprint, ['service-worker-registration-failed']);
+  assert.deepEqual(out.tags, { handled: 'no', cause: 'sw_register' });
+
+  // інший браузер: «Rejected», але в стеку — ServiceWorkerContainer.register
+  const rejected = {
+    exception: {
+      values: [
+        {
+          type: 'Error',
+          value: 'Rejected',
+          stacktrace: { frames: [{ function: 'a' }, { function: 'ServiceWorkerContainer.register' }] },
+        },
+      ],
+    },
+  };
+  const out2 = markServiceWorkerFailure(rejected) as { level?: string; fingerprint?: string[]; tags?: unknown };
+  assert.equal(out2.level, 'warning');
+  assert.deepEqual(out2.fingerprint, ['service-worker-registration-failed']);
+  assert.deepEqual(out2.tags, { cause: 'sw_register' });
+});
+
+test('markServiceWorkerFailure: інші помилки й дивні події — без змін', () => {
+  const other = { level: 'error', exception: { values: [{ type: 'TypeError', value: 'x is undefined', stacktrace: { frames: [{ function: 'LessonPlayer' }] } }] } };
+  const out = markServiceWorkerFailure(other);
+  assert.equal(out.level, 'error');
+  assert.equal('fingerprint' in out, false);
+  assert.equal('tags' in out, false);
+  for (const odd of [null, undefined, 'text', { exception: null }, { exception: { values: 'x' } }]) {
+    assert.equal(markServiceWorkerFailure(odd), odd);
+  }
+});
