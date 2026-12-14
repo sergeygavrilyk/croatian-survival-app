@@ -9,6 +9,7 @@ import {
   type Area, type AreaScore, type GradableItem, type ItemResponse,
 } from '@/lib/assessment';
 import { skillProgressRows, skillScores } from '@/lib/skill-progress';
+import { wrongLessonAreas, type ResultLesson } from '@/lib/assessment-result';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_ITEMS = 60;
@@ -41,7 +42,8 @@ export interface AssessmentResultView {
   areaMinRatio: number;
   areaScores: Record<Area, AreaScore>;
   weakAreas: Area[];
-  lessons: Array<{ id: string; title_ua: string }>;
+  /** Уроки з помилками (від найбільшої кількості) і навички цих помилок */
+  lessons: ResultLesson[];
   review: AssessmentReviewItem[];
   /** Фінальний тест пройдено → можна перейти на цей рівень */
   nextLevel: string | null;
@@ -194,12 +196,15 @@ export async function submitAssessment(
     duration_ms: started ? Date.now() - Date.parse(started) : undefined,
   });
 
-  let lessons: Array<{ id: string; title_ua: string }> = [];
+  let lessons: ResultLesson[] = [];
   const lessonIds = result.lessonsToReview.slice(0, 5);
   if (lessonIds.length > 0) {
     const { data: lessonRows } = await supabase.from('lessons').select('id, title_ua').in('id', lessonIds).eq('status', 'PUBLISHED');
     const titles = new Map<string, string>((lessonRows ?? []).map((l: { id: string; title_ua: string }) => [l.id, l.title_ua]));
-    lessons = lessonIds.filter((id) => titles.has(id)).map((id) => ({ id, title_ua: titles.get(id)! }));
+    const areasOf = wrongLessonAreas(items, result.graded);
+    lessons = lessonIds
+      .filter((id) => titles.has(id))
+      .map((id) => ({ id, title_ua: titles.get(id)!, areas: areasOf.get(id) ?? [] }));
   }
 
   const graded = new Map(result.graded.map((g) => [g.item_id, g]));
