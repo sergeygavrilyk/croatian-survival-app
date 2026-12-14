@@ -9,7 +9,7 @@
  */
 
 import { labelChips, readLabels, type LexemeLabels } from './lexeme-labels.ts';
-import { isLevelCode, nearestLowerLevel, type LevelCode } from './levels.ts';
+import { isLevelCode, moduleTitle, nearestLowerLevel, type LevelCode } from './levels.ts';
 import type { EventProps } from './analytics.ts';
 
 export const TEXT_TYPES = [
@@ -55,11 +55,8 @@ export const A2_THEMES: Record<number, string> = {
   11: 'Хорватія: краї, звичаї, культура', 12: 'Українці в Хорватії', 13: 'Плани, мрії й домовленості', 14: 'Підсумок A2: моє життя в Хорватії',
 };
 
-/** «Модуль A0.3 — Brojevi (числа)» → «Brojevi (числа)». */
-export function moduleTitle(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  return raw.replace(/^Модуль\s+[A-Z]\d\.\d+\s*[—–-]\s*/, '').trim() || null;
-}
+/** Назва модуля без префікса — тепер у lib/levels.ts (спільна для уроку, «Уроків» і «Читання»). */
+export { moduleTitle };
 
 /** Заголовок групи текстів: «Після модуля A1.3 · Покупки» (A2 — так само, з програми A2 v2 2026-11-12). */
 export function moduleHeading(level: string, order: number | null, rawTitle?: string | null): string {

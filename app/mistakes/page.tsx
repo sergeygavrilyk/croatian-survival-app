@@ -12,7 +12,7 @@ export const metadata = { title: 'Мої помилки · Croatian Survival App
 export const dynamic = 'force-dynamic';
 
 /**
- * «Практика» → «Помилки»: повторення особистих помилок — з рольової гри й з вправи «Типові помилки» (user_errors, M9 + M12 + M14).
+ * «Практика» → «Помилки»: повторення особистих помилок — з письма в уроках, перевірок рівня, рольової гри й вправи «Типові помилки» (user_errors).
  * Сторінка бере дані, MistakesPractice — інтерактивна вправа.
  */
 export default async function MistakesPage() {

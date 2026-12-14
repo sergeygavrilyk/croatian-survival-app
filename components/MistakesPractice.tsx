@@ -110,7 +110,7 @@ export default function MistakesPractice({
         <EmptyState
           icon={<MessagesSquare className="size-6" aria-hidden="true" />}
           title="Помилок поки немає"
-          text="Тут з’являться помилки з рольової гри з AI і з вправи «Типові помилки» — їх можна буде виправити й запам’ятати."
+          text="Тут з’являться помилки з письма в уроках, перевірок рівня, рольової гри з AI і вправи «Типові помилки» — їх можна буде виправити й запам’ятати."
           action={<Button href="/mistakes/typical">Типові помилки</Button>}
         />
       );

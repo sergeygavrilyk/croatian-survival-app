@@ -34,7 +34,7 @@ import {
 } from '@/lib/lesson-flow';
 import { countUk, pluralUk } from '@/lib/format';
 import { answerStreakNote, lessonCelebration } from '@/lib/celebration';
-import { levelStyle, moduleIcon, type LevelStyle } from '@/lib/levels';
+import { levelStyle, moduleIcon, moduleLabel, type LevelStyle } from '@/lib/levels';
 import type { CompleteLessonResult } from '@/lib/learning';
 import { lessonsHref } from '@/lib/curriculum';
 import { nowMs } from '@/lib/clock';
@@ -186,7 +186,7 @@ export default function LessonPlayer({
         : stageIndex;
 
   const header = (
-    <header className="sticky top-0 z-10 border-b border-line bg-canvas/95 pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-10 border-b border-line bg-canvas pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex max-w-md items-center gap-2 px-2 py-2">
         <IconButton label="Закрити урок" onClick={() => router.push(lessonsHref(lesson.level_code))}>
           <X className="size-5" aria-hidden="true" />
@@ -204,7 +204,7 @@ export default function LessonPlayer({
       {header}
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-5">{children}</main>
       {footer && (
-        <footer className="sticky bottom-0 border-t border-line bg-canvas/95 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
+        <footer className="sticky bottom-0 border-t border-line bg-canvas pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
           <div className="mx-auto flex max-w-md flex-col gap-2 px-4">{footer}</div>
         </footer>
       )}
@@ -232,8 +232,7 @@ export default function LessonPlayer({
             </p>
             {lesson.module && (
               <p className={cn('text-label break-words', lv.ink)}>
-                Модуль {lesson.level_code}.{lesson.module.order}
-                {lesson.module.title ? ` · ${lesson.module.title}` : ''}
+                {moduleLabel(lesson.level_code, lesson.module.order, lesson.module.title)}
               </p>
             )}
           </div>

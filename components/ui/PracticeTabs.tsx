@@ -15,7 +15,7 @@ const TABS = [
 export default function PracticeTabs({ className }: { className?: string }) {
   const pathname = usePathname() ?? '';
   return (
-    <nav aria-label="Розділи практики" className={cn('flex gap-5 overflow-x-auto border-b border-line', className)}>
+    <nav aria-label="Розділи практики" className={cn('scroll-row flex gap-5 border-b border-line', className)}>
       {TABS.map(({ href, label }) => {
         const active = pathname.startsWith(href);
         return (

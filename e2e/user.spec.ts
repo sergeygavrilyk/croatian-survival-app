@@ -172,6 +172,7 @@ test('читання: список → текст відкривається', a
 
 test('словник: пошук → картка слова → «Додати в повторення»', async ({ page }) => {
   await page.goto('/dictionary');
+  await expect(page).toHaveTitle('Словник · Croatian Survival App');
   await page.getByLabel('Пошук слова').fill('pomidor');
   await page.getByRole('button', { name: /^pomidor — .*Відкрити картку слова/ }).click();
   const sheet = page.getByRole('dialog', { name: 'pomidor' });
@@ -401,6 +402,7 @@ test('офлайн без втрат, етап 2: тренажер без інт
   await page.addInitScript(() => localStorage.setItem('cs_trainer_prefs_v2', JSON.stringify({ mode: 'recognize', level: 'ALL' })));
   await page.goto('/trainer');
   await expect(page.getByRole('heading', { level: 1, name: 'Практика' })).toBeVisible();
+  await expect(page).toHaveTitle('Тренажер · Croatian Survival App');
   await expect(page.getByLabel('Підготовка карток')).toHaveCount(0, { timeout: 30_000 });
   test.skip(await page.getByText('Тут з’являться ваші слова').isVisible(), 'у тестового акаунта ще немає слів у повторенні');
   // Онлайн тренажер зберіг копію колоди на телефоні
