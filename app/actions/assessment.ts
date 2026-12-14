@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/utils/supabase/server';
+import { serverWriter } from '@/utils/supabase/server-writes';
 import { trackEvent } from '@/app/actions/analytics';
 import { previousLevelCode } from '@/lib/levels';
 import {
@@ -139,7 +140,8 @@ export async function submitAssessment(
   const cefr = assessment.cefr as string;
   const started = startedAt && !Number.isNaN(Date.parse(startedAt)) ? startedAt : null;
 
-  const { error: insertError } = await supabase.from('assessment_attempts').insert({
+  // Результат оцінює й записує лише сервер (M31)
+  const { error: insertError } = await serverWriter(supabase).from('assessment_attempts').insert({
     user_id: user.id,
     assessment_id: assessment.id,
     started_at: started,

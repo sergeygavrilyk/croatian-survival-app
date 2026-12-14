@@ -97,8 +97,8 @@ select pg_temp.ok(pg_temp.raises($q$insert into public.srs_reviews (user_id, res
   values ('bbbbbbbb-0000-4000-8000-0000000000b2', 4)$q$), 'A НЕ може записати повторення за B');
 select pg_temp.ok(pg_temp.raises($q$insert into public.ai_messages (conversation_id, role, content)
   values ('bbbbbbbb-1111-4000-8000-0000000000b2', 'user', 'Bok')$q$), 'A НЕ може писати в розмову B');
-select pg_temp.ok(not pg_temp.raises($q$insert into public.ai_messages (conversation_id, role, content)
-  values ('aaaaaaaa-1111-4000-8000-0000000000a1', 'user', 'Hvala')$q$), 'A може писати у свою розмову');
+select pg_temp.ok(pg_temp.raises($q$insert into public.ai_messages (conversation_id, role, content)
+  values ('aaaaaaaa-1111-4000-8000-0000000000a1', 'user', 'Hvala')$q$), 'A не пише у свою розмову напряму: лише сервер (M31)');
 
 reset role;
 select 'ALL TESTS PASSED' as result;

@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/utils/supabase/server';
+import { serverWriter } from '@/utils/supabase/server-writes';
 import { trackEvent } from '@/app/actions/analytics';
 import { getAIProvider } from '@/lib/ai-gemini';
 import { AIError } from '@/lib/ai-provider';
@@ -77,12 +78,14 @@ export async function startRoleplay(
   const user = await requireUser(supabase);
   if (!user) return { ok: false, error: 'Увійдіть, щоб почати розмову.' };
 
+  // Розмови й репліки пише лише сервер (M31); читання — через клієнт користувача (RLS)
+  const db = serverWriter(supabase);
   let conversationId: string | null = null;
   try {
     await assertDailyLimit(supabase, user.id);
     const { level, phrases } = await loadLearnerContext(supabase, user.id, situation);
 
-    const { data: conv, error } = await supabase
+    const { data: conv, error } = await db
       .from('ai_conversations')
       .insert({ user_id: user.id, mode: 'roleplay', status: 'active', situation, level })
       .select('id')
@@ -101,7 +104,7 @@ export async function startRoleplay(
       parseRoleplayTurn,
     );
 
-    await supabase.from('ai_messages').insert({
+    await db.from('ai_messages').insert({
       conversation_id: conversationId,
       role: 'assistant',
       content: turn.reply_hr,
@@ -111,7 +114,7 @@ export async function startRoleplay(
     return { ok: true, conversationId, level, turn: { ...turn, correction: null } };
   } catch (err) {
     console.error('startRoleplay:', err);
-    if (conversationId) await supabase.from('ai_conversations').update({ status: 'failed' }).eq('id', conversationId);
+    if (conversationId) await db.from('ai_conversations').update({ status: 'failed' }).eq('id', conversationId).eq('user_id', user.id);
     return { ok: false, error: aiErrorText(err) };
   }
 }
@@ -172,22 +175,25 @@ export async function sendRoleplayMessage(
 
     const userTurns = conv.user_turns + 1;
     const finished = turn.goal_reached || userTurns >= MAX_USER_TURNS;
-    await supabase.from('ai_messages').insert({
+    // Розмова вже перевірена читанням через RLS (conv вище); пише лише сервер (M31)
+    const db = serverWriter(supabase);
+    await db.from('ai_messages').insert({
       conversation_id: conversationId,
       role: 'user',
       content: message,
       correction: turn.correction,
     });
-    await supabase.from('ai_messages').insert({
+    await db.from('ai_messages').insert({
       conversation_id: conversationId,
       role: 'assistant',
       content: turn.reply_hr,
       translation_ua: turn.reply_ua || null,
     });
-    await supabase
+    await db
       .from('ai_conversations')
       .update({ user_turns: userTurns, goal_reached: conv.goal_reached || turn.goal_reached, updated_at: new Date().toISOString() })
-      .eq('id', conversationId);
+      .eq('id', conversationId)
+      .eq('user_id', user.id);
 
     return { ok: true, turn, userTurns, finished };
   } catch (err) {
@@ -273,7 +279,7 @@ export async function finishRoleplay(
   }
 
   const goalReached = Boolean(conv.goal_reached || assessment?.task_completed);
-  await supabase
+  await serverWriter(supabase)
     .from('ai_conversations')
     .update({
       status: 'completed',
@@ -282,7 +288,8 @@ export async function finishRoleplay(
       summary: { assessment, errors_saved: errorsSaved },
       updated_at: new Date().toISOString(),
     })
-    .eq('id', conversationId);
+    .eq('id', conversationId)
+    .eq('user_id', user.id);
 
   await trackEvent('conversation_completed', {
     source: 'roleplay',
