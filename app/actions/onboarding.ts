@@ -1,13 +1,15 @@
 'use server';
 
 import { createClient } from '@/utils/supabase/server';
-import { serverWriter } from '@/utils/supabase/server-writes';
+import { readGradingItems, serverWriter } from '@/utils/supabase/server-writes';
 import { trackEvent } from '@/app/actions/analytics';
-import { scorePlacement, type PlacementAnswer, type PlacementResult } from '@/lib/placement';
+import { scorePlacement, type PlacementAnswer, type PlacementItem, type PlacementResult } from '@/lib/placement';
 import { validateOnboarding, type OnboardingInput } from '@/lib/onboarding';
 import { parseMascot } from '@/lib/mascot';
 
 const PLACEMENT_SLUG = 'placement-v1';
+
+type PlacementGradingItem = PlacementItem & { prompt_ua: string; prompt_hr: string | null; options: unknown; explanation_ua: string | null };
 
 export interface PlacementQuestion {
   id: string;
@@ -65,12 +67,20 @@ export async function submitPlacement(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: 'Увійдіть, щоб пройти тест.' };
 
-  const { data: items, error } = await supabase
-    .from('assessment_items')
-    .select('id, cefr, skill, prompt_ua, prompt_hr, options, correct_index, explanation_ua')
-    .eq('assessment_id', assessmentId)
+  // Лише опублікований тест рівня (не будь-яка перевірка за id з браузера): відповіді (M32) читає сервер
+  const { data: placement } = await supabase
+    .from('assessments')
+    .select('id')
+    .eq('slug', PLACEMENT_SLUG)
     .eq('status', 'PUBLISHED')
-    .order('order_index', { ascending: true });
+    .maybeSingle();
+  if (!placement || placement.id !== assessmentId) return { ok: false, error: 'Тест недоступний. Спробуйте пізніше.' };
+
+  const { data: items, error } = await readGradingItems<PlacementGradingItem>(
+    supabase,
+    placement.id as string,
+    'id, cefr, skill, prompt_ua, prompt_hr, options, correct_index, explanation_ua',
+  );
   if (error || !items || items.length === 0) return { ok: false, error: 'Тест недоступний. Спробуйте пізніше.' };
 
   const result = scorePlacement(items, Array.isArray(answers) ? answers : []);

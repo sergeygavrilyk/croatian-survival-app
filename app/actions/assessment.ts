@@ -1,7 +1,7 @@
 'use server';
 
 import { createClient } from '@/utils/supabase/server';
-import { serverWriter } from '@/utils/supabase/server-writes';
+import { readGradingItems, serverWriter } from '@/utils/supabase/server-writes';
 import { trackEvent } from '@/app/actions/analytics';
 import { previousLevelCode } from '@/lib/levels';
 import {
@@ -124,16 +124,11 @@ export async function submitAssessment(
     .maybeSingle();
   if (!assessment) return { ok: false, error: 'Тест не знайдено.' };
 
-  const { data: rows, error } = await supabase
-    .from('assessment_items')
-    // '*': answer_alternatives (M27) і skill — без помилки, навіть доки міграцію ще не запущено
-    .select('*')
-    .eq('assessment_id', assessment.id)
-    .eq('status', 'PUBLISHED')
-    .order('order_index', { ascending: true });
+  // Відповіді (M32) — лише сервером; '*': answer_alternatives (M27) і skill — без помилки за будь-якої схеми
+  const { data: rows, error } = await readGradingItems(supabase, assessment.id as string);
   if (error || !rows || rows.length === 0) return { ok: false, error: 'Тест недоступний. Спробуйте пізніше.' };
 
-  const items = rows as Array<GradableItem & { order_index: number; prompt_ua: string; prompt_hr: string | null; explanation_ua: string | null }>;
+  const items = rows as unknown as Array<GradableItem & { order_index: number; prompt_ua: string; prompt_hr: string | null; explanation_ua: string | null }>;
   const clean = cleanResponses(responses);
   const result = scoreAssessment(items, clean, { passRatio: assessment.pass_ratio, areaMinRatio: assessment.area_min_ratio });
   const kind = assessment.kind as string;
