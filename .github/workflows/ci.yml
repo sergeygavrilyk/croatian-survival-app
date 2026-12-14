@@ -101,6 +101,9 @@ jobs:
       - name: Браузери для E2E
         run: |
           npx playwright install chromium webkit
+          # Сховище packages.microsoft.com на образі GitHub буває недоступне (403) — тоді apt update, а з ним і
+          # install-deps, падає. Для пакетів WebKit воно не потрібне: прибираємо його перед apt.
+          grep -l 'packages.microsoft.com' /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
           npx playwright install-deps webkit
       - name: E2E без входу (Android 360 px, iPhone)
         run: npx playwright test --project=smoke-android-360 --project=smoke-iphone
