@@ -9,6 +9,16 @@ export const AI_FEATURES = [
 
 export type AiFeature = (typeof AI_FEATURES)[number];
 
+/** Денний ліміт перекладів через AI («Мені потрібно сказати…») на користувача (§97). */
+export const QUICK_TRANSLATE_DAILY_LIMIT = 50;
+
+/** Початок поточної доби UTC (ISO) — від нього рахуємо денні ліміти AI. */
+export function utcDayStartIso(now: Date = new Date()): string {
+  const day = new Date(now);
+  day.setUTCHours(0, 0, 0, 0);
+  return day.toISOString();
+}
+
 export interface AiUsageInput {
   feature: AiFeature;
   provider: string;
