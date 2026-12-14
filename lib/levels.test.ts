@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   LEVEL_CODES, LEVEL_STYLES, assessmentIcon, isLevelAtMost, isLevelCode, levelRank, levelStyle, levelsPresent, moduleIcon,
-  nearestLowerLevel, nextLevelCode, previousLevelCode,
+  moduleLabel, moduleTitle, nearestLowerLevel, nextLevelCode, previousLevelCode,
 } from './levels.ts';
 
 test('кожен рівень має свій колір', () => {
@@ -91,4 +91,13 @@ test('ARCH-03: найближчий нижчий наявний рівень', (
   assert.equal(nearestLowerLevel('A0', ['A0', 'A1']), null);
   assert.equal(nearestLowerLevel('A2', ['B1']), null);
   assert.equal(nearestLowerLevel('C1', ['A0']), null);
+});
+
+test('підпис модуля в уроці — номер і назва один раз', () => {
+  assert.equal(moduleLabel('A0', 1, 'Модуль A0.1 — Pozdrav!'), 'Модуль A0.1 · Pozdrav!');
+  assert.equal(moduleLabel('A1', 3, 'Покупки'), 'Модуль A1.3 · Покупки');
+  assert.equal(moduleLabel('A1', 3, null), 'Модуль A1.3');
+  assert.equal(moduleLabel('A1', 3, 'Модуль A1.3 — '), 'Модуль A1.3');
+  assert.equal(moduleTitle('Модуль A2.11 – Хорватія: краї'), 'Хорватія: краї');
+  assert.equal(moduleTitle(''), null);
 });

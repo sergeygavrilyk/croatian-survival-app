@@ -13,7 +13,7 @@ import { SpeechError, type ListeningSession, type SpeechErrorCode } from '@/lib/
 import { evaluateSpeech, type SpeechEvaluation, type SpeechVerdict } from '@/lib/speaking';
 import { checkTypedAnswer } from '@/lib/answer';
 import { checkSentence } from '@/lib/mistakes';
-import { choicesFrom, isUkrainian, tilesFrom, type PracticeOutcome } from '@/lib/lesson-flow';
+import { choiceLabels, choicesFrom, isUkrainian, splitQuestion, tilesFrom, type PracticeOutcome } from '@/lib/lesson-flow';
 import { cn } from '@/lib/ui';
 import { isWritingType, mediationHeading, parseWritingTask } from '@/lib/writing';
 import WritingExercise, { type WritingAttempt } from './WritingExercise';
@@ -118,6 +118,11 @@ export default function LessonExercise({
   const listeningTask = useMemo(() => (type === LISTENING_TYPE ? parseListeningTask(exercise.task) : null), [type, exercise.task]);
   const answer = exercise.correct_answer;
   const answerIsHr = !isUkrainian(answer);
+  // «Що означає «hvala lijepa»?» — хорватське окремим великим рядком з 🔊 (лише у виборі й «Напишіть»)
+  const split = useMemo(
+    () => (type === 'multiple_choice' || type === 'type_answer' ? splitQuestion(exercise.question_text) : null),
+    [type, exercise.question_text],
+  );
 
   const finish = (r: Result) => {
     setResult(r);
@@ -131,7 +136,15 @@ export default function LessonExercise({
           <span aria-hidden="true">{TYPE_EMOJI[type] ?? '✏️'}</span> {TITLES[type] ?? 'Вправа'}
           {retry && <span className="ml-2 rounded-full bg-warning-soft px-2 py-0.5 text-caption text-warning-ink">ще раз</span>}
         </p>
-        {type !== 'listening' && (
+        {split ? (
+          <div className="mt-1 flex items-end justify-between gap-3">
+            <h2 className="min-w-0 break-words">
+              <span className="block text-body-lg text-ink-muted">{split.prompt}</span>
+              <Hr className="block font-heading text-word">{split.hr}</Hr>
+            </h2>
+            <AudioButton text={split.hr} className="shrink-0" />
+          </div>
+        ) : type !== 'listening' && (
           <h2 className="mt-1 font-heading text-h2 break-words">
             {type === 'speaking' ? (
               exercise.question_text
@@ -208,11 +221,12 @@ function ChoiceExercise({
   onAnswer: (r: Result) => void;
 }) {
   const options = useMemo(() => choicesFrom(exercise.options), [exercise.options]);
+  const labels = useMemo(() => choiceLabels(options), [options]);
   const [picked, setPicked] = useState<string | null>(null);
 
   return (
     <div className="flex flex-col gap-2" role="group" aria-label="Варіанти відповіді">
-      {options.map((opt) => {
+      {options.map((opt, i) => {
         const isAnswer = opt === exercise.correct_answer;
         const isPicked = opt === picked;
         const state = !locked ? 'idle' : isAnswer ? 'right' : isPicked ? 'wrong' : 'dim';
@@ -234,7 +248,7 @@ function ChoiceExercise({
               state === 'dim' && 'border-line bg-surface opacity-60',
             )}
           >
-            <Text>{opt}</Text>
+            <Text>{labels[i]}</Text>
             {state === 'right' && <CircleCheck className="size-5 shrink-0" aria-label="Правильна відповідь" />}
             {state === 'wrong' && <CircleAlert className="size-5 shrink-0" aria-label="Ваша відповідь" />}
           </button>

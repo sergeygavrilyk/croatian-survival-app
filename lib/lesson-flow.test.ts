@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  answerCurrent, choicesFrom, estimateMinutes, isRetry, isUkrainian, lessonStages, NO_RETRY_TYPES, orderExercises, practiceDone,
-  startPractice, tilesFrom,
+  answerCurrent, choiceLabels, choicesFrom, estimateMinutes, isRetry, isUkrainian, lessonStages, NO_RETRY_TYPES, orderExercises, practiceDone,
+  splitQuestion, startPractice, tilesFrom,
 } from './lesson-flow.ts';
 
 test('урок: етапи без порожніх частин', () => {
@@ -89,4 +89,27 @@ test('«прослухайте діалог»: після «складіть н�
   assert.equal(NO_RETRY_TYPES.has('listening_dialogue'), true);
   const s = answerCurrent(startPractice(['d', 's']), 'wrong', !NO_RETRY_TYPES.has('listening_dialogue'));
   assert.deepEqual(s.queue, ['s']);
+});
+
+test('варіанти відповіді: перше значення без пояснення в дужках', () => {
+  assert.deepEqual(choiceLabels(['як ви?; як справи? (ввічливо)', 'дякую', 'добрий день (вітання)']), ['як ви?', 'дякую', 'добрий день']);
+  // хорватські варіанти не чіпаємо
+  assert.deepEqual(choiceLabels(['Kako ste? (formalno)', 'sam; si']), ['Kako ste? (formalno)', 'sam; si']);
+  // однаковий короткий підпис — обидва варіанти лишаються повними
+  assert.deepEqual(choiceLabels(['ви (ввічливо)', 'ви (множина)', 'ти']), ['ви (ввічливо)', 'ви (множина)', 'ти']);
+  assert.deepEqual(choiceLabels(['(ввічливо)']), ['(ввічливо)']);
+  assert.deepEqual(choiceLabels([]), []);
+});
+
+test('питання «Що означає «…»?»: хорватське окремо', () => {
+  assert.deepEqual(splitQuestion('Що означає «hvala lijepa»?'), { prompt: 'Що означає?', hr: 'hvala lijepa' });
+  assert.deepEqual(splitQuestion('Що означає «Dobro jutro, Dašo!»?'), { prompt: 'Що означає?', hr: 'Dobro jutro, Dašo!' });
+  assert.deepEqual(splitQuestion('Перекладіть «kuća»'), { prompt: 'Перекладіть:', hr: 'kuća' });
+  // у лапках українське, лапки посеред речення, кілька фрагментів, хорватське речення — без змін
+  assert.equal(splitQuestion('Як хорватською «дякую»?'), null);
+  assert.equal(splitQuestion('Напишіть хорватською: «добрий день»'), null);
+  assert.equal(splitQuestion('Як відповісти на «Kako si?» ввічливо?'), null);
+  assert.equal(splitQuestion('«Bok» чи «Dobar dan»?'), null);
+  assert.equal(splitQuestion('Ja ___ student.'), null);
+  assert.equal(splitQuestion('Što znači «kuća»?'), null);
 });

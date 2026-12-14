@@ -135,6 +135,36 @@ export function choicesFrom(options: unknown): string[] {
   return [...new Set(options.filter((o): o is string => typeof o === 'string' && o.trim() !== ''))];
 }
 
+/**
+ * Підпис варіанта відповіді: лише перше значення, без пояснення в дужках
+ * («як ви?; як справи? (ввічливо)» → «як ви?»). Значення через «; » — службовий формат перекладу.
+ * Якщо два варіанти отримали б однаковий підпис — обидва лишаються повними.
+ * Перевірка відповіді — як і була, за повним текстом варіанта.
+ */
+export function choiceLabels(options: readonly string[]): string[] {
+  const short = options.map((o) => {
+    if (!isUkrainian(o)) return o;
+    const first = o.split(/\s*;\s+/)[0].trim();
+    const bare = first.replace(/\s*\([^()]*\)$/, '').trim();
+    return bare || first || o;
+  });
+  return short.map((label, i) => (short.indexOf(label) !== short.lastIndexOf(label) ? options[i] : label));
+}
+
+/**
+ * Питання, що закінчується одним хорватським словом чи фразою в «лапках» («Що означає «hvala lijepa»?»),
+ * ділимо на українську частину («Що означає?») і хорватське, щоб показати його окремим рядком з 🔊.
+ * Інші питання (лапки всередині речення, кілька хорватських фрагментів, хорватське речення) — null.
+ */
+export function splitQuestion(text: string): { prompt: string; hr: string } | null {
+  const m = text.trim().match(/^(.*?)\s*«([^«»]+)»\s*([?!.:]?)$/);
+  if (!m) return null;
+  const [, head, quoted, mark] = m;
+  const hr = quoted.trim();
+  if (isUkrainian(hr) || /[«»]/.test(head) || !isUkrainian(head)) return null;
+  return { prompt: `${head.replace(/[\s:—–-]+$/, '')}${mark || ':'}`, hr };
+}
+
 /** Орієнтовна тривалість, якщо в уроці її не вказано: ~1 хв на 2 слова, діалог, вправу. */
 export function estimateMinutes(c: { words: number; turns: number; exercises: number }): number {
   return Math.max(5, Math.round(c.words * 0.25 + c.turns * 0.2 + c.exercises * 0.5));

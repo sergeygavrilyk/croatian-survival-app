@@ -104,7 +104,7 @@ export default function TypicalErrorsQuiz({ items, savedIds, seed }: { items: Ty
   };
 
   const chips = (
-    <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1" role="group" aria-label="Категорія помилок">
+    <div className="scroll-row scroll-fade -mx-5 flex gap-2 px-5 pb-1" role="group" aria-label="Категорія помилок">
       {[{ category: null as string | null, count: items.length }, ...counts].map((c) => {
         const active = c.category === category;
         return (

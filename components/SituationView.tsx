@@ -237,7 +237,7 @@ function LevelFilter({
 }) {
   if (options.length === 0) return null;
   return (
-    <div className="-mx-5 mb-3 flex gap-2 overflow-x-auto px-5 pb-1" role="group" aria-label={label}>
+    <div className="scroll-row scroll-fade -mx-5 mb-3 flex gap-2 px-5 pb-1" role="group" aria-label={label}>
       {options.map((o) => {
         const active = o.key === value;
         const s = o.key === ALL_LEVELS ? null : levelStyle(o.key);

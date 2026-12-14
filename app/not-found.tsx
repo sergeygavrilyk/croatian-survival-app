@@ -5,6 +5,8 @@ import Button from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import { NOT_FOUND_COPY } from '@/lib/error-page';
 
+export const metadata = { title: `${NOT_FOUND_COPY.title} · Croatian Survival App` };
+
 export default function NotFound() {
   return (
     <main className="flex min-h-[80dvh] items-center justify-center pb-28">

@@ -158,6 +158,23 @@
   }
 }
 
+/*
+ * Рядок вкладок або чипів, що гортається вбік (DESIGN_SYSTEM §7.1): без смуги прокрутки
+ * (на Windows вона видна під рядком), гортати можна пальцем, колесом і тачпадом.
+ * scroll-fade — краї згасають там, де рядок виходить за поля (для рядків з -mx-5 px-5).
+ */
+@utility scroll-row {
+  overflow-x: auto;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility scroll-fade {
+  mask-image: linear-gradient(to right, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
+}
+
 @layer base {
   /* Темна тема — пізніше і свідомо, через токени. Поки лише світла. */
   html {

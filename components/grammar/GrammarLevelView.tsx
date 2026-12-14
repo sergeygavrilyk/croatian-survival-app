@@ -20,7 +20,7 @@ import { cn } from '@/lib/ui';
 
 type View = 'modules' | 'abc';
 
-const STATE_TEXT: Record<TopicState, string> = { done: 'пройдено', now: 'зараз', next: 'попереду' };
+const STATE_TEXT: Record<TopicState, string> = { done: 'пройдено', now: 'зараз', module: 'у цьому модулі', next: 'попереду' };
 
 /**
  * «Граматика рівня» (рішення власника 2026-10-27, варіант А; DESIGN_SYSTEM §7.9):
@@ -253,7 +253,7 @@ function TopicRow({
       <span
         className={cn(
           'shrink-0 rounded-full px-2 py-0.5 text-caption',
-          t.state === 'done' ? 'bg-success-soft text-success-ink' : t.state === 'now' ? cn(lv.soft, lv.ink) : 'text-ink-subtle',
+          t.state === 'done' ? 'bg-success-soft text-success-ink' : t.state === 'now' ? cn(lv.soft, lv.ink) : t.state === 'module' ? lv.ink : 'text-ink-subtle',
         )}
       >
         {STATE_TEXT[t.state]}

@@ -161,3 +161,19 @@ test('адреси й слова', () => {
   assert.deepEqual([1, 2, 10, 15].map(exercisesWord), ['1 вправа', '2 вправи', '10 вправ', '15 вправ']);
   assert.deepEqual([1, 8, 11, 21].map(lessonsLocative), ['1 уроці', '8 уроках', '11 уроках', '21 уроці']);
 });
+
+test('buildLevelGrammar: «зараз» — лише тема поточного уроку, решта модуля — «у цьому модулі»', () => {
+  const withLokativ = [...topics, topic('lokativ', 'Місцевий відмінок', { title_hr: 'Lokativ' })];
+  const linksL4 = [...links, { lesson_id: 'l4', topic_id: 'lokativ' }];
+  // пройдено l1, l2: поточний урок — l3 (genitiv), lokativ — далі в тому ж модулі m2
+  let g = buildLevelGrammar({ modules, lessonsByModule, topics: withLokativ, links: linksL4, completedLessonIds: ['l1', 'l2'] });
+  let state = Object.fromEntries(g.groups.flatMap((x) => x.topics).map((t) => [t.id, t.state]));
+  assert.deepEqual(state, { prezent: 'done', akuzativ: 'done', genitiv: 'now', lokativ: 'module', futur: 'next' });
+  assert.deepEqual(g.groups.map((x) => x.state), ['done', 'now', 'next']);
+  // пройдено ще l3: поточний урок — l4
+  g = buildLevelGrammar({ modules, lessonsByModule, topics: withLokativ, links: linksL4, completedLessonIds: ['l1', 'l2', 'l3'] });
+  state = Object.fromEntries(g.groups.flatMap((x) => x.topics).map((t) => [t.id, t.state]));
+  assert.equal(state.genitiv, 'done');
+  assert.equal(state.lokativ, 'now');
+  assert.equal(state.futur, 'next');
+});

@@ -8,8 +8,11 @@ import { orderExercises } from './lesson-flow.ts';
 import { seededRandom } from './random.ts';
 import { shuffle } from './interference.ts';
 
-/** Стан теми для людини: пройдено (була в пройденому уроці) / зараз (у поточному модулі) / попереду. */
-export type TopicState = 'done' | 'now' | 'next';
+/**
+ * Стан теми для людини: пройдено (була в пройденому уроці) / зараз (у поточному уроці) /
+ * у цьому модулі (решта тем поточного модуля) / попереду. Стан модуля — лише done / now / next.
+ */
+export type TopicState = 'done' | 'now' | 'module' | 'next';
 
 export interface GrammarModuleInput {
   id: string;
@@ -103,6 +106,10 @@ export function buildLevelGrammar(input: {
 
   const currentModuleId =
     modules.find((m) => (input.lessonsByModule[m.id] ?? []).some((id) => !completed.has(id)))?.id ?? null;
+  // Поточний урок — перший непройдений у поточному модулі (порядок програми)
+  const currentLessonId = currentModuleId
+    ? (input.lessonsByModule[currentModuleId] ?? []).find((id) => !completed.has(id)) ?? null
+    : null;
 
   // Уроки кожної теми (лише уроки цього рівня)
   const lessonsOfTopic = new Map<string, Set<string>>();
@@ -119,9 +126,11 @@ export function buildLevelGrammar(input: {
     const moduleId = first ? lessonModule.get(first)! : null;
     const state: TopicState = lessons.some((id) => completed.has(id))
       ? 'done'
-      : moduleId && moduleId === currentModuleId
+      : currentLessonId && lessons.includes(currentLessonId)
         ? 'now'
-        : 'next';
+        : moduleId && moduleId === currentModuleId
+          ? 'module'
+          : 'next';
     const topic: LevelTopic = {
       id: t.id,
       title_ua: t.title_ua,

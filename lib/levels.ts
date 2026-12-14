@@ -156,6 +156,19 @@ const KEYWORD_ICONS: ReadonlyArray<[RegExp, string]> = [
   [/медіа|medij/i, '📰'],
 ];
 
+/** «Модуль A0.3 — Brojevi (числа)» → «Brojevi (числа)» (назва модуля без службового префікса). */
+export function moduleTitle(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  return raw.replace(/^Модуль\s+[A-Z]\d\.\d+\s*[—–-]\s*/, '').trim() || null;
+}
+
+/** Підпис модуля один раз: «Модуль A0.1 · Pozdrav!» (а не «Модуль A0.1 · Модуль A0.1 — Pozdrav!»). */
+export function moduleLabel(level: string | null | undefined, order: number | null | undefined, rawTitle?: string | null): string {
+  const head = level && order ? `Модуль ${level}.${order}` : 'Модуль';
+  const title = moduleTitle(rawTitle);
+  return title ? `${head} · ${title}` : head;
+}
+
 /** Емодзі модуля: за рівнем і номером, інакше за назвою, інакше 📚. */
 export function moduleIcon(level: string | null | undefined, order: number | null | undefined, title?: string | null): string {
   const code = (level ?? '').trim().toUpperCase() as LevelCode;

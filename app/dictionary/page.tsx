@@ -410,7 +410,7 @@ export default function DictionaryPage() {
 
       <main className="mx-auto max-w-2xl px-5 pt-4">
         {/* Категорія: розмовне, сленг, регіональне… (рішення власника 2026-11-13) — гортається вбік */}
-        <div className="-mx-5 mb-4 overflow-x-auto px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="scroll-row scroll-fade -mx-5 mb-4 px-5">
           <div role="group" aria-label="Категорія слів" className="flex w-max gap-2">
             {WORD_CATEGORIES.map((c) => {
               const active = category === c.id;
