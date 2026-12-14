@@ -4,6 +4,7 @@ import { createClient } from '@/utils/supabase/server';
 import { getAIProvider } from '@/lib/ai-gemini';
 import { AIError } from '@/lib/ai-provider';
 import { cacheKey, findVerifiedMatch, searchKeyword, type VerifiedCandidate } from '@/lib/phrase-match';
+import { QUICK_TRANSLATE_DAILY_LIMIT, utcDayStartIso } from '@/lib/ai-usage';
 
 // Швидкий переклад «Мені потрібно сказати…» — через AIProvider (§78), облік — у ai_usage_events (§74)
 const SYSTEM = `Ти — професійний перекладач і вчитель хорватської мови.
@@ -74,25 +75,38 @@ export async function quickTranslateToCroatian(ukrainianPhrase: string): Promise
     console.warn('quickTranslate: пошук у базі не вдався', err); // не заважає перекладу AI
   }
 
-  // 2. Збережений переклад цього користувача
+  // AI і кеш — лише після входу (§97): платний ключ не для анонімних запитів
   const { data: { user } } = await supabase.auth.getUser();
-  if (user) {
-    const { data: cached } = await supabase
+  if (!user) return { ok: false, error: 'Увійдіть, щоб перекласти через AI.', retryable: false };
+
+  // 2. Збережений переклад цього користувача
+  const { data: cached } = await supabase
+    .from('translation_cache')
+    .select('id, translation_hr, hits')
+    .eq('user_id', user.id)
+    .eq('source_norm', key)
+    .maybeSingle();
+  if (cached) {
+    await supabase
       .from('translation_cache')
-      .select('id, translation_hr, hits')
-      .eq('user_id', user.id)
-      .eq('source_norm', key)
-      .maybeSingle();
-    if (cached) {
-      await supabase
-        .from('translation_cache')
-        .update({ hits: (cached.hits as number) + 1, last_used_at: new Date().toISOString() })
-        .eq('id', cached.id);
-      return { ok: true, text: cached.translation_hr as string, source: 'cache' };
-    }
+      .update({ hits: (cached.hits as number) + 1, last_used_at: new Date().toISOString() })
+      .eq('id', cached.id);
+    return { ok: true, text: cached.translation_hr as string, source: 'cache' };
   }
 
-  // 3. AI (з запасними моделями — lib/ai-gemini.ts)
+  // 3. Денний ліміт перекладів через AI
+  const { count, error: countError } = await supabase
+    .from('ai_usage_events')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', user.id)
+    .eq('feature', 'quick_translate')
+    .gte('occurred_at', utcDayStartIso());
+  if (countError) console.warn('quickTranslate: не вдалося перевірити ліміт', countError.message);
+  if ((count ?? 0) >= QUICK_TRANSLATE_DAILY_LIMIT) {
+    return { ok: false, error: 'Ліміт перекладів через AI на сьогодні вичерпано. Повертайтеся завтра.', retryable: false };
+  }
+
+  // 4. AI (з запасними моделями — lib/ai-gemini.ts)
   try {
     const { text, model } = await getAIProvider().chat({
       system: SYSTEM,
@@ -105,13 +119,11 @@ export async function quickTranslateToCroatian(ukrainianPhrase: string): Promise
     const clean = text.trim().replace(/^["'«»„“]|["'«»„“]$/g, '').slice(0, 500);
     if (!clean) return { ok: false, error: 'AI не повернув переклад. Спробуйте ще раз.', retryable: true };
 
-    if (user) {
-      const { error } = await supabase.from('translation_cache').upsert(
-        { user_id: user.id, source_norm: key, source_text: phrase, translation_hr: clean, model, last_used_at: new Date().toISOString() },
-        { onConflict: 'user_id,source_norm' },
-      );
-      if (error) console.warn('translation_cache: не вдалося зберегти', error.message); // кеш — не критично
-    }
+    const { error } = await supabase.from('translation_cache').upsert(
+      { user_id: user.id, source_norm: key, source_text: phrase, translation_hr: clean, model, last_used_at: new Date().toISOString() },
+      { onConflict: 'user_id,source_norm' },
+    );
+    if (error) console.warn('translation_cache: не вдалося зберегти', error.message); // кеш — не критично
     return { ok: true, text: clean, source: 'ai' };
   } catch (error) {
     // Технічні деталі — лише в журнал сервера; користувачу — зрозуміле повідомлення

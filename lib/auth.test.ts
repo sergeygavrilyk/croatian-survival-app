@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MIN_PASSWORD_LENGTH, authErrorUk, newPasswordProblem } from './auth.ts';
+import { MIN_PASSWORD_LENGTH, authErrorUk, newPasswordProblem, safeNextPath } from './auth.ts';
 
 test('authErrorUk: типові помилки Supabase — українською', () => {
   assert.equal(authErrorUk('Invalid login credentials'), 'Неправильний email або пароль.');
@@ -24,4 +24,16 @@ test('newPasswordProblem: довжина й збіг паролів', () => {
   assert.equal(newPasswordProblem('dovoljno-dug'), null);
   assert.equal(newPasswordProblem('dovoljno-dug', 'drugi-pass1'), 'Паролі не збігаються.');
   assert.equal(newPasswordProblem('dovoljno-dug', 'dovoljno-dug'), null);
+});
+
+test('safeNextPath: лише сторінки цього ж сайту', () => {
+  const origin = 'https://app.example';
+  assert.equal(safeNextPath('/reset-password', origin), '/reset-password');
+  assert.equal(safeNextPath('/lessons?level=A1#top', origin), '/lessons?level=A1#top');
+  assert.equal(safeNextPath('/lessons', origin, '/x'), '/lessons');
+  for (const bad of [null, undefined, '', 'lessons', '//evil.example', '/\\evil.example', '/\tevil', '/\t/evil.example',
+    '/\n/evil.example', 'https://evil.example/', 'javascript:alert(1)', '/\u0000x']) {
+    assert.equal(safeNextPath(bad, origin), '/', String(bad));
+  }
+  assert.equal(safeNextPath('//evil.example', origin, '/reset-password'), '/reset-password');
 });

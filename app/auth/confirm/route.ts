@@ -1,14 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { createClient } from '@/utils/supabase/server';
+import { safeNextPath } from '@/lib/auth';
 
 const OTP_TYPES: EmailOtpType[] = ['recovery', 'signup', 'invite', 'magiclink', 'email_change', 'email'];
-
-/** Куди можна перенаправити після входу за посиланням: лише внутрішні сторінки застосунку. */
-function safeNext(raw: string | null): string {
-  if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return '/';
-  return raw;
-}
 
 /**
  * Посилання з листа Supabase (відновлення пароля, підтвердження пошти).
@@ -23,7 +18,8 @@ export async function GET(request: NextRequest) {
   const tokenHash = searchParams.get('token_hash');
   const type = searchParams.get('type') as EmailOtpType | null;
   const code = searchParams.get('code');
-  const next = safeNext(searchParams.get('next') ?? (type === 'recovery' ? '/reset-password' : '/'));
+  // Лише сторінка цього ж сайту (lib/auth.ts)
+  const next = safeNextPath(searchParams.get('next') ?? (type === 'recovery' ? '/reset-password' : '/'), origin);
 
   const supabase = await createClient();
 

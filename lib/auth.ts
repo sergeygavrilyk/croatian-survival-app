@@ -26,6 +26,23 @@ export function authErrorUk(message: string | null | undefined): string {
   return 'Не вдалося виконати дію. Спробуйте ще раз трохи згодом.';
 }
 
+/**
+ * Куди перенаправити після входу за посиланням з листа: лише сторінка цього ж сайту.
+ * Перевіряємо вже розібрану адресу, а не рядок: браузер читає `/\host` і `/<TAB>/host` як `//host`.
+ * Будь-що підозріле → `fallback`.
+ */
+export function safeNextPath(raw: string | null | undefined, origin: string, fallback = '/'): string {
+  if (!raw || !raw.startsWith('/') || /[\\\u0000-\u001f\u007f]/.test(raw)) return fallback;
+  try {
+    const base = new URL(origin);
+    const url = new URL(raw, base);
+    if (url.origin !== base.origin) return fallback;
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return fallback;
+  }
+}
+
 /** Перевірка нового пароля перед відправкою: null — усе гаразд. */
 export function newPasswordProblem(password: string, confirm?: string): string | null {
   if (password.length < MIN_PASSWORD_LENGTH) return `Пароль має бути не коротший за ${MIN_PASSWORD_LENGTH} символів.`;

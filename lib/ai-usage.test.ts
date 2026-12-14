@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toAiUsageRow } from './ai-usage.ts';
+import { toAiUsageRow, QUICK_TRANSLATE_DAILY_LIMIT, utcDayStartIso } from './ai-usage.ts';
 
 test('коректна подія AI перетворюється на рядок таблиці', () => {
   const row = toAiUsageRow({
@@ -37,4 +37,10 @@ test('від\'ємні й нечислові значення відкидают
 test('завеликі properties не ламають запис — замінюються порожнім обʼєктом', () => {
   const row = toAiUsageRow({ feature: 'chat', provider: 'gemini', properties: { text: 'x'.repeat(5000) } });
   assert.deepEqual(row?.properties, {});
+});
+
+test('utcDayStartIso і ліміт перекладів', () => {
+  assert.equal(utcDayStartIso(new Date('2026-12-14T23:59:59.999Z')), '2026-12-14T00:00:00.000Z');
+  assert.equal(utcDayStartIso(new Date('2026-12-14T00:00:00.000Z')), '2026-12-14T00:00:00.000Z');
+  assert.ok(Number.isInteger(QUICK_TRANSLATE_DAILY_LIMIT) && QUICK_TRANSLATE_DAILY_LIMIT > 0);
 });
