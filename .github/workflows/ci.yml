@@ -46,8 +46,19 @@ jobs:
       - name: Unit-тести
         run: npm test
       # Збірка створює next-env.d.ts і .next/types — тому типи перевіряємо після неї
+      # Підставний службовий ключ лише на час збірки: наступний крок перевіряє, що його значення не потрапило
+      # в JavaScript для браузера (.next/static). Справжнього ключа в CI немає.
       - name: Збірка
         run: npm run build
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ci-canary-service-role-not-for-browser
+      - name: Службовий ключ не в браузерному JavaScript
+        run: |
+          if grep -rlF -e 'ci-canary-service-role-not-for-browser' -e 'SUPABASE_SERVICE_ROLE_KEY' .next/static; then
+            echo "::error::Службовий ключ (або його назва) у клієнтському JavaScript (.next/static)"
+            exit 1
+          fi
+          echo "ok: у .next/static немає службового ключа"
       - name: Типи
         run: npm run typecheck
       # Браузер Playwright — з кешу (ключ — версія Playwright), без системних пакетів: на ubuntu-24.04 вони вже є
