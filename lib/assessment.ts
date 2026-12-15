@@ -12,7 +12,7 @@ import { checkTypedAnswer } from './answer.ts';
 import { checkSentence, normalizeSentence, type SentenceVerdict } from './mistakes.ts';
 import { evaluateSpeech } from './speaking.ts';
 import { countUk } from './format.ts';
-import { LEVEL_CODES, isLevelCode, nextLevelCode } from './levels.ts';
+import { LEVEL_CODES, isLevelCode, moduleTitle, nextLevelCode } from './levels.ts';
 
 export const AREAS = ['understand', 'produce', 'interact', 'mediate'] as const;
 export type Area = (typeof AREAS)[number];
@@ -313,6 +313,12 @@ export function kindTitle(kind: string, cefr: string, moduleOrder?: number | nul
   if (kind === 'mid') return `Перевірка середини рівня ${cefr}`;
   if (kind === 'final') return `Фінальна перевірка рівня ${cefr}`;
   return 'Перевірка';
+}
+
+/** Рядок перевірки модуля в списку: «A1.1 · Мій день» — номер і тема один раз; без назви модуля — повний заголовок. */
+export function moduleTestTitle(cefr: string, moduleOrder?: number | null, rawTitle?: string | null): string {
+  const topic = moduleTitle(rawTitle);
+  return topic && moduleOrder ? `${cefr}.${moduleOrder} · ${topic}` : kindTitle('module', cefr, moduleOrder);
 }
 
 export interface AttemptRow {

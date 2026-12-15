@@ -69,7 +69,7 @@ export default async function SituationPage({ params }: Params) {
       phrases={phrases}
       dialogues={dialogues}
       loadError={loadError}
-      roleplay={scenario ? { aiRoleUa: scenario.aiRoleUa, goalUa: scenario.goalUa } : null}
+      roleplay={scenario ? { aiRoleUa: scenario.aiRoleUa } : null}
       seed={newSeed()}
     />
   );
@@ -98,7 +98,7 @@ async function phrasesOnlyPage(code: string) {
       phrases={phrases}
       dialogues={[]}
       dialoguesOnline={convRes.error ? 0 : (convRes.count ?? 0)}
-      roleplay={scenario ? { aiRoleUa: scenario.aiRoleUa, goalUa: scenario.goalUa } : null}
+      roleplay={scenario ? { aiRoleUa: scenario.aiRoleUa } : null}
       seed={newSeed()}
     />
   );

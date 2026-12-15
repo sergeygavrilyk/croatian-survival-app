@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   assessmentSlug, attemptMeta, displayOrder, gradeItem, isLevelAssessmentSlug, kindTitle, levelStatus, levelTestSubtitle, midLastModule,
-  mistakesToSave, nextLevel, percent,
+  mistakesToSave, moduleTestTitle, nextLevel, percent,
   levelTestLinks, pickAssessmentLevel, sameTiles, scoreAssessment, sentenceAnswers, summarizeAttempts, type GradableItem, type ItemResponse,
 } from './assessment.ts';
 
@@ -263,4 +263,10 @@ test('sentenceAnswers: альтернатива з іншими плитками
   assert.deepEqual(sentenceAnswers({ answer_text: '', answer_alternatives: ['x'] }), []);
   assert.equal(sameTiles('Gdje je WC?', 'WC je gdje'), true);
   assert.equal(sameTiles('Gdje je WC?', 'Gdje je WC je'), false);
+});
+
+test('moduleTestTitle: номер і тема один раз; без назви модуля — повний заголовок', () => {
+  assert.equal(moduleTestTitle('A1', 1, 'Модуль A1.1 — Мій день'), 'A1.1 · Мій день');
+  assert.equal(moduleTestTitle('A0', 3, 'Модуль A0.3 — Brojevi (числа)'), 'A0.3 · Brojevi (числа)');
+  assert.equal(moduleTestTitle('A1', 2, null), 'Перевірка модуля A1.2');
 });
