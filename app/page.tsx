@@ -1,10 +1,11 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
-import { DEFAULT_TIME_ZONE, LEARNING_EVENTS, activityWeek, learningStreak } from '@/lib/progress';
+import { DEFAULT_TIME_ZONE, activityWeek, learningStreak } from '@/lib/progress';
 import { displayName, greetingFor, nextLesson, suggestAssessment, todayLevel, type TodayAssessment, type TodayLesson } from '@/lib/today';
 import { midLastModule } from '@/lib/assessment';
 import { parseMascot } from '@/lib/mascot';
 import { levelsPresent } from '@/lib/levels';
+import { readLearningDays } from '@/lib/learning-days';
 import { comebackDays, isMissingInDb } from '@/lib/restart';
 import TodayView from '@/components/TodayView';
 import { getSessionUser } from '@/lib/session-user';
@@ -36,7 +37,7 @@ export default async function TodayPage() {
   if (!user) redirect('/login');
 
   const now = new Date();
-  const since = new Date(now.getTime() - ACTIVITY_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const since = new Date(now.getTime() - ACTIVITY_WINDOW_DAYS * 24 * 60 * 60 * 1000);
 
   // Своє, що не залежить від рівня, — одразу, разом із профілем; уроки й перевірки рівня — щойно відомо рівень
   const ownData = Promise.all([
@@ -46,22 +47,8 @@ export default async function TodayPage() {
       .eq('user_id', user.id)
       .lte('next_review_date', now.toISOString()),
     supabase.from('lesson_progress').select('lesson_id').eq('user_id', user.id).eq('status', 'completed'),
-    // Активність і 🔥 — усе навчання (lib/progress.ts, баг 2026-10-20)
-    supabase
-      .from('analytics_events')
-      .select('occurred_at')
-      .eq('user_id', user.id)
-      .in('event_name', [...LEARNING_EVENTS])
-      .gte('occurred_at', since)
-      .order('occurred_at', { ascending: false })
-      .limit(5000),
-    supabase
-      .from('srs_reviews')
-      .select('created_at')
-      .eq('user_id', user.id)
-      .gte('created_at', since)
-      .order('created_at', { ascending: false })
-      .limit(5000),
+    // Активність і 🔥 — усе навчання, підсумки по днях (lib/learning-days.ts)
+    readLearningDays(supabase, user.id, since),
     // Талісман — окремим запитом: якщо міграції M18 ще немає, решта профілю не страждає
     supabase.from('profiles').select('mascot').eq('id', user.id).maybeSingle(),
     supabase.from('assessment_attempts').select('assessment_id').eq('user_id', user.id).limit(1000),
@@ -86,7 +73,7 @@ export default async function TodayPage() {
   const lessonLevels = levelsPresent(((levelsRes.data ?? []) as Array<{ level_code: string | null }>).map((m) => m.level_code));
   const level = todayLevel(!profileError ? profile?.current_level : null, lessonLevels);
 
-  const [[lessonsRes, testsRes], [dueRes, doneRes, eventsRes, reviewsRes, mascotRes, attemptsRes, restartRes]] = await Promise.all([
+  const [[lessonsRes, testsRes], [dueRes, doneRes, learning, mascotRes, attemptsRes, restartRes]] = await Promise.all([
     Promise.all([
       supabase
         .from('lessons')
@@ -132,17 +119,14 @@ export default async function TodayPage() {
           midLastModule(level),
         );
 
-  const timestamps = [
-    ...((eventsRes.data ?? []) as Array<{ occurred_at: string }>).map((r) => r.occurred_at),
-    ...((reviewsRes.data ?? []) as Array<{ created_at: string }>).map((r) => r.created_at),
-  ];
+  const learnedAt = learning.moments.map((m) => m.at);
 
   // Не знаємо, коли людина вчилася востаннє, — про перерву не говоримо
   const comeback =
-    eventsRes.error || reviewsRes.error
+    learning.error
       ? null
       : comebackDays(
-          [...timestamps, ...((restartRes.data ?? []) as Array<{ created_at: string }>).map((r) => r.created_at)],
+          [...learnedAt, ...((restartRes.data ?? []) as Array<{ created_at: string }>).map((r) => r.created_at)],
           now,
           completed.size > 0,
           ACTIVITY_WINDOW_DAYS,
@@ -157,8 +141,8 @@ export default async function TodayPage() {
       lessonsDone={next.done}
       lessonsTotal={next.total}
       dueCount={dueRes.count ?? 0}
-      week={activityWeek(timestamps, now, timeZone)}
-      streak={learningStreak(timestamps, now, timeZone)}
+      week={activityWeek(learning.moments, now, timeZone)}
+      streak={learningStreak(learnedAt, now, timeZone)}
       loadFailed={Boolean(lessonsRes.error || dueRes.error)}
       assessment={suggestion}
       comeback={comeback}
