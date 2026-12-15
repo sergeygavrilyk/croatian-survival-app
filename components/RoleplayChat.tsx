@@ -9,6 +9,7 @@ import Button from '@/components/ui/Button';
 import IconButton from '@/components/ui/IconButton';
 import Hr from '@/components/ui/Hr';
 import AudioButton from '@/components/ui/AudioButton';
+import AiBadge from '@/components/ui/AiBadge';
 import LevelBadge from '@/components/ui/LevelBadge';
 import AiPanel from '@/components/ui/AiPanel';
 import ProgressBar from '@/components/ui/ProgressBar';
@@ -218,10 +219,7 @@ export default function RoleplayChat({
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-label text-ink-muted">Ваш співрозмовник</p>
                   <LevelBadge level={level} />
-                  <span className="inline-flex items-center gap-1 rounded-full bg-ai-soft px-2.5 py-0.5 text-caption font-semibold text-ai-ink">
-                    <Sparkles className="size-3.5" aria-hidden="true" />
-                    AI
-                  </span>
+                  <AiBadge>AI</AiBadge>
                 </div>
                 <p className="font-heading text-h2 break-words">
                   <Hr className="capitalize">{scenario.aiRoleHr}</Hr> <span className="text-ink-muted">· {scenario.aiRoleUa}</span>

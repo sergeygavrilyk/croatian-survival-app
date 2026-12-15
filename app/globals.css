@@ -42,24 +42,24 @@
   --color-warning-soft: var(--color-amber-50);
   --color-warning-line: var(--color-amber-200);
   --color-warning-ink: var(--color-amber-800);
-  --color-danger: var(--color-rose-600);
-  --color-danger-hover: var(--color-rose-700);
-  --color-danger-soft: var(--color-rose-50);
-  --color-danger-line: var(--color-rose-200);
-  --color-danger-ink: var(--color-rose-700);
+  --color-danger: var(--color-red-600);
+  --color-danger-hover: var(--color-red-700);
+  --color-danger-soft: var(--color-red-50);
+  --color-danger-line: var(--color-red-200);
+  --color-danger-ink: var(--color-red-700);
 
-  /* AI */
+  /* AI — панелі з відповіддю AI; чип «Розмова з AI» нейтральний (AiBadge), бо індиго — колір A1 */
   --color-ai: var(--color-indigo-600);
   --color-ai-soft: var(--color-indigo-50);
   --color-ai-line: var(--color-indigo-100);
   --color-ai-ink: var(--color-indigo-700);
 
   /* Рівні CEFR — свій колір кожному (рішення власника 2026-10-20, DESIGN_SYSTEM §3.4).
-     Суцільний колір — з білим текстом (контраст ≥ 4.5:1). */
-  --color-level-a0: var(--color-rose-600);
-  --color-level-a0-soft: var(--color-rose-50);
-  --color-level-a0-line: var(--color-rose-200);
-  --color-level-a0-ink: var(--color-rose-700);
+     Суцільний колір — з білим текстом (контраст ≥ 4.5:1); жоден не збігається з danger (lib/level-colors.test.ts). */
+  --color-level-a0: var(--color-pink-600);
+  --color-level-a0-soft: var(--color-pink-50);
+  --color-level-a0-line: var(--color-pink-200);
+  --color-level-a0-ink: var(--color-pink-700);
   --color-level-a1: var(--color-indigo-600);
   --color-level-a1-soft: var(--color-indigo-50);
   --color-level-a1-line: var(--color-indigo-200);

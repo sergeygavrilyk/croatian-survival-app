@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookCheck } from 'lucide-react';
+import { BookCheck, CircleCheck, CircleX } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import EmptyState from '@/components/ui/EmptyState';
@@ -183,15 +183,21 @@ export default function TypicalErrorsQuiz({ items, savedIds, seed }: { items: Ty
               type="button"
               disabled={picked}
               onClick={() => void answer(o.correct)}
-              lang={spoken ? undefined : 'hr'}
               className={cn(
-                'min-h-14 rounded-control border-2 bg-surface px-4 py-3 text-left text-body-lg transition-colors duration-150',
-                !picked && 'border-line hover:border-primary',
+                'flex min-h-14 items-center justify-between gap-3 rounded-control border-2 px-4 py-3 text-left text-body-lg transition-colors duration-150',
+                !picked && 'border-line bg-surface hover:border-primary',
                 picked && o.correct && 'border-success-line bg-success-soft text-success-ink',
-                picked && !o.correct && 'border-danger-line bg-danger-soft text-danger-ink line-through decoration-danger-line',
+                picked && !o.correct && 'border-danger-line bg-danger-soft text-danger-ink',
               )}
             >
-              {o.text}
+              <span
+                lang={spoken ? undefined : 'hr'}
+                className={cn('min-w-0 flex-1', picked && !o.correct && 'line-through decoration-danger-line')}
+              >
+                {o.text}
+              </span>
+              {picked && o.correct && <CircleCheck className="size-5 shrink-0" aria-label="Правильний варіант" />}
+              {picked && !o.correct && <CircleX className="size-5 shrink-0" aria-label="Неправильний варіант" />}
             </button>
           );
         })}
