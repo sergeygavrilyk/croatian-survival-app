@@ -33,7 +33,7 @@ export interface LearningRepo {
   addToReviewIfAbsent(userId: string, lexemeIds: string[], dueAt: Date): Promise<number>;
   logEvent(userId: string, row: AnalyticsRow): Promise<void>;
   /**
-   * Моменти навчання з `since` (події LEARNING_EVENTS + історія повторень карток) і часовий пояс профілю —
+   * Моменти навчання з `since` (щонайменше один на кожен день навчання, lib/learning-days.ts) і часовий пояс профілю —
    * для серії днів 🔥 на святковому екрані після уроку (так само, як на «Сьогодні»).
    */
   getLearningActivity(userId: string, since: Date): Promise<{ timestamps: string[]; timeZone: string | null }>;

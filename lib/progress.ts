@@ -123,6 +123,12 @@ export const LEARNING_EVENTS = [
   'lesson_completed', 'exercise_completed', 'review_completed', 'reading_completed', 'speaking_completed', 'conversation_completed',
 ] as const;
 
+/** Навчання одним моментом: окрема дія (actions = 1) або підсумок дня — час останньої дії і скільки їх було. */
+export interface LearningMoment {
+  at: string;
+  actions: number;
+}
+
 /** Насиченість клітинки графіка за кількістю дій за день: 0 — нічого, 4 — дуже активно. */
 export function activityLevel(count: number): 0 | 1 | 2 | 3 | 4 {
   if (count <= 0) return 0;
@@ -132,20 +138,21 @@ export function activityLevel(count: number): 0 | 1 | 2 | 3 | 4 {
   return 4;
 }
 
-/** Останні 7 днів (сьогодні — останній) з кількістю навчальних дій і рівнем насиченості. */
+/** Останні 7 днів (сьогодні — останній) з кількістю навчальних дій і рівнем насиченості. Рядок — одна дія. */
 export function activityWeek(
-  timestamps: ReadonlyArray<string>,
+  moments: ReadonlyArray<string | LearningMoment>,
   now: Date,
   timeZone?: string | null,
 ): Array<DayActivity & { level: 0 | 1 | 2 | 3 | 4 }> {
   const today = dayKey(now, timeZone);
   const keys = Array.from({ length: 7 }, (_, i) => shiftKey(today, i - 6));
   const counts = new Map(keys.map((k) => [k, 0]));
-  for (const ts of timestamps) {
-    const t = Date.parse(ts);
+  for (const m of moments) {
+    const { at, actions } = typeof m === 'string' ? { at: m, actions: 1 } : m;
+    const t = Date.parse(at);
     if (Number.isNaN(t)) continue;
     const k = dayKey(new Date(t), timeZone);
-    if (counts.has(k)) counts.set(k, counts.get(k)! + 1);
+    if (counts.has(k)) counts.set(k, counts.get(k)! + actions);
   }
   return keys.map((k) => ({
     date: k,

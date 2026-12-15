@@ -4,7 +4,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { earlierCompletion, type LearningRepo } from './learning.ts';
-import { LEARNING_EVENTS } from './progress.ts';
+import { readLearningDays } from './learning-days.ts';
 import { DEFAULT_EASE } from './srs.ts';
 
 export function createSupabaseLearningRepo(supabase: SupabaseClient): LearningRepo {
@@ -118,31 +118,14 @@ export function createSupabaseLearningRepo(supabase: SupabaseClient): LearningRe
     },
 
     async getLearningActivity(userId, since) {
-      // Ті самі джерела, що й 🔥 на «Сьогодні» (app/page.tsx): події навчання + історія повторень карток
-      const [events, reviews, profile] = await Promise.all([
-        supabase
-          .from('analytics_events')
-          .select('occurred_at')
-          .eq('user_id', userId)
-          .in('event_name', [...LEARNING_EVENTS])
-          .gte('occurred_at', since.toISOString())
-          .order('occurred_at', { ascending: false })
-          .limit(5000),
-        supabase
-          .from('srs_reviews')
-          .select('created_at')
-          .eq('user_id', userId)
-          .gte('created_at', since.toISOString())
-          .order('created_at', { ascending: false })
-          .limit(5000),
+      // Те саме джерело, що й 🔥 на «Сьогодні» (app/page.tsx)
+      const [days, profile] = await Promise.all([
+        readLearningDays(supabase, userId, since),
         supabase.from('profiles').select('timezone').eq('id', userId).maybeSingle(),
       ]);
-      if (events.error) throw new Error(events.error.message);
+      if (days.error) throw new Error(days.error.message);
       return {
-        timestamps: [
-          ...(events.data ?? []).map((r: { occurred_at: string }) => r.occurred_at),
-          ...(reviews.error ? [] : (reviews.data ?? []).map((r: { created_at: string }) => r.created_at)),
-        ],
+        timestamps: days.moments.map((m) => m.at),
         timeZone: profile.error ? null : ((profile.data as { timezone?: string | null } | null)?.timezone ?? null),
       };
     },
