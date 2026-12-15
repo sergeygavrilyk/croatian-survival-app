@@ -2,11 +2,17 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
 import { recordAiUsage } from '@/lib/ai-usage-server';
 import { checkTtsText, quotaAllows, secondsUntilUtcMidnight } from '@/lib/tts';
+import { AudioMemory, audioResponse } from '@/lib/tts-audio';
+
+/** Останні фрази цього екземпляра сервера: iPhone просить один звук 2–3 запитами (lib/tts-audio.ts) */
+const memory = new AudioMemory();
 
 /**
  * Озвучення хорватського тексту (неофіційний Google Translate TTS).
  * Лише для залогінених; текст до 300 символів; до 300 запитів на добу на користувача
  * (рішення власника 2026-11-11, лічильник — public.consume_tts_quota(), міграція M22).
+ * Звук віддаємо й частинами (Range → 206): без цього програвач iPhone мовчить. Частини й повтори щойно озвученої
+ * фрази — з пам'яті: без нового запиту до Google, тому й без ліміту.
  */
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -21,6 +27,10 @@ export async function GET(request: Request) {
     return new NextResponse(check.error, { status: check.status });
   }
   const text = check.text;
+  const range = request.headers.get('range');
+
+  const remembered = memory.get(text);
+  if (remembered) return audioResponse(remembered, range);
 
   const { data: quota, error: quotaError } = await supabase.rpc('consume_tts_quota');
   if (quotaError) console.warn('consume_tts_quota: лічильник недоступний, пропускаємо', quotaError.message);
@@ -55,13 +65,8 @@ export async function GET(request: Request) {
       latencyMs: Date.now() - startedAt, success: true,
     });
 
-    // Кешує лише браузер користувача (private): повторне 🔊 того ж тексту не витрачає ліміт
-    return new NextResponse(buffer, {
-      headers: {
-        'Content-Type': 'audio/mpeg',
-        'Cache-Control': 'private, max-age=31536000, immutable',
-      },
-    });
+    memory.set(text, buffer);
+    return audioResponse(buffer, range);
   } catch {
     await recordAiUsage({
       feature: 'tts', provider: 'google_translate_tts', characters: text.length,

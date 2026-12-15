@@ -94,3 +94,20 @@ export const pageCacheRules: PageCacheRule[] = [
     },
   },
 ];
+
+/**
+ * Запити до /api/ — як у стандартному правилі `apis`, яке це замінює (та сама назва кешу), але без /api/tts: звук
+ * програвач бере напряму з мережі. Він просить файл частинами (Range → 206), а копія цілого файлу з кешу service worker
+ * на iPhone не грає; офлайн звуку однаково немає (§76).
+ */
+export const apiCacheRule = {
+  urlPattern: ({ url, sameOrigin }: UrlPatternArgs) =>
+    sameOrigin && url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/auth/callback') && url.pathname !== '/api/tts',
+  handler: 'NetworkFirst' as const,
+  method: 'GET' as const,
+  options: {
+    cacheName: 'apis',
+    networkTimeoutSeconds: 10,
+    expiration: { maxEntries: 16, maxAgeSeconds: 24 * 60 * 60 },
+  },
+};

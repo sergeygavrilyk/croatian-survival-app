@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  apiCacheRule,
   PAGE_CACHE_MAX_AGE_SECONDS,
   PAGE_CACHE_MAX_ENTRIES,
   PAGE_CACHE_NAMES,
@@ -16,7 +17,7 @@ function req(mode: string, headers: Record<string, string> = {}): Req {
 }
 
 /** Як у service worker: Workbox переносить функцію текстом, тож вона не може спиратися на зовнішні змінні. */
-function asInServiceWorker(rule: PageCacheRule) {
+function asInServiceWorker(rule: Pick<PageCacheRule, 'urlPattern'>) {
   const fn = new Function(`return (${rule.urlPattern.toString()});`)() as (a: unknown) => boolean;
   return (path: string, r: Req, sameOrigin = true) =>
     fn({ request: { mode: r.mode, headers: { get: (k: string) => r.headers.get(k) ?? null } }, url: new URL(`https://x.test${path}`), sameOrigin });
@@ -91,4 +92,14 @@ test('сторінки наперед (2026-11-16): лише запит із з�
   assert.equal(prefetch('/lesson/x', req('cors', marked), false), false, 'чужий сайт');
   // звичайне відкриття сторінки цим правилом не змінюється
   assert.equal(pageCacheRules[2].options.cacheableResponse, undefined);
+});
+
+test('правило «apis» замінює стандартне; звук /api/tts service worker не чіпає (частини файлу для iPhone)', () => {
+  assert.equal(apiCacheRule.options.cacheName, 'apis', 'та сама назва — бібліотека прибирає своє правило');
+  const api = asInServiceWorker(apiCacheRule);
+  assert.equal(api('/api/tts?text=kava&v=2', req('no-cors')), false);
+  assert.equal(api('/api/vitals', req('cors')), true);
+  assert.equal(api('/api/auth/callback', req('navigate')), false);
+  assert.equal(api('/lesson/x', req('navigate')), false);
+  assert.equal(api('/api/vitals', req('cors'), false), false, 'чужий сайт');
 });
