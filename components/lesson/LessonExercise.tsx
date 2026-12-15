@@ -10,6 +10,7 @@ import FeedbackBanner, { type FeedbackKind } from '@/components/ui/FeedbackBanne
 import { speakCroatian, playCroatian } from '@/utils/speech';
 import { browserSpeech, micHelpHere } from '@/utils/speech-recognition';
 import { SpeechError, type ListeningSession, type SpeechErrorCode } from '@/lib/speech-provider';
+import { DEAF_HELP } from '@/lib/speech-session';
 import { evaluateSpeech, type SpeechEvaluation, type SpeechVerdict } from '@/lib/speaking';
 import { checkTypedAnswer } from '@/lib/answer';
 import { checkSentence } from '@/lib/mistakes';
@@ -87,6 +88,7 @@ const SPEECH_ERROR: Record<SpeechErrorCode, string> = {
   'audio-capture': 'Мікрофон не знайдено або він зайнятий іншою програмою.',
   network: 'Розпізнавання мовлення потребує інтернету. Перевірте з’єднання або пропустіть вправу.',
   'no-speech': 'Нічого не почули. Спробуйте ще раз.',
+  deaf: DEAF_HELP,
   aborted: 'Розпізнавання зупинено.',
   other: 'Не вдалося розпізнати мовлення. Спробуйте ще раз.',
 };
@@ -438,6 +440,7 @@ function SpeakingExercise({
   const supported = useMemo(() => browserSpeech.isSupported(), []);
   const [hint, setHint] = useState(false);
   const [listening, setListening] = useState(false);
+  const [ready, setReady] = useState(false); // мікрофон уже слухає
   const [interim, setInterim] = useState('');
   const [evaluation, setEvaluation] = useState<SpeechEvaluation | null>(null);
   const [error, setError] = useState<SpeechErrorCode | null>(supported ? null : 'unsupported');
@@ -457,8 +460,9 @@ function SpeakingExercise({
     setError(null);
     setEvaluation(null);
     setInterim('');
+    setReady(false);
     setListening(true);
-    const session = browserSpeech.transcribe({ lang: 'hr-HR', maxAlternatives: 3, onInterim: setInterim });
+    const session = browserSpeech.transcribe({ lang: 'hr-HR', maxAlternatives: 3, onInterim: setInterim, onReady: () => setReady(true) });
     sessionRef.current = session;
     try {
       const { transcripts, durationMs } = await session.result;
@@ -523,7 +527,7 @@ function SpeakingExercise({
             {listening ? <Square className="size-7" aria-hidden="true" /> : <Mic className="size-8" aria-hidden="true" />}
           </button>
           <p className="min-h-6 text-center text-label font-normal text-ink-muted" aria-live="polite">
-            {listening ? (interim ? <Hr>{interim}</Hr> : 'Слухаю… говоріть') : evaluation ? 'Натисніть і спробуйте ще раз' : 'Натисніть і скажіть фразу'}
+            {listening ? (interim ? <Hr>{interim}</Hr> : ready ? 'Слухаю… говоріть' : 'Зачекайте мить…') : evaluation ? 'Натисніть і спробуйте ще раз' : 'Натисніть і скажіть фразу'}
           </p>
         </div>
       )}

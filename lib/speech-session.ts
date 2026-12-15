@@ -27,12 +27,18 @@ export function pickTranscripts(finals: ReadonlyArray<ReadonlyArray<string>>, in
 
 export type MicPlatform = 'ios_safari' | 'ios_chrome' | 'mac_safari' | 'other';
 
-export function micPlatform(userAgent: string): MicPlatform {
+/** touchPoints — navigator.maxTouchPoints: iPad у Safari називає себе Macintosh, але має сенсорний екран */
+export function micPlatform(userAgent: string, touchPoints = 0): MicPlatform {
   const ua = userAgent || '';
-  if (/iPhone|iPad|iPod/.test(ua)) return /CriOS/.test(ua) ? 'ios_chrome' : 'ios_safari';
+  const ipadAsMac = /Macintosh/.test(ua) && touchPoints > 1;
+  if (/iPhone|iPad|iPod/.test(ua) || ipadAsMac) return /CriOS/.test(ua) ? 'ios_chrome' : 'ios_safari';
   if (/Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome\/|Chromium|Edg\/|Firefox\/|OPR\//.test(ua)) return 'mac_safari';
   return 'other';
 }
+
+/** Розпізнавач слухав, але звук не дійшов (код 'deaf'): збій Safari на iPhone після попередньої спроби. */
+export const DEAF_HELP =
+  'iPhone не передав звук з мікрофона — це збій Safari, а не ваша помилка. Спробуйте ще раз. Не допомогло — зачекайте 1–2 хвилини або повністю закрийте застосунок і відкрийте знову.';
 
 /**
  * Що робити, якщо немає доступу до мікрофона (помилка not-allowed), — під пристрій і браузер.

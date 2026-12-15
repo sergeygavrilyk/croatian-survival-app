@@ -9,12 +9,16 @@ export type SpeechErrorCode =
   | 'audio-capture' // мікрофон не знайдено / зайнятий
   | 'network'       // розпізнавач потребує інтернету
   | 'no-speech'     // нічого не почули
+  | 'deaf'          // iPhone слухає, але звук з мікрофона не доходить (збій Safari)
   | 'aborted'
   | 'other';
 
 export class SpeechError extends Error {
-  constructor(public code: SpeechErrorCode, message?: string) {
+  readonly code: SpeechErrorCode;
+
+  constructor(code: SpeechErrorCode, message?: string) {
     super(message ?? code);
+    this.code = code;
     this.name = 'SpeechError';
   }
 }
@@ -26,6 +30,8 @@ export interface TranscribeOptions {
   maxAlternatives?: number;
   /** Проміжний текст під час мовлення */
   onInterim?: (text: string) => void;
+  /** Мікрофон увімкнено — можна говорити (на iPhone перед повторною спробою є коротка пауза) */
+  onReady?: () => void;
   /** Зупинити слухання через стільки мс (запобіжник) */
   timeoutMs?: number;
 }

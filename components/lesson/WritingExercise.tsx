@@ -8,6 +8,7 @@ import Hr from '@/components/ui/Hr';
 import AudioButton from '@/components/ui/AudioButton';
 import { browserSpeech } from '@/utils/speech-recognition';
 import { SpeechError, type ListeningSession } from '@/lib/speech-provider';
+import { DEAF_HELP } from '@/lib/speech-session';
 import {
   answerLang,
   answerStarter,
@@ -104,7 +105,8 @@ export default function WritingExercise({
       } else setVoiceError('Нічого не почули. Спробуйте ще раз або напишіть.');
     } catch (err) {
       const code = err instanceof SpeechError ? err.code : 'other';
-      if (code !== 'aborted') setVoiceError('Не вдалося розпізнати мовлення. Напишіть відповідь або спробуйте ще раз.');
+      if (code === 'deaf') setVoiceError(`${DEAF_HELP} Або напишіть відповідь.`);
+      else if (code !== 'aborted') setVoiceError('Не вдалося розпізнати мовлення. Напишіть відповідь або спробуйте ще раз.');
     } finally {
       setListening(false);
       sessionRef.current = null;

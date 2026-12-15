@@ -19,6 +19,7 @@ import { roleplayCheer, roleplayTiles } from '@/lib/celebration';
 import { browserSpeech, micHelpHere } from '@/utils/speech-recognition';
 import { speakCroatian } from '@/utils/speech';
 import { SpeechError, type ListeningSession } from '@/lib/speech-provider';
+import { DEAF_HELP } from '@/lib/speech-session';
 import { MAX_USER_TURNS, MAX_MESSAGE_CHARS, type Correction, type RoleplayAssessment, type RoleplayScenario } from '@/lib/roleplay';
 import type { SituationInfo } from '@/lib/situations';
 import { finishRoleplay, sendRoleplayMessage, startRoleplay } from '@/app/actions/roleplay';
@@ -164,6 +165,7 @@ export default function RoleplayChat({
     } catch (err) {
       const code = err instanceof SpeechError ? err.code : 'other';
       if (code === 'not-allowed') setError(micHelpHere('Або напишіть текстом.'));
+      else if (code === 'deaf') setError(`${DEAF_HELP} Або напишіть текстом.`);
       else if (code !== 'aborted') setError('Не вдалося розпізнати мовлення. Спробуйте ще раз або напишіть текстом.');
     } finally {
       setListening(false);
