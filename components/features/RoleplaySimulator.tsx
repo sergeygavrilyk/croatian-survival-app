@@ -58,6 +58,7 @@ export default function RoleplaySimulator({ lines, uniqueSpeakers, title = 'Ді
   // Підтримку мікрофона перевіряємо лише в браузері (інакше сервер і клієнт намалюють різне)
   const micSupported = useSyncExternalStore(noSubscribe, () => speechInput.isSupported(), () => false);
 
+  useEffect(() => speechInput.prepare?.(), []);
   useEffect(
     () => () => {
       sessionRef.current?.abort();

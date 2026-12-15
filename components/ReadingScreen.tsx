@@ -10,7 +10,7 @@ import Skeleton from '@/components/ui/Skeleton';
 import { useOfflineCopy } from '@/components/useOfflineCopy';
 import { completeReading, saveReadingWord } from '@/app/actions/reading';
 import { isReadingText, type ReadingText } from '@/lib/reading';
-import { failedForNetwork, isBrowserOffline, queueProgress } from '@/lib/offline-client';
+import { failedForNetwork, pageOutdated, isBrowserOffline, queueProgress } from '@/lib/offline-client';
 
 /**
  * Екран тексту для читання (client): текст приходить із сервера (app/reading/[id]/page.tsx).
@@ -40,7 +40,7 @@ export default function ReadingScreen({
       try {
         return await completeReading({ textId, correct, total, durationMs, level });
       } catch (error) {
-        if (failedForNetwork(error) && queue()) return { ok: true, queued: true };
+        if (failedForNetwork(error) && queue()) return { ok: true, queued: !pageOutdated(error) };
         return { ok: false as const, error: 'Немає інтернету — результат не збережено.' };
       }
     },
@@ -54,7 +54,7 @@ export default function ReadingScreen({
       try {
         return await saveReadingWord(textId, lemma);
       } catch (error) {
-        if (failedForNetwork(error) && queue()) return { ok: true, queued: true };
+        if (failedForNetwork(error) && queue()) return { ok: true, queued: !pageOutdated(error) };
         return { ok: false as const, error: 'Немає інтернету — спробуйте пізніше.' };
       }
     },

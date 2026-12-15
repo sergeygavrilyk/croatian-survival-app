@@ -81,6 +81,7 @@ export default function RoleplayChat({
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages, busy]);
+  useEffect(() => speechInput.prepare?.(), []);
   useEffect(() => () => listeningRef.current?.abort(), []);
 
   const addAssistant = (text: string, translation: string) => {

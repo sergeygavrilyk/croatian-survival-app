@@ -100,6 +100,7 @@ export default function SpeakingPractice({
   const current = order[index];
 
   // Зупинити мікрофон, якщо користувач пішов з екрана
+  useEffect(() => speechInput.prepare?.(), []);
   useEffect(() => () => listeningRef.current?.abort(), []);
 
   const begin = (m: Mode) => {

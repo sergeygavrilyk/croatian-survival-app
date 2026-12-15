@@ -42,10 +42,19 @@ export function knownSttAccess(): boolean | null {
   return access && access.uid === uid() ? access.enabled : null;
 }
 
+let asking: Promise<boolean> | null = null;
+
 /** Чи ввімкнено функцію. Збій мережі не запам'ятовуємо: спитаємо наступного разу. */
 export async function fetchSttAccess(): Promise<boolean> {
   const known = knownSttAccess();
   if (known !== null) return known;
+  asking ??= requestAccess().finally(() => {
+    asking = null;
+  });
+  return asking;
+}
+
+async function requestAccess(): Promise<boolean> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), ACCESS_TIMEOUT_MS);
   try {
@@ -61,13 +70,14 @@ export async function fetchSttAccess(): Promise<boolean> {
   }
 }
 
+/** Код вікна згоди: потрібен один раз, тому окремим файлом */
+export function loadConsentDialog() {
+  return Promise.all([import('react-dom/client'), import('react'), import('@/components/SpeechConsentDialog')]);
+}
+
 /** Показати запит згоди. null — закрили без відповіді: спитаємо наступного разу. */
 export async function askSttConsent(signal: AbortSignal): Promise<SttConsent | null> {
-  const [{ createRoot }, { createElement }, { default: SpeechConsentDialog }] = await Promise.all([
-    import('react-dom/client'),
-    import('react'),
-    import('@/components/SpeechConsentDialog'),
-  ]);
+  const [{ createRoot }, { createElement }, { default: SpeechConsentDialog }] = await loadConsentDialog();
   if (signal.aborted) return null;
   return new Promise((resolve) => {
     const host = document.body.appendChild(document.createElement('div'));

@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { BookmarkPlus, Check, CircleCheck, CloudOff, Hourglass, Loader2, Search, X } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
 import { saveDictionaryWord } from '@/app/actions/dictionary';
-import { currentUserId, failedForNetwork, isBrowserOffline, queueProgress } from '@/lib/offline-client';
+import { currentUserId, failedForNetwork, pageOutdated, isBrowserOffline, queueProgress } from '@/lib/offline-client';
 import { browserStorage } from '@/lib/offline-copy';
 import { collectOfflineWords, searchOfflineWords } from '@/lib/dictionary-offline';
 import PracticeTabs from '@/components/ui/PracticeTabs';
@@ -343,7 +343,7 @@ export default function DictionaryPage() {
         setSaveState(res.error);
       }
     } catch (error) {
-      if (failedForNetwork(error) && queue()) setSaveState('queued');
+      if (failedForNetwork(error) && queue()) setSaveState(pageOutdated(error) ? 'saved' : 'queued');
       else setSaveState('Не вдалося додати слово. Перевірте інтернет.');
     }
   };

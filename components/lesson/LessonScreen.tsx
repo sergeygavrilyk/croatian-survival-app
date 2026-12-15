@@ -11,7 +11,7 @@ import OfflinePrefetch from '@/components/OfflinePrefetch';
 import { completeLesson } from '@/app/actions/progress';
 import { track, getSessionId } from '@/lib/analytics-client';
 import { APP_VERSION } from '@/lib/app-version';
-import { failedForNetwork, isBrowserOffline, queueProgress } from '@/lib/offline-client';
+import { failedForNetwork, pageOutdated, isBrowserOffline, queueProgress } from '@/lib/offline-client';
 import { isLessonContent, type LessonContent } from '@/lib/lesson-content';
 
 /**
@@ -58,7 +58,7 @@ export default function LessonScreen({
     try {
       return await completeLesson(lessonId, { ...context, app_version: APP_VERSION });
     } catch (error) {
-      if (failedForNetwork(error) && queue()) return { queued: true };
+      if (failedForNetwork(error) && queue()) return pageOutdated(error) ? undefined : { queued: true };
       throw error;
     }
   }, [lessonId, content]);

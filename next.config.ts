@@ -5,6 +5,11 @@ import packageJson from "./package.json";
 import { buildAppVersion } from "./lib/app-version.ts";
 import { apiCacheRule, pageCacheRules } from "./lib/pwa-cache.ts";
 import { securityHeaders } from "./lib/security-headers.ts";
+import { serverActionKey } from "./lib/server-action-key.ts";
+
+// Сторінка, відкрита до оновлення сайту, і далі зберігає прогрес: номери server actions однакові в усіх збірках
+const actionKey = serverActionKey(process.env);
+if (actionKey) process.env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY = actionKey;
 
 const withPWA = withPWAInit({
   dest: "public",
@@ -32,7 +37,7 @@ const appVersion = buildAppVersion(packageJson.version, process.env.VERCEL_GIT_C
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  env: { NEXT_PUBLIC_BUILD_ID: buildId, NEXT_PUBLIC_APP_VERSION: appVersion },
+  env: { NEXT_PUBLIC_BUILD_ID: buildId, NEXT_PUBLIC_APP_VERSION: appVersion, SERVER_ACTION_KEY: actionKey ? "fixed" : "random" },
   // Заголовки безпеки для всіх сторінок і файлів (lib/security-headers.ts): повна CSP — поки лише звіт.
   async headers() {
     return [

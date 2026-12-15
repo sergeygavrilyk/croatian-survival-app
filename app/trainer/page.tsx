@@ -9,7 +9,7 @@ import { createClient } from '@/utils/supabase/client';
 import { rateFlashcard } from '@/app/actions/srs';
 import { track } from '@/lib/analytics-client';
 import { browserStorage, readOfflineCopy, saveOfflineCopy } from '@/lib/offline-copy';
-import { currentUserId, failedForNetwork, isBrowserOffline, queueProgress } from '@/lib/offline-client';
+import { currentUserId, failedForNetwork, pageOutdated, isBrowserOffline, queueProgress } from '@/lib/offline-client';
 import {
   buildDeck, deckDueCount, deckKey, dueAtFromRow, isDue, isTrainerDeck, pickSession, rateInDeck, srsFromRow,
   DECK_SIZE, type DeckEntry, type ProgressRow, type SessionKind, type TrainerDeck,
@@ -338,10 +338,10 @@ export default function TrainerPage() {
     }
 
     const rating = correct ? 1 : 0;
-    const queue = () => {
+    const queue = (silent = false) => {
       const ok = queueProgress('srs_rating', { target: 'lexeme', lexeme_id: cardId, rating, response_time_ms: responseTimeMs });
       if (ok) {
-        setQueued(true);
+        if (!silent) setQueued(true);
         setSaveError(false);
       }
       return ok;
@@ -352,7 +352,7 @@ export default function TrainerPage() {
       await rateFlashcard(cardId, rating, responseTimeMs);
       setSaveError(false);
     } catch (error) {
-      if (failedForNetwork(error) && queue()) return;
+      if (failedForNetwork(error) && queue(pageOutdated(error))) return;
       console.error('Помилка при збереженні прогресу:', error);
       setSaveError(true);
     }

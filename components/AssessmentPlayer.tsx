@@ -464,6 +464,7 @@ function SpeakItem({ item, onAnswer }: { item: PlayerItem; onAnswer: (r: ItemRes
   const [error, setError] = useState<SpeechErrorCode | null>(supported ? null : 'unsupported');
   const sessionRef = useRef<ListeningSession | null>(null);
 
+  useEffect(() => speechInput.prepare?.(), []);
   useEffect(() => () => sessionRef.current?.abort(), []);
 
   const listen = async () => {
