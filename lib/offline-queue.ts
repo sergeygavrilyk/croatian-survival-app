@@ -284,6 +284,15 @@ export function readUserIdCookie(cookie: string | null | undefined): string | nu
 }
 
 /**
+ * Сторінка старша за сервер: сайт оновився, і цієї server action на ньому вже немає. Буває рідко — ключ дій постійний
+ * (lib/server-action-key.ts), — але прогрес однаково не має губитися: дію кладемо в чергу, як без мережі.
+ */
+export function isStalePageError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return error.name === 'UnrecognizedActionError' || /server action .* was not found on the server/i.test(error.message);
+}
+
+/**
  * Чи помилка виклику сервера — це відсутність мережі (тоді дію кладемо в чергу), а не відмова сервера
  * (тоді показуємо помилку, як і раніше). Браузер без мережі кидає TypeError («Failed to fetch»,
  * Safari — «Load failed»); помилки з сервера приходять звичайним Error.

@@ -5,7 +5,7 @@
  */
 import { browserStorage } from './offline-copy.ts';
 import {
-  enqueueOp, isNetworkError, newOp, QUEUE_CHANGED_EVENT, readUserIdCookie, type OfflineOpKind,
+  enqueueOp, isNetworkError, isStalePageError, newOp, QUEUE_CHANGED_EVENT, readUserIdCookie, type OfflineOpKind,
 } from './offline-queue.ts';
 import type { EventName, EventProps } from './analytics.ts';
 
@@ -30,9 +30,9 @@ export function isBrowserOffline(): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
 
-/** Чи помилку виклику сервера спричинила відсутність мережі (тоді — у чергу). */
+/** Виклик не дійшов до сервера: немає мережі або сайт оновився, поки сторінка була відкрита (тоді — у чергу). */
 export function failedForNetwork(error: unknown): boolean {
-  return isNetworkError(error, typeof navigator === 'undefined' ? undefined : navigator.onLine);
+  return isStalePageError(error) || isNetworkError(error, typeof navigator === 'undefined' ? undefined : navigator.onLine);
 }
 
 export function notifyQueueChanged(detail: QueueChangedDetail): void {

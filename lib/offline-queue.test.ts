@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  enqueueOp, isNetworkError, isOfflineOp, newOp, OFFLINE_OP_KINDS, pendingCount, QUEUE_MAX_AGE_DAYS, QUEUE_MAX_OPS,
+  enqueueOp, isNetworkError, isOfflineOp, isStalePageError, newOp, OFFLINE_OP_KINDS, pendingCount, QUEUE_MAX_AGE_DAYS, QUEUE_MAX_OPS,
   peekExpiredNotice, queueKey, readQueue, readUserIdCookie, removeOps, syncBatches, syncRetryDelay, takeExpiredNotice, type OfflineOp,
 } from './offline-queue.ts';
 import type { KeyValueStorage } from './offline-copy.ts';
@@ -162,4 +162,12 @@ test('збій мережі — у чергу; відмова сервера —
   assert.equal(isNetworkError(new Error('Не авторизовано')), false);
   assert.equal(isNetworkError(new Error('Не авторизовано'), false), true, 'браузер каже «офлайн» — у чергу');
   assert.equal(isNetworkError(undefined), false);
+});
+
+test('сайт оновився, поки сторінка була відкрита: дію кладемо в чергу, а не показуємо помилку', () => {
+  const stale = new Error('Server Action "4005d9" was not found on the server. \nRead more: https://nextjs.org/docs/messages/failed-to-find-server-action');
+  assert.equal(isStalePageError(stale), true);
+  assert.equal(isStalePageError(Object.assign(new Error('x'), { name: 'UnrecognizedActionError' })), true);
+  assert.equal(isStalePageError(new Error('Не авторизовано')), false, 'відмова сервера — не наш випадок');
+  assert.equal(isStalePageError(undefined), false);
 });
