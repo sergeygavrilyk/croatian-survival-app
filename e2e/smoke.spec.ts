@@ -97,6 +97,16 @@ test('озвучення /api/tts без входу — 401, звук не ві�
   expect(res.headers()['content-type'] ?? '').not.toContain('audio');
 });
 
+test('розпізнавання /api/stt без входу — 401: ні дозволу, ні тексту', async ({ request }) => {
+  expect((await request.get('/api/stt')).status()).toBe(401);
+  const res = await request.post('/api/stt?lang=hr-HR', {
+    headers: { 'Content-Type': 'audio/wav', 'x-stt-consent': '1' },
+    data: Buffer.alloc(4000),
+  });
+  expect(res.status()).toBe(401);
+  expect(await res.text()).not.toContain('"text"');
+});
+
 test('тестової адреси Sentry /api/sentry-test немає — 404 (перевірку пройдено 2026-12-07)', async ({ request }) => {
   const res = await request.get('/api/sentry-test');
   expect(res.status()).toBe(404);

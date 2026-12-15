@@ -1,7 +1,7 @@
 /**
  * Абстракція мовлення (§79). Компоненти працюють з інтерфейсом, а не з конкретним сервісом:
- * зараз розпізнавання — у браузері (Web Speech API, рішення власника 2026-10-12),
- * озвучення — /api/tts. Платний сервіс (Google STT, Whisper) підключається новою реалізацією.
+ * розпізнавання — у браузері (Web Speech API, utils/speech-recognition.ts) або на сервері (запис фрази → /api/stt,
+ * utils/speech-recorder.ts); що саме — вирішує utils/speech-input.ts. Озвучення — /api/tts.
  */
 export type SpeechErrorCode =
   | 'unsupported'   // браузер не вміє розпізнавати мовлення
@@ -9,7 +9,8 @@ export type SpeechErrorCode =
   | 'audio-capture' // мікрофон не знайдено / зайнятий
   | 'network'       // розпізнавач потребує інтернету
   | 'no-speech'     // нічого не почули
-  | 'deaf'          // iPhone слухає, але звук з мікрофона не доходить (збій Safari)
+  | 'deaf'          // iPhone слухає, але звук з мікрофона не доходить (збій iPhone)
+  | 'limit'         // денний ліміт розпізнавань на сервері
   | 'aborted'
   | 'other';
 
@@ -32,6 +33,8 @@ export interface TranscribeOptions {
   onInterim?: (text: string) => void;
   /** Мікрофон увімкнено — можна говорити (на iPhone перед повторною спробою є коротка пауза) */
   onReady?: () => void;
+  /** Слухати закінчили, чекаємо на текст від сервера (у браузерному розпізнаванні не викликається) */
+  onProcessing?: () => void;
   /** Зупинити слухання через стільки мс (запобіжник) */
   timeoutMs?: number;
 }
@@ -40,6 +43,8 @@ export interface TranscribeResult {
   /** Варіанти розпізнавання, найімовірніший — перший */
   transcripts: string[];
   durationMs: number;
+  /** Хто розпізнав, якщо не сам SpeechProvider.id */
+  provider?: string;
 }
 
 export interface ListeningSession {

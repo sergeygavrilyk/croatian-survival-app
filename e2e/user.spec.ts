@@ -704,6 +704,62 @@ test('ARCH-03: рівні з опублікованими перевірками
   await expect(page.locator('a[href="/assessment/a2-final"]')).toBeVisible();
 });
 
+test.describe('голос на iPhone', () => {
+  test.use({
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/159.0 Mobile/15E148 Safari/604.1',
+    permissions: ['microphone'],
+    serviceWorkers: 'block',
+  });
+
+  test('згода → запис → текст від сервера; відмова в «Профілі» — запис більше не надсилається', async ({ page }) => {
+    // Розпізнавання імітуємо: тестовий акаунт не має доступу, а ключ AI в CI не потрібен
+    const sent: Array<{ consent?: string; type?: string; riff: string; bytes: number }> = [];
+    let heard = '';
+    await page.route(/\/api\/stt/, async (route) => {
+      const req = route.request();
+      if (req.method() === 'GET') return route.fulfill({ json: { enabled: true } });
+      const body = req.postDataBuffer();
+      const h = req.headers();
+      sent.push({ consent: h['x-stt-consent'], type: h['content-type'], riff: body?.subarray(0, 4).toString('latin1') ?? '', bytes: body?.length ?? 0 });
+      return route.fulfill({ json: { text: heard } });
+    });
+
+    await page.goto('/situations/basics');
+    await page.getByRole('button', { name: 'Говорити' }).click();
+    await page.getByRole('button', { name: /Повторити за диктором/ }).click();
+    heard = (await page.locator('p[lang="hr"]').first().innerText()).trim();
+    expect(heard).not.toBe('');
+
+    await page.getByRole('button', { name: 'Почати говорити' }).click();
+    const consent = page.getByRole('dialog', { name: /Google Gemini/ });
+    await expect(consent).toBeVisible();
+    expect(sent, 'до згоди нічого не надсилаємо').toHaveLength(0);
+    await consent.getByRole('button', { name: 'Погоджуюся' }).click();
+
+    await expect(page.getByText('Слухаю… говоріть')).toBeVisible();
+    await page.waitForTimeout(1_500);
+    await page.getByRole('button', { name: 'Зупинити' }).click();
+    await expect(page.getByText('Чудово! Вас зрозуміють.')).toBeVisible();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ consent: '1', type: 'audio/wav', riff: 'RIFF' });
+    expect(sent[0].bytes).toBeGreaterThan(20_000);
+
+    await page.goto('/profile');
+    const toggle = page.getByRole('switch', { name: /Надсилати записи в Google Gemini/ });
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+
+    await page.goto('/situations/basics');
+    await page.getByRole('button', { name: 'Говорити' }).click();
+    await page.getByRole('button', { name: /Повторити за диктором/ }).click();
+    await page.getByRole('button', { name: 'Почати говорити' }).click();
+    await page.waitForTimeout(2_500);
+    await expect(consent).toHaveCount(0);
+    expect(sent, 'після відмови запису немає').toHaveLength(1);
+  });
+});
+
 test.describe('швидкість сторінок', () => {
   // Без service worker: міряємо мережу й сервер, а не відповідь з кешу PWA
   test.use({ serviceWorkers: 'block' });

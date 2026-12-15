@@ -35,7 +35,7 @@ npm run e2e        # Playwright (e2e/): збірка + :3100; з входом �
 - Server Components беруть дані, Client Components — інтерактив (`page.tsx` → `components/*View.tsx`). Сервер: `createClient()` з `utils/supabase/server.ts`.
 - Хто увійшов: сторінки читання — `getSessionUser()` (`lib/session-user.ts`, без запиту до Supabase; перелік файлів — `lib/session-user-guard.test.ts`); server actions, адмінка, пароль, «Почати з початку» — `auth.getUser()`.
 - RLS для кожної нової таблиці (`auth.uid()`); `SUPABASE_SERVICE_ROLE_KEY` — лише на сервері, ніколи `NEXT_PUBLIC_`.
-- AI — лише через `AIProvider` (`lib/ai-provider.ts`, `getAIProvider()`), мовлення — через `SpeechProvider`; кожен виклик AI/TTS/STT → `recordAiUsage()`. Відповідь AI — через перевірку (строгий JSON, хорватське без кирилиці), денний ліміт, мітка «AI». Аудіо користувача не зберігаємо.
+- AI — лише через `AIProvider` (`lib/ai-provider.ts`, `getAIProvider()`), мовлення — через `speechInput` (`utils/speech-input.ts`, `SpeechProvider`; `browserSpeech` напряму не імпортувати); кожен виклик AI/TTS/STT → `recordAiUsage()`. Відповідь AI — через перевірку (строгий JSON, хорватське без кирилиці), денний ліміт, мітка «AI». Аудіо користувача не зберігаємо.
 - JavaScript сторінок: межі — `lib/js-budget.ts`, перевіряє CI (`scripts/dev/check_js_size.mts` після збірки); підняти межу — як послабити тест. Sentry у браузері — лише через `lib/sentry-lazy.ts` (`reportError()`), `@sentry/nextjs` у клієнтський код не імпортувати.
 - Офлайн (§76): уроки, словник, вправи, SRS, прогрес; AI і мовлення — онлайн.
 - UI: семантичні токени (`bg-primary`, `text-ink`…), примітиви `components/ui/`, `lucide-react`, хорватське — в `<Hr>` з 🔊 (діалектні зразки — без 🔊, з посиланням на запис носія), доступність §98.

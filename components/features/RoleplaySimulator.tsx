@@ -9,9 +9,9 @@ import IconButton from '@/components/ui/IconButton';
 import ProgressBar from '@/components/ui/ProgressBar';
 import StatTile from '@/components/ui/StatTile';
 import { speakCroatian } from '@/utils/speech';
-import { browserSpeech, micHelpHere } from '@/utils/speech-recognition';
+import { speechInput, micHelpHere } from '@/utils/speech-input';
 import { SpeechError, type ListeningSession } from '@/lib/speech-provider';
-import { DEAF_HELP } from '@/lib/speech-session';
+import { DEAF_HELP, LIMIT_HELP, MIC_PHASE_TEXT, type MicPhase } from '@/lib/speech-session';
 import { evaluateSpeech, isUnderstood } from '@/lib/speaking';
 import type { DialogueLine } from '@/lib/lesson-content';
 import { levelStyle, type LevelStyle } from '@/lib/levels';
@@ -47,7 +47,7 @@ export default function RoleplaySimulator({ lines, uniqueSpeakers, title = 'Ді
   const [step, setStep] = useState(0);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
-  const [ready, setReady] = useState(false); // мікрофон уже слухає
+  const [phase, setPhase] = useState<MicPhase>('wait');
   const [interim, setInterim] = useState('');
   const [heard, setHeard] = useState<Heard>(null);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +56,7 @@ export default function RoleplaySimulator({ lines, uniqueSpeakers, title = 'Ді
   const nextTimer = useRef<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   // Підтримку мікрофона перевіряємо лише в браузері (інакше сервер і клієнт намалюють різне)
-  const micSupported = useSyncExternalStore(noSubscribe, () => browserSpeech.isSupported(), () => false);
+  const micSupported = useSyncExternalStore(noSubscribe, () => speechInput.isSupported(), () => false);
 
   useEffect(
     () => () => {
@@ -121,9 +121,9 @@ export default function RoleplaySimulator({ lines, uniqueSpeakers, title = 'Ді
     setError(null);
     setHeard(null);
     setInterim('');
-    setReady(false);
+    setPhase('wait');
     setListening(true);
-    const session = browserSpeech.transcribe({ lang: 'hr-HR', maxAlternatives: 3, onInterim: setInterim, onReady: () => setReady(true) });
+    const session = speechInput.transcribe({ lang: 'hr-HR', maxAlternatives: 3, onInterim: setInterim, onReady: () => setPhase('listen'), onProcessing: () => setPhase('process') });
     sessionRef.current = session;
     try {
       const { transcripts } = await session.result;
@@ -144,6 +144,7 @@ export default function RoleplaySimulator({ lines, uniqueSpeakers, title = 'Ді
       const code = err instanceof SpeechError ? err.code : 'other';
       if (code === 'not-allowed') setError(micHelpHere('Або прочитайте репліку вголос і натисніть «Далі».'));
       else if (code === 'deaf') setError(`${DEAF_HELP} Або пропустіть репліку.`);
+      else if (code === 'limit') setError(`${LIMIT_HELP} Або пропустіть репліку.`);
       else if (code !== 'aborted') setError('Не вдалося розпізнати мовлення. Спробуйте ще раз або пропустіть репліку.');
     } finally {
       setListening(false);
@@ -337,7 +338,7 @@ export default function RoleplaySimulator({ lines, uniqueSpeakers, title = 'Ді
                     {heard?.ok && <CircleCheck className="size-4 shrink-0" aria-hidden="true" />}
                     {heard && !heard.ok && <CircleAlert className="size-4 shrink-0" aria-hidden="true" />}
                     {listening ? (
-                      interim ? <Hr>{interim}</Hr> : ready ? 'Слухаю… говоріть' : 'Зачекайте мить…'
+                      interim ? <Hr>{interim}</Hr> : MIC_PHASE_TEXT[phase]
                     ) : heard?.ok ? (
                       'Odlično! Вас зрозуміли.'
                     ) : (

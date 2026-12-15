@@ -8,9 +8,9 @@ import Hr from '@/components/ui/Hr';
 import AudioButton from '@/components/ui/AudioButton';
 import FeedbackBanner, { type FeedbackKind } from '@/components/ui/FeedbackBanner';
 import { speakCroatian, playCroatian } from '@/utils/speech';
-import { browserSpeech, micHelpHere } from '@/utils/speech-recognition';
+import { speechInput, micHelpHere } from '@/utils/speech-input';
 import { SpeechError, type ListeningSession, type SpeechErrorCode } from '@/lib/speech-provider';
-import { DEAF_HELP } from '@/lib/speech-session';
+import { DEAF_HELP, LIMIT_HELP, MIC_PHASE_TEXT, type MicPhase } from '@/lib/speech-session';
 import { evaluateSpeech, type SpeechEvaluation, type SpeechVerdict } from '@/lib/speaking';
 import { checkTypedAnswer } from '@/lib/answer';
 import { checkSentence } from '@/lib/mistakes';
@@ -40,6 +40,8 @@ export interface LessonSpeechAttempt {
   mode: 'repeat' | 'produce';
   retryNumber: number;
   durationMs: number;
+  /** Хто розпізнав, якщо не браузер */
+  provider?: string;
 }
 
 interface Result {
@@ -89,6 +91,7 @@ const SPEECH_ERROR: Record<SpeechErrorCode, string> = {
   network: 'Розпізнавання мовлення потребує інтернету. Перевірте з’єднання або пропустіть вправу.',
   'no-speech': 'Нічого не почули. Спробуйте ще раз.',
   deaf: DEAF_HELP,
+  limit: LIMIT_HELP,
   aborted: 'Розпізнавання зупинено.',
   other: 'Не вдалося розпізнати мовлення. Спробуйте ще раз.',
 };
@@ -437,10 +440,10 @@ function SpeakingExercise({
   onAnswer: (r: Result) => void;
   onAttempt?: (attempt: LessonSpeechAttempt) => void;
 }) {
-  const supported = useMemo(() => browserSpeech.isSupported(), []);
+  const supported = useMemo(() => speechInput.isSupported(), []);
   const [hint, setHint] = useState(false);
   const [listening, setListening] = useState(false);
-  const [ready, setReady] = useState(false); // мікрофон уже слухає
+  const [phase, setPhase] = useState<MicPhase>('wait');
   const [interim, setInterim] = useState('');
   const [evaluation, setEvaluation] = useState<SpeechEvaluation | null>(null);
   const [error, setError] = useState<SpeechErrorCode | null>(supported ? null : 'unsupported');
@@ -460,15 +463,15 @@ function SpeakingExercise({
     setError(null);
     setEvaluation(null);
     setInterim('');
-    setReady(false);
+    setPhase('wait');
     setListening(true);
-    const session = browserSpeech.transcribe({ lang: 'hr-HR', maxAlternatives: 3, onInterim: setInterim, onReady: () => setReady(true) });
+    const session = speechInput.transcribe({ lang: 'hr-HR', maxAlternatives: 3, onInterim: setInterim, onReady: () => setPhase('listen'), onProcessing: () => setPhase('process') });
     sessionRef.current = session;
     try {
-      const { transcripts, durationMs } = await session.result;
+      const { transcripts, durationMs, provider } = await session.result;
       const ev = evaluateSpeech(answer, transcripts);
       setEvaluation(ev);
-      onAttempt?.({ targetText: answer, transcripts, mode, retryNumber: triesRef.current, durationMs });
+      onAttempt?.({ targetText: answer, transcripts, mode, retryNumber: triesRef.current, durationMs, provider });
       triesRef.current += 1;
       if (SPEECH_UI[ev.verdict].ok) {
         setDone(true);
@@ -527,7 +530,7 @@ function SpeakingExercise({
             {listening ? <Square className="size-7" aria-hidden="true" /> : <Mic className="size-8" aria-hidden="true" />}
           </button>
           <p className="min-h-6 text-center text-label font-normal text-ink-muted" aria-live="polite">
-            {listening ? (interim ? <Hr>{interim}</Hr> : ready ? 'Слухаю… говоріть' : 'Зачекайте мить…') : evaluation ? 'Натисніть і спробуйте ще раз' : 'Натисніть і скажіть фразу'}
+            {listening ? (interim ? <Hr>{interim}</Hr> : MIC_PHASE_TEXT[phase]) : evaluation ? 'Натисніть і спробуйте ще раз' : 'Натисніть і скажіть фразу'}
           </p>
         </div>
       )}

@@ -8,9 +8,9 @@ import Hr from '@/components/ui/Hr';
 import AudioButton from '@/components/ui/AudioButton';
 import ProgressBar from '@/components/ui/ProgressBar';
 import SessionDone from '@/components/ui/SessionDone';
-import { browserSpeech, micHelpHere } from '@/utils/speech-recognition';
+import { micHelpHere, speechInput, speechPrivacyNote } from '@/utils/speech-input';
 import { SpeechError, type ListeningSession, type SpeechErrorCode } from '@/lib/speech-provider';
-import { DEAF_HELP } from '@/lib/speech-session';
+import { DEAF_HELP, LIMIT_HELP, MIC_PHASE_TEXT, type MicPhase } from '@/lib/speech-session';
 import { annotateOriginal, evaluateSpeech, type SpeechEvaluation, type SpeechVerdict } from '@/lib/speaking';
 import { finishSpeakingSession, recordSpeakingAttempt, startSpeakingSession } from '@/app/actions/speaking';
 import { cn, shuffle } from '@/lib/ui';
@@ -42,6 +42,7 @@ const ERROR_TEXT: Record<SpeechErrorCode, string> = {
   network: 'Розпізнавання мовлення потребує інтернету. Перевірте з\'єднання.',
   'no-speech': 'Нічого не почули. Спробуйте ще раз.',
   deaf: DEAF_HELP,
+  limit: LIMIT_HELP,
   aborted: 'Розпізнавання зупинено.',
   other: 'Не вдалося розпізнати мовлення. Спробуйте ще раз.',
 };
@@ -72,7 +73,7 @@ export default function SpeakingPractice({
   /** Перейти до «Перевір себе», якщо мікрофон недоступний */
   onFallback: () => void;
 }) {
-  const supported = useMemo(() => browserSpeech.isSupported(), []);
+  const supported = useMemo(() => speechInput.isSupported(), []);
   const [mode, setMode] = useState<Mode | null>(null);
   const [round, setRound] = useState(0);
   const order = useMemo(
@@ -82,7 +83,7 @@ export default function SpeakingPractice({
   const [index, setIndex] = useState(0);
   const [retry, setRetry] = useState(0);
   const [listening, setListening] = useState(false);
-  const [ready, setReady] = useState(false); // мікрофон уже слухає
+  const [phase, setPhase] = useState<MicPhase>('wait');
   const [interim, setInterim] = useState('');
   const [result, setResult] = useState<SpeechEvaluation | null>(null);
   const [error, setError] = useState<SpeechErrorCode | null>(null);
@@ -105,7 +106,7 @@ export default function SpeakingPractice({
     startedAt.current = Date.now();
     stats.current = { attempts: 0, understood: new Set(), firstTry: 0 };
     sessionId.current = null;
-    void startSpeakingSession({ situation, mode: m, provider: browserSpeech.id }).then((id) => {
+    void startSpeakingSession({ situation, mode: m, provider: speechInput.id }).then((id) => {
       sessionId.current = id;
     });
   };
@@ -119,12 +120,12 @@ export default function SpeakingPractice({
     setError(null);
     setResult(null);
     setInterim('');
-    setReady(false);
+    setPhase('wait');
     setListening(true);
-    const session = browserSpeech.transcribe({ lang: 'hr-HR', maxAlternatives: 3, onInterim: setInterim, onReady: () => setReady(true) });
+    const session = speechInput.transcribe({ lang: 'hr-HR', maxAlternatives: 3, onInterim: setInterim, onReady: () => setPhase('listen'), onProcessing: () => setPhase('process') });
     listeningRef.current = session;
     try {
-      const { transcripts, durationMs } = await session.result;
+      const { transcripts, durationMs, provider } = await session.result;
       const evaluation = evaluateSpeech(current.text_hr, transcripts);
       setResult(evaluation);
       stats.current.attempts += 1;
@@ -141,7 +142,7 @@ export default function SpeakingPractice({
         transcripts,
         retryNumber: retry,
         durationMs,
-        provider: browserSpeech.id,
+        provider: provider ?? speechInput.id,
       });
     } catch (err) {
       const code = err instanceof SpeechError ? err.code : 'other';
@@ -231,8 +232,7 @@ export default function SpeakingPractice({
         />
         <p className="flex items-start gap-2 text-label font-normal text-ink-muted">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          Мовлення розпізнає ваш браузер (у Chrome — сервіс Google, у Safari — Apple). Ми не записуємо аудіо, зберігаємо лише
-          розпізнаний текст.
+          {speechPrivacyNote()}
         </p>
         <Button variant="tertiary" onClick={onExit}>
           До списку фраз
@@ -309,7 +309,7 @@ export default function SpeakingPractice({
               {listening ? <Square className="size-7" aria-hidden="true" /> : <Mic className="size-8" aria-hidden="true" />}
             </button>
             <p className="min-h-6 text-center text-label font-normal text-ink-muted" aria-live="polite">
-              {listening ? (interim ? <Hr>{interim}</Hr> : ready ? 'Слухаю… говоріть' : 'Зачекайте мить…') : 'Натисніть і скажіть фразу'}
+              {listening ? (interim ? <Hr>{interim}</Hr> : MIC_PHASE_TEXT[phase]) : 'Натисніть і скажіть фразу'}
             </p>
           </div>
         )}

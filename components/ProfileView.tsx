@@ -17,6 +17,7 @@ import { authErrorUk } from '@/lib/auth';
 import { cn } from '@/lib/ui';
 import MascotPicker from '@/components/MascotPicker';
 import RestartProgress from '@/components/RestartProgress';
+import SpeechConsentSection from '@/components/SpeechConsentSection';
 import { setMascot as saveMascot } from '@/app/actions/mascot';
 import { setAdultContent } from '@/app/actions/adult-content';
 import { DEFAULT_MASCOT, MASCOTS, storeMascot, type MascotKind } from '@/lib/mascot';
@@ -232,6 +233,9 @@ export default function ProfileView({
 
         {/* ------------------------------------------------ контент 18+ */}
         {adultContent !== null && <AdultContentSection initial={adultContent} />}
+
+        {/* ------------------------------------------------ згода на розпізнавання голосу (iPhone) */}
+        <SpeechConsentSection />
 
         {/* ------------------------------------------------ почати з початку */}
         {restart && <RestartProgress {...restart} />}
