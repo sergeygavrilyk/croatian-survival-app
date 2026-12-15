@@ -86,7 +86,8 @@ export function micErrorCode(name: string): SpeechErrorCode {
 
 /** Відповідь /api/stt → наш код */
 export function sttStatusCode(status: number): SpeechErrorCode {
-  return status === 429 ? 'limit' : 'other';
+  if (status === 429) return 'limit';
+  return status >= 502 && status <= 504 ? 'busy' : 'other';
 }
 
 export interface Clip {

@@ -109,6 +109,14 @@ export function parseFallback(raw: string): string | null {
   }
 }
 
+/** Перевантажена модель часто відповідає вже наступної миті: одна швидка повторна спроба, перш ніж перейти до запасної */
+export const STT_RETRY_AFTER_MS = 400;
+const RETRY_IF_FASTER_MS = 2000;
+
+export function retrySameModel(errorCode: string, latencyMs: number): boolean {
+  return /^http_(500|502|503|504)$/.test(errorCode) && latencyMs < RETRY_IF_FASTER_MS;
+}
+
 /** Тривалість WAV (PCM 16 біт, моно) з його заголовка, мс — для обліку */
 export function wavDurationMs(bytes: Uint8Array): number | null {
   if (bytes.byteLength < 44) return null;

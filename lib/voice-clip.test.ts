@@ -160,5 +160,8 @@ test('коди помилок', () => {
   assert.equal(micErrorCode('NotReadableError'), 'audio-capture');
   assert.equal(micErrorCode('InvalidStateError'), 'other');
   assert.equal(sttStatusCode(429), 'limit');
-  assert.equal(sttStatusCode(502), 'other');
+  assert.equal(sttStatusCode(502), 'busy', 'сервіс перевантажений — не помилка людини');
+  assert.equal(sttStatusCode(504), 'busy');
+  assert.equal(sttStatusCode(500), 'other');
+  assert.equal(sttStatusCode(403), 'other');
 });

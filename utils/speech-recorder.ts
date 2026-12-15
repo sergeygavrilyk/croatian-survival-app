@@ -101,7 +101,7 @@ async function send(clip: Clip, lang: string, signal: AbortSignal): Promise<stri
   } catch {
     clearTimeout(timer);
     if (signal.aborted) throw new SpeechError('aborted');
-    throw new SpeechError(timeout.signal.aborted ? 'other' : 'network');
+    throw new SpeechError(timeout.signal.aborted ? 'busy' : 'network');
   }
   try {
     if (!res.ok) throw new SpeechError(sttStatusCode(res.status), `http_${res.status}`);

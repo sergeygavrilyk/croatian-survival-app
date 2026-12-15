@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STT_CONSENT_VERSION, STT_MAX_BYTES, checkSttRequest, checkSttSize, cleanTranscript, parseFallback, parseInteraction, sttAllowed, sttAudioType, wavDurationMs } from './stt.ts';
+import { STT_CONSENT_VERSION, STT_MAX_BYTES, checkSttRequest, checkSttSize, cleanTranscript, parseFallback, parseInteraction, retrySameModel, sttAllowed, sttAudioType, wavDurationMs } from './stt.ts';
 import { encodeWav } from './voice-clip.ts';
 
 const base = { userId: 'u1', isAdmin: false, hasKey: true };
@@ -76,4 +76,12 @@ test('тривалість WAV — із заголовка; не WAV — null', 
   assert.equal(wavDurationMs(new Uint8Array(encodeWav(new Float32Array(24_000), 16_000))), 1500);
   assert.equal(wavDurationMs(new Uint8Array(100)), null);
   assert.equal(wavDurationMs(new Uint8Array(3)), null);
+});
+
+test('повторна спроба тієї самої моделі — лише коли вона швидко відповіла «перевантажена»', () => {
+  assert.equal(retrySameModel('http_503', 507), true);
+  assert.equal(retrySameModel('http_503', 7066), false, 'людина вже довго чекає');
+  assert.equal(retrySameModel('timeout', 100), false);
+  assert.equal(retrySameModel('http_429', 100), false, 'ліміт повторна спроба лише витрачає');
+  assert.equal(retrySameModel('http_400', 100), false);
 });

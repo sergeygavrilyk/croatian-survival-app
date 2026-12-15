@@ -10,7 +10,7 @@ import ProgressBar from '@/components/ui/ProgressBar';
 import SessionDone from '@/components/ui/SessionDone';
 import { micHelpHere, speechInput, speechPrivacyNote } from '@/utils/speech-input';
 import { SpeechError, type ListeningSession, type SpeechErrorCode } from '@/lib/speech-provider';
-import { DEAF_HELP, LIMIT_HELP, MIC_PHASE_TEXT, type MicPhase } from '@/lib/speech-session';
+import { BUSY_HELP, DEAF_HELP, LIMIT_HELP, MIC_PHASE_TEXT, type MicPhase } from '@/lib/speech-session';
 import { annotateOriginal, evaluateSpeech, type SpeechEvaluation, type SpeechVerdict } from '@/lib/speaking';
 import { finishSpeakingSession, recordSpeakingAttempt, startSpeakingSession } from '@/app/actions/speaking';
 import { cn, shuffle } from '@/lib/ui';
@@ -31,7 +31,7 @@ const VERDICT_UI: Record<SpeechVerdict, { tone: 'success' | 'warning' | 'neutral
   great: { tone: 'success', title: 'Чудово! Вас зрозуміють.' },
   understandable: { tone: 'success', title: 'Зрозуміло.', text: 'Фразу зрозуміють. Можна відшліфувати кілька слів.' },
   almost: { tone: 'warning', title: 'Майже.', text: 'Частину слів не розпізнано — спробуйте ще раз.' },
-  retry: { tone: 'neutral', title: 'Не вдалося розібрати фразу.', text: 'Послухайте ще раз і скажіть трохи повільніше.' },
+  retry: { tone: 'neutral', title: 'Почули іншу фразу.', text: 'Порівняйте, що почули, з потрібною фразою. Потім послухайте зразок і спробуйте ще раз.' },
   no_speech: { tone: 'neutral', title: 'Нічого не почули.', text: 'Натисніть мікрофон і говоріть ближче до нього.' },
 };
 
@@ -43,6 +43,7 @@ const ERROR_TEXT: Record<SpeechErrorCode, string> = {
   'no-speech': 'Нічого не почули. Спробуйте ще раз.',
   deaf: DEAF_HELP,
   limit: LIMIT_HELP,
+  busy: BUSY_HELP,
   aborted: 'Розпізнавання зупинено.',
   other: 'Не вдалося розпізнати мовлення. Спробуйте ще раз.',
 };

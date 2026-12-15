@@ -11,7 +11,7 @@ import StatTile from '@/components/ui/StatTile';
 import { speakCroatian } from '@/utils/speech';
 import { speechInput, micHelpHere } from '@/utils/speech-input';
 import { SpeechError, type ListeningSession } from '@/lib/speech-provider';
-import { DEAF_HELP, LIMIT_HELP, MIC_PHASE_TEXT, type MicPhase } from '@/lib/speech-session';
+import { BUSY_HELP, DEAF_HELP, LIMIT_HELP, MIC_PHASE_TEXT, type MicPhase } from '@/lib/speech-session';
 import { evaluateSpeech, isUnderstood } from '@/lib/speaking';
 import type { DialogueLine } from '@/lib/lesson-content';
 import { levelStyle, type LevelStyle } from '@/lib/levels';
@@ -145,6 +145,7 @@ export default function RoleplaySimulator({ lines, uniqueSpeakers, title = 'Ді
       if (code === 'not-allowed') setError(micHelpHere('Або прочитайте репліку вголос і натисніть «Далі».'));
       else if (code === 'deaf') setError(`${DEAF_HELP} Або пропустіть репліку.`);
       else if (code === 'limit') setError(`${LIMIT_HELP} Або пропустіть репліку.`);
+      else if (code === 'busy') setError(`${BUSY_HELP} Або пропустіть репліку.`);
       else if (code !== 'aborted') setError('Не вдалося розпізнати мовлення. Спробуйте ще раз або пропустіть репліку.');
     } finally {
       setListening(false);

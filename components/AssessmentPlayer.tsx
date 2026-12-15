@@ -21,7 +21,7 @@ import { assessmentIcon, levelStyle } from '@/lib/levels';
 import { speakCroatian } from '@/utils/speech';
 import { micHelpHere, speechInput, speechPrivacyNote } from '@/utils/speech-input';
 import { SpeechError, type ListeningSession, type SpeechErrorCode } from '@/lib/speech-provider';
-import { DEAF_HELP, LIMIT_HELP, MIC_PHASE_TEXT, type MicPhase } from '@/lib/speech-session';
+import { BUSY_HELP, DEAF_HELP, LIMIT_HELP, MIC_PHASE_TEXT, type MicPhase } from '@/lib/speech-session';
 import { cn } from '@/lib/ui';
 
 /** Завдання без правильної відповіді (її знає лише сервер). */
@@ -448,6 +448,7 @@ const SPEECH_ERROR: Record<SpeechErrorCode, string> = {
   'no-speech': 'Нічого не почули. Спробуйте ще раз.',
   deaf: DEAF_HELP,
   limit: LIMIT_HELP,
+  busy: BUSY_HELP,
   aborted: 'Розпізнавання зупинено.',
   other: 'Не вдалося розпізнати мовлення. Спробуйте ще раз.',
 };
