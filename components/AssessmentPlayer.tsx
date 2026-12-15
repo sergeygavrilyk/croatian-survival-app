@@ -21,6 +21,7 @@ import { assessmentIcon, levelStyle } from '@/lib/levels';
 import { speakCroatian } from '@/utils/speech';
 import { browserSpeech, micHelpHere } from '@/utils/speech-recognition';
 import { SpeechError, type ListeningSession, type SpeechErrorCode } from '@/lib/speech-provider';
+import { DEAF_HELP } from '@/lib/speech-session';
 import { cn } from '@/lib/ui';
 
 /** Завдання без правильної відповіді (її знає лише сервер). */
@@ -445,6 +446,7 @@ const SPEECH_ERROR: Record<SpeechErrorCode, string> = {
   'audio-capture': 'Мікрофон не знайдено або він зайнятий іншою програмою.',
   network: 'Розпізнавання мовлення потребує інтернету. Перевірте з’єднання або пропустіть завдання.',
   'no-speech': 'Нічого не почули. Спробуйте ще раз.',
+  deaf: DEAF_HELP,
   aborted: 'Розпізнавання зупинено.',
   other: 'Не вдалося розпізнати мовлення. Спробуйте ще раз.',
 };
@@ -453,6 +455,7 @@ const SPEECH_ERROR: Record<SpeechErrorCode, string> = {
 function SpeakItem({ item, onAnswer }: { item: PlayerItem; onAnswer: (r: ItemResponse) => void }) {
   const supported = useMemo(() => browserSpeech.isSupported(), []);
   const [listening, setListening] = useState(false);
+  const [ready, setReady] = useState(false); // мікрофон уже слухає
   const [interim, setInterim] = useState('');
   const [transcripts, setTranscripts] = useState<string[]>([]);
   const [tries, setTries] = useState(0);
@@ -468,8 +471,9 @@ function SpeakItem({ item, onAnswer }: { item: PlayerItem; onAnswer: (r: ItemRes
     }
     setError(null);
     setInterim('');
+    setReady(false);
     setListening(true);
-    const session = browserSpeech.transcribe({ lang: 'hr-HR', maxAlternatives: 3, onInterim: setInterim });
+    const session = browserSpeech.transcribe({ lang: 'hr-HR', maxAlternatives: 3, onInterim: setInterim, onReady: () => setReady(true) });
     sessionRef.current = session;
     try {
       const res = await session.result;
@@ -506,7 +510,7 @@ function SpeakItem({ item, onAnswer }: { item: PlayerItem; onAnswer: (r: ItemRes
               {listening ? <Square className="size-7" aria-hidden="true" /> : <Mic className="size-8" aria-hidden="true" />}
             </button>
             <p className="min-h-6 text-center text-label font-normal text-ink-muted" aria-live="polite">
-              {listening ? (interim ? <Hr>{interim}</Hr> : 'Слухаю… говоріть') : heard ? 'Можна сказати ще раз або йти далі' : 'Натисніть і скажіть фразу хорватською'}
+              {listening ? (interim ? <Hr>{interim}</Hr> : ready ? 'Слухаю… говоріть' : 'Зачекайте мить…') : heard ? 'Можна сказати ще раз або йти далі' : 'Натисніть і скажіть фразу хорватською'}
             </p>
           </div>
         )}

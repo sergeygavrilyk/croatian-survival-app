@@ -11,6 +11,7 @@ import StatTile from '@/components/ui/StatTile';
 import { speakCroatian } from '@/utils/speech';
 import { browserSpeech, micHelpHere } from '@/utils/speech-recognition';
 import { SpeechError, type ListeningSession } from '@/lib/speech-provider';
+import { DEAF_HELP } from '@/lib/speech-session';
 import { evaluateSpeech, isUnderstood } from '@/lib/speaking';
 import type { DialogueLine } from '@/lib/lesson-content';
 import { levelStyle, type LevelStyle } from '@/lib/levels';
@@ -46,6 +47,7 @@ export default function RoleplaySimulator({ lines, uniqueSpeakers, title = 'Ді
   const [step, setStep] = useState(0);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
+  const [ready, setReady] = useState(false); // мікрофон уже слухає
   const [interim, setInterim] = useState('');
   const [heard, setHeard] = useState<Heard>(null);
   const [error, setError] = useState<string | null>(null);
@@ -119,8 +121,9 @@ export default function RoleplaySimulator({ lines, uniqueSpeakers, title = 'Ді
     setError(null);
     setHeard(null);
     setInterim('');
+    setReady(false);
     setListening(true);
-    const session = browserSpeech.transcribe({ lang: 'hr-HR', maxAlternatives: 3, onInterim: setInterim });
+    const session = browserSpeech.transcribe({ lang: 'hr-HR', maxAlternatives: 3, onInterim: setInterim, onReady: () => setReady(true) });
     sessionRef.current = session;
     try {
       const { transcripts } = await session.result;
@@ -140,6 +143,7 @@ export default function RoleplaySimulator({ lines, uniqueSpeakers, title = 'Ді
     } catch (err) {
       const code = err instanceof SpeechError ? err.code : 'other';
       if (code === 'not-allowed') setError(micHelpHere('Або прочитайте репліку вголос і натисніть «Далі».'));
+      else if (code === 'deaf') setError(`${DEAF_HELP} Або пропустіть репліку.`);
       else if (code !== 'aborted') setError('Не вдалося розпізнати мовлення. Спробуйте ще раз або пропустіть репліку.');
     } finally {
       setListening(false);
@@ -333,7 +337,7 @@ export default function RoleplaySimulator({ lines, uniqueSpeakers, title = 'Ді
                     {heard?.ok && <CircleCheck className="size-4 shrink-0" aria-hidden="true" />}
                     {heard && !heard.ok && <CircleAlert className="size-4 shrink-0" aria-hidden="true" />}
                     {listening ? (
-                      interim ? <Hr>{interim}</Hr> : 'Слухаю… говоріть'
+                      interim ? <Hr>{interim}</Hr> : ready ? 'Слухаю… говоріть' : 'Зачекайте мить…'
                     ) : heard?.ok ? (
                       'Odlično! Вас зрозуміли.'
                     ) : (

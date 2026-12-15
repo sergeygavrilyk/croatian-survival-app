@@ -62,3 +62,9 @@ test('підказка про мікрофон: service-not-allowed у Safari �
   // у Chrome на комп'ютері — звичайна підказка, але з кодом
   assert.match(micAccessHelp(WIN_CHROME, '', false, 'service-not-allowed'), /значок біля адреси.*\(код: service-not-allowed\)$/);
 });
+
+test('iPad у Safari називає себе Macintosh — впізнаємо за сенсорним екраном', () => {
+  assert.equal(micPlatform(MAC_SAFARI, 5), 'ios_safari');
+  assert.equal(micPlatform(MAC_SAFARI, 0), 'mac_safari');
+  assert.equal(micPlatform(MAC_CHROME, 0), 'other');
+});
