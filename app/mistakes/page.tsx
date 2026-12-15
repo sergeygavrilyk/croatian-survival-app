@@ -7,6 +7,7 @@ import ErrorState from '@/components/ui/ErrorState';
 import MistakesPractice, { type MistakeItem } from '@/components/MistakesPractice';
 import { newSeed } from '@/lib/random';
 import { isDue, SESSION_SIZE } from '@/lib/mistakes';
+import { getSessionUser } from '@/lib/session-user';
 
 export const metadata = { title: 'Мої помилки · Croatian Survival App' };
 export const dynamic = 'force-dynamic';
@@ -17,7 +18,7 @@ export const dynamic = 'force-dynamic';
  */
 export default async function MistakesPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
   if (!user) redirect('/login');
 
   const [openRes, resolvedRes] = await Promise.all([

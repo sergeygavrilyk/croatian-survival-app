@@ -3,7 +3,6 @@
 import { useState, type ComponentProps } from 'react';
 import { useRouter } from 'next/navigation';
 import { BadgeCheck, BookOpen, ChevronRight, KeyRound, Layers, LogOut, Repeat, TrendingUp, type LucideIcon } from 'lucide-react';
-import { createClient } from '@/utils/supabase/client';
 import { clearPageCaches } from '@/lib/offline-prefetch-client';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
@@ -36,6 +35,9 @@ interface PlacementData {
 }
 
 const CONFIDENCE_LABEL: Record<string, string> = { high: 'надійна', medium: 'приблизна', low: 'ненадійна' };
+
+/** Клієнт Supabase (~70 КБ стиснених) потрібен лише для «Вийти» й зміни пароля — завантажуємо, коли натиснули. */
+const loadSupabase = async () => (await import('@/utils/supabase/client')).createClient();
 
 /** Профіль: прогрес, рівень і цілі, акаунт (docs/DESIGN_SYSTEM.md §10). */
 export default function ProfileView({
@@ -71,7 +73,12 @@ export default function ProfileView({
   const empty = summary.inLearning === 0 && summary.lessonsCompleted === 0;
 
   const logout = async () => {
-    await createClient().auth.signOut();
+    try {
+      await (await loadSupabase()).auth.signOut();
+    } catch {
+      setMessage({ ok: false, text: 'Не вдалося вийти. Перевірте інтернет і спробуйте ще раз.' });
+      return;
+    }
     // збережені для офлайну сторінки (§76) — особисті («Сьогодні», прогрес): на спільному телефоні не лишаємо
     await clearPageCaches().catch(() => {});
     router.push('/login');
@@ -80,7 +87,12 @@ export default function ProfileView({
 
   const resetPassword = async () => {
     if (!email) return;
-    const { error } = await createClient().auth.resetPasswordForEmail(email, {
+    const supabase = await loadSupabase().catch(() => null);
+    if (!supabase) {
+      setMessage({ ok: false, text: 'Не вдалося надіслати лист. Перевірте інтернет і спробуйте ще раз.' });
+      return;
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/reset-password`,
     });
     setMessage(error ? { ok: false, text: `Не вдалося надіслати лист. ${authErrorUk(error.message)}` } : { ok: true, text: 'Лист для зміни пароля надіслано на вашу пошту.' });

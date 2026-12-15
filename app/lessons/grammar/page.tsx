@@ -3,6 +3,7 @@ import GrammarLevelView from '@/components/grammar/GrammarLevelView';
 import { pickLessonsLevel } from '@/lib/curriculum';
 import { loadLevelGrammar } from '@/lib/grammar-repo-supabase';
 import type { LevelGrammar } from '@/lib/grammar';
+import { getSessionUser } from '@/lib/session-user';
 
 export const metadata = { title: 'Граматика рівня · Croatian Survival App' };
 export const dynamic = 'force-dynamic';
@@ -18,7 +19,7 @@ export default async function GrammarLevelPage({ searchParams }: { searchParams:
   let grammar: LevelGrammar | null = null;
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getSessionUser(supabase);
     grammar = (await loadLevelGrammar(supabase, level, user?.id ?? null)).grammar;
   } catch (err) {
     console.error('Помилка завантаження граматики рівня:', err instanceof Error ? err.message : err);

@@ -5,6 +5,7 @@ import { pickLessonsLevel } from '@/lib/curriculum';
 import { pickTopicExercises, type PracticeExercise, type ReviewTopic } from '@/lib/grammar';
 import { loadLessonExercises, loadLevelGrammar } from '@/lib/grammar-repo-supabase';
 import { newSeed } from '@/lib/random';
+import { getSessionUser } from '@/lib/session-user';
 
 export const metadata = { title: 'Підсумок граматики · Croatian Survival App' };
 export const dynamic = 'force-dynamic';
@@ -27,8 +28,8 @@ export default async function GrammarReviewPage({ searchParams }: { searchParams
   try {
     const supabase = await createClient();
     const finalSlug = assessmentSlug(level, 'final');
-    const [{ data: { user } }, finalRes] = await Promise.all([
-      supabase.auth.getUser(),
+    const [user, finalRes] = await Promise.all([
+      getSessionUser(supabase),
       // Кнопка фіналу — якщо фінальну перевірку рівня опубліковано (з бази, а не з переліку рівнів; ARCH-03)
       supabase.from('assessments').select('slug').eq('slug', finalSlug).eq('status', 'PUBLISHED').maybeSingle(),
     ]);

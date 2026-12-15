@@ -1,6 +1,7 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
-import { recordAiUsage } from '@/lib/ai-usage-server';
+import { writeAiUsage } from '@/lib/ai-usage-server';
+import { getSessionUser } from '@/lib/session-user';
 import { checkTtsText, quotaAllows, secondsUntilUtcMidnight } from '@/lib/tts';
 import { AudioMemory, audioResponse } from '@/lib/tts-audio';
 
@@ -13,10 +14,11 @@ const memory = new AudioMemory();
  * (рішення власника 2026-11-11, лічильник — public.consume_tts_quota(), міграція M22).
  * Звук віддаємо й частинами (Range → 206): без цього програвач iPhone мовчить. Частини й повтори щойно озвученої
  * фрази — з пам'яті: без нового запиту до Google, тому й без ліміту.
+ * Облік (ai_usage_events) — після відповіді: людина не чекає на запис у базу.
  */
 export async function GET(request: Request) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
   if (!user) {
     return new NextResponse('Login required', { status: 401 });
   }
@@ -43,6 +45,12 @@ export async function GET(request: Request) {
 
   const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=hr&client=tw-ob`;
   const startedAt = Date.now();
+  const record = (success: boolean, errorCode?: string) => {
+    const latencyMs = Date.now() - startedAt;
+    after(() => writeAiUsage(supabase, user.id, {
+      feature: 'tts', provider: 'google_translate_tts', characters: text.length, latencyMs, success, errorCode,
+    }));
+  };
 
   try {
     const res = await fetch(url, {
@@ -52,26 +60,17 @@ export async function GET(request: Request) {
     });
 
     if (!res.ok) {
-      await recordAiUsage({
-        feature: 'tts', provider: 'google_translate_tts', characters: text.length,
-        latencyMs: Date.now() - startedAt, success: false, errorCode: `http_${res.status}`,
-      });
+      record(false, `http_${res.status}`);
       return new NextResponse('Failed to fetch audio', { status: 502 });
     }
 
     const buffer = await res.arrayBuffer();
-    await recordAiUsage({
-      feature: 'tts', provider: 'google_translate_tts', characters: text.length,
-      latencyMs: Date.now() - startedAt, success: true,
-    });
+    record(true);
 
     memory.set(text, buffer);
     return audioResponse(buffer, range);
   } catch {
-    await recordAiUsage({
-      feature: 'tts', provider: 'google_translate_tts', characters: text.length,
-      latencyMs: Date.now() - startedAt, success: false, errorCode: 'fetch_failed',
-    });
+    record(false, 'fetch_failed');
     return new NextResponse('Internal Server Error', { status: 500 });
   }
 }

@@ -9,6 +9,7 @@ import { adultContentFrom } from '@/lib/lexeme-labels';
 import { daysAgoIso } from '@/lib/clock';
 import { LEVEL_CODES } from '@/lib/levels';
 import { parseRestorable, restartOptions } from '@/lib/restart';
+import { getSessionUser } from '@/lib/session-user';
 
 export const metadata = { title: 'Профіль · Croatian Survival App' };
 
@@ -17,7 +18,7 @@ type LevelRef = { level_code: string | null };
 /** Профіль: прогрес (§10, §42 — без XP і загального «рівня у %»), рівень і цілі, акаунт. */
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ restart?: string | string[] }> }) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
   if (!user) redirect('/login');
 
   const since = daysAgoIso(8);
