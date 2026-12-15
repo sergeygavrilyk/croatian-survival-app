@@ -3,13 +3,13 @@
 // Несподівана помилка на будь-якій сторінці під кореневим макетом: людська сторінка українською
 // з повтором і шляхом на головну (docs/DESIGN_SYSTEM.md §11). Нижня навігація лишається.
 // Помилку надсилаємо в Sentry (як app/global-error.tsx); збій Sentry не заважає показу.
-import * as Sentry from '@sentry/nextjs';
 import { Home } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { startTransition, useEffect, useSyncExternalStore } from 'react';
 import Button from '@/components/ui/Button';
 import ErrorState from '@/components/ui/ErrorState';
 import { errorPageCopy } from '@/lib/error-page';
+import { reportError } from '@/lib/sentry-lazy';
 
 function subscribeOnline(onChange: () => void): () => void {
   window.addEventListener('online', onChange);
@@ -26,11 +26,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
 
   useEffect(() => {
-    try {
-      Sentry.captureException(error);
-    } catch {
-      // моніторинг ніколи не ламає застосунок
-    }
+    reportError(error);
   }, [error]);
 
   // Повтор: оновити дані сервера й перемалювати сторінку (помилка могла статися в Server Component)
