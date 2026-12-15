@@ -4,6 +4,7 @@
  */
 import { trackEvent } from '@/app/actions/analytics';
 import type { EventName, EventProps } from '@/lib/analytics';
+import { APP_VERSION } from '@/lib/app-version';
 import { failedForNetwork, isBrowserOffline, queueEvent } from '@/lib/offline-client';
 
 const SESSION_KEY = 'cs_analytics_session';
@@ -39,7 +40,7 @@ export function getSessionId(): string {
  */
 export function track(name: EventName, props: EventProps = {}): void {
   try {
-    const full = { ...props, session_id: getSessionId() };
+    const full = { ...props, session_id: getSessionId(), app_version: APP_VERSION };
     if (isBrowserOffline()) {
       queueEvent(name, full);
       return;

@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 import withPWAInit from "@ducanh2912/next-pwa";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import packageJson from "./package.json";
+import { buildAppVersion } from "./lib/app-version.ts";
 import { apiCacheRule, pageCacheRules } from "./lib/pwa-cache.ts";
 import { securityHeaders } from "./lib/security-headers.ts";
 
@@ -25,9 +27,12 @@ const withPWA = withPWAInit({
 // треба оновити (components/OfflineRefresh.tsx, §76). Vercel — id розгортання; інакше — час збірки.
 const buildId = process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || String(Date.now());
 
+// Версія в подіях аналітики (lib/app-version.ts): видно, яка збірка відкрита в людини
+const appVersion = buildAppVersion(packageJson.version, process.env.VERCEL_GIT_COMMIT_SHA);
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  env: { NEXT_PUBLIC_BUILD_ID: buildId },
+  env: { NEXT_PUBLIC_BUILD_ID: buildId, NEXT_PUBLIC_APP_VERSION: appVersion },
   // Заголовки безпеки для всіх сторінок і файлів (lib/security-headers.ts): повна CSP — поки лише звіт.
   async headers() {
     return [

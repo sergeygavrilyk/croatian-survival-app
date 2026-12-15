@@ -2,6 +2,7 @@
 
 import { useReportWebVitals } from 'next/web-vitals';
 import { isWebVitalName, shouldReportWebVitals, type WebVitalPayload } from '@/lib/web-vitals';
+import { APP_VERSION } from '@/lib/app-version';
 
 type Metric = Parameters<Parameters<typeof useReportWebVitals>[0]>[0];
 
@@ -28,6 +29,7 @@ function report(metric: Metric): void {
       url: metric.navigationURL || location.href,
       navigation_type: metric.navigationType,
       effective_type: connection?.effectiveType,
+      app_version: APP_VERSION,
     };
     const body = JSON.stringify(payload);
     // sendBeacon доходить і під час закриття сторінки; без нього — fetch з keepalive

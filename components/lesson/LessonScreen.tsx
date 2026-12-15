@@ -10,6 +10,7 @@ import { useOfflineCopy } from '@/components/useOfflineCopy';
 import OfflinePrefetch from '@/components/OfflinePrefetch';
 import { completeLesson } from '@/app/actions/progress';
 import { track, getSessionId } from '@/lib/analytics-client';
+import { APP_VERSION } from '@/lib/app-version';
 import { failedForNetwork, isBrowserOffline, queueProgress } from '@/lib/offline-client';
 import { isLessonContent, type LessonContent } from '@/lib/lesson-content';
 
@@ -55,7 +56,7 @@ export default function LessonScreen({
     const queue = () => queueProgress('lesson_completed', { lesson_id: lessonId, ...context });
     if (isBrowserOffline() && queue()) return { queued: true };
     try {
-      return await completeLesson(lessonId, context);
+      return await completeLesson(lessonId, { ...context, app_version: APP_VERSION });
     } catch (error) {
       if (failedForNetwork(error) && queue()) return { queued: true };
       throw error;

@@ -6,8 +6,7 @@ import { headers } from 'next/headers';
 import { createClient } from '@/utils/supabase/server';
 import { createSupabaseLearningRepo } from '@/lib/learning-repo-supabase';
 import { deviceFromUserAgent, type EventProps } from '@/lib/analytics';
-
-export const APP_VERSION = process.env.npm_package_version ?? 'dev';
+import { eventAppVersion } from '@/lib/app-version';
 
 /** Повертає користувача і сховище; кидає помилку, якщо користувач не увійшов. */
 export async function requireLearningContext() {
@@ -24,8 +23,8 @@ export async function optionalLearningContext() {
   return user ? { userId: user.id, repo: createSupabaseLearningRepo(supabase) } : null;
 }
 
-/** Додає до властивостей події пристрій і версію застосунку (§72). */
+/** Додає до властивостей події пристрій і версію застосунку (§72): версію з телефона, без неї — `server:…`. */
 export async function withRequestMeta(props: EventProps = {}): Promise<EventProps> {
   const ua = (await headers()).get('user-agent');
-  return { ...props, device: deviceFromUserAgent(ua), app_version: APP_VERSION };
+  return { ...props, device: deviceFromUserAgent(ua), app_version: eventAppVersion(props.app_version) };
 }

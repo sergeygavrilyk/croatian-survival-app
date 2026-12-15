@@ -100,6 +100,8 @@ export interface WebVitalPayload {
   navigation_type?: string;
   /** navigator.connection.effectiveType (лише Chromium) */
   effective_type?: string;
+  /** Збірка відкритої сторінки (lib/app-version.ts); перевіряє сервер — eventAppVersion() */
+  app_version?: string;
 }
 
 /**
@@ -120,6 +122,7 @@ export function buildWebVitalProps(payload: unknown): EventProps | null {
   if (path) props.path = path;
   if (typeof p.navigation_type === 'string' && NAVIGATION_TYPES.has(p.navigation_type)) props.navigation_type = p.navigation_type;
   if (typeof p.effective_type === 'string' && EFFECTIVE_TYPES.has(p.effective_type)) props.effective_type = p.effective_type;
+  if (typeof p.app_version === 'string') props.app_version = p.app_version.slice(0, 32);
   return props;
 }
 
