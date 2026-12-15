@@ -10,7 +10,7 @@ import FeedbackBanner, { type FeedbackKind } from '@/components/ui/FeedbackBanne
 import { speakCroatian, playCroatian } from '@/utils/speech';
 import { speechInput, micHelpHere } from '@/utils/speech-input';
 import { SpeechError, type ListeningSession, type SpeechErrorCode } from '@/lib/speech-provider';
-import { DEAF_HELP, LIMIT_HELP, MIC_PHASE_TEXT, type MicPhase } from '@/lib/speech-session';
+import { BUSY_HELP, DEAF_HELP, LIMIT_HELP, MIC_PHASE_TEXT, type MicPhase } from '@/lib/speech-session';
 import { evaluateSpeech, type SpeechEvaluation, type SpeechVerdict } from '@/lib/speaking';
 import { checkTypedAnswer } from '@/lib/answer';
 import { checkSentence } from '@/lib/mistakes';
@@ -80,7 +80,7 @@ const SPEECH_UI: Record<SpeechVerdict, { ok: boolean; title: string; text?: stri
   great: { ok: true, title: 'Чудово! Вас зрозуміють.' },
   understandable: { ok: true, title: 'Зрозуміло.', text: 'Фразу зрозуміють. Можна відшліфувати кілька слів.' },
   almost: { ok: false, title: 'Майже.', text: 'Частину слів не розпізнано — послухайте зразок і спробуйте ще раз.' },
-  retry: { ok: false, title: 'Не вдалося розібрати фразу.', text: 'Послухайте зразок і скажіть трохи повільніше.' },
+  retry: { ok: false, title: 'Почули іншу фразу.', text: 'Порівняйте, що почули, з потрібною фразою. Потім послухайте зразок і спробуйте ще раз.' },
   no_speech: { ok: false, title: 'Нічого не почули.', text: 'Натисніть мікрофон і говоріть ближче до нього.' },
 };
 
@@ -92,6 +92,7 @@ const SPEECH_ERROR: Record<SpeechErrorCode, string> = {
   'no-speech': 'Нічого не почули. Спробуйте ще раз.',
   deaf: DEAF_HELP,
   limit: LIMIT_HELP,
+  busy: BUSY_HELP,
   aborted: 'Розпізнавання зупинено.',
   other: 'Не вдалося розпізнати мовлення. Спробуйте ще раз.',
 };

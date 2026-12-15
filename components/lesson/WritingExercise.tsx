@@ -8,7 +8,7 @@ import Hr from '@/components/ui/Hr';
 import AudioButton from '@/components/ui/AudioButton';
 import { micHelpHere, speechInput } from '@/utils/speech-input';
 import { SpeechError, type ListeningSession } from '@/lib/speech-provider';
-import { DEAF_HELP, LIMIT_HELP } from '@/lib/speech-session';
+import { BUSY_HELP, DEAF_HELP, LIMIT_HELP } from '@/lib/speech-session';
 import {
   answerLang,
   answerStarter,
@@ -110,6 +110,7 @@ export default function WritingExercise({
       if (code === 'deaf') setVoiceError(`${DEAF_HELP} Або напишіть відповідь.`);
       else if (code === 'limit') setVoiceError(`${LIMIT_HELP} Напишіть відповідь.`);
       else if (code === 'not-allowed') setVoiceError(micHelpHere('Або напишіть відповідь.'));
+      else if (code === 'busy') setVoiceError(`${BUSY_HELP} Або напишіть відповідь.`);
       else if (code !== 'aborted') setVoiceError('Не вдалося розпізнати мовлення. Напишіть відповідь або спробуйте ще раз.');
     } finally {
       setListening(false);

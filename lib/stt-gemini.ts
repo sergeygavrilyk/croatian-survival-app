@@ -6,7 +6,7 @@
  * Розпізнавач викликаємо через REST: поточний SDK не знає Interactions API, а нова залежність заради одного запиту зайва.
  */
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import { cleanTranscript, parseFallback, parseInteraction, type SttLang } from '@/lib/stt';
+import { cleanTranscript, parseFallback, parseInteraction, retrySameModel, STT_RETRY_AFTER_MS, type SttLang } from '@/lib/stt';
 
 const INTERACTIONS_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const PRIMARY_MODEL = 'gemini-transcribe-1';
@@ -91,21 +91,31 @@ export async function transcribeWithGemini(audio: ArrayBuffer, mime: string, lan
   if (!key) return { text: null, attempts };
   const data = Buffer.from(audio).toString('base64');
 
-  for (const model of sttModels()) {
+  const attempt = async (model: string): Promise<string | null> => {
     const startedAt = Date.now();
     try {
-      const direct = model.includes('transcribe');
-      const { text, usage } = direct
+      const { text, usage } = model.includes('transcribe')
         ? { text: await viaInteractions(key, model, data, mime, lang), usage: undefined }
         : await viaGenerate(key, model, data, mime, lang);
       attempts.push({
         model, success: true, latencyMs: Date.now() - startedAt,
         inputTokens: usage?.promptTokenCount, outputTokens: usage?.candidatesTokenCount,
       });
-      return { text: cleanTranscript(text, lang), attempts };
+      return cleanTranscript(text, lang);
     } catch (err) {
       attempts.push({ model, success: false, latencyMs: Date.now() - startedAt, errorCode: failureCode(err) });
+      return null;
     }
+  };
+
+  for (const model of sttModels()) {
+    let text = await attempt(model);
+    const failed = attempts[attempts.length - 1];
+    if (text === null && retrySameModel(failed.errorCode ?? '', failed.latencyMs)) {
+      await new Promise((done) => setTimeout(done, STT_RETRY_AFTER_MS));
+      text = await attempt(model);
+    }
+    if (text !== null) return { text, attempts };
   }
   return { text: null, attempts };
 }
