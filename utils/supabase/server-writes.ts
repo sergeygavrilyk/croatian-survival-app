@@ -7,6 +7,7 @@ import { createAdminClient } from '@/utils/supabase/admin';
  * lib/server-writes-guard.test.ts):
  *   * записи (M31: anon / authenticated не можуть їх вставляти чи змінювати):
  *     ai_conversations, ai_messages, ai_usage_events, assessment_attempts — `serverWriter()`;
+ *   * «Почати з початку» (M33): restart_progress, undo_progress_restart, progress_restart_info — `serverWriter().rpc()`;
  *   * читання відповідей перевірок (M32: anon / authenticated не бачать correct_index, answer_text,
  *     answer_alternatives, explanation_ua, passage_ua) — лише для оцінки, `readGradingItems()`.
  *

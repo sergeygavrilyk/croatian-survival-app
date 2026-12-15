@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { useRouter } from 'next/navigation';
 import { BadgeCheck, BookOpen, ChevronRight, KeyRound, Layers, LogOut, Repeat, TrendingUp, type LucideIcon } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
@@ -17,6 +17,7 @@ import { weekCheer } from '@/lib/today';
 import { authErrorUk } from '@/lib/auth';
 import { cn } from '@/lib/ui';
 import MascotPicker from '@/components/MascotPicker';
+import RestartProgress from '@/components/RestartProgress';
 import { setMascot as saveMascot } from '@/app/actions/mascot';
 import { setAdultContent } from '@/app/actions/adult-content';
 import { DEFAULT_MASCOT, MASCOTS, storeMascot, type MascotKind } from '@/lib/mascot';
@@ -47,6 +48,7 @@ export default function ProfileView({
   mascot: initialMascot,
   mascotAvailable,
   adultContent,
+  restart,
 }: {
   email: string;
   /** Ім'я для привітання (displayName: з акаунта або частина email) */
@@ -61,6 +63,8 @@ export default function ProfileView({
   mascotAvailable: boolean;
   /** Перемикач «Показувати контент 18+» (M26); null — колонки ще немає, перемикач не показуємо */
   adultContent: boolean | null;
+  /** «Почати з початку» (M33); null — функцій у базі ще немає, розділ не показуємо */
+  restart: ComponentProps<typeof RestartProgress> | null;
 }) {
   const router = useRouter();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -216,6 +220,9 @@ export default function ProfileView({
 
         {/* ------------------------------------------------ контент 18+ */}
         {adultContent !== null && <AdultContentSection initial={adultContent} />}
+
+        {/* ------------------------------------------------ почати з початку */}
+        {restart && <RestartProgress {...restart} />}
 
         {/* ------------------------------------------------ акаунт */}
         <section aria-labelledby="account-title" className="flex flex-col gap-3">

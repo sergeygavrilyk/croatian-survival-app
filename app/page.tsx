@@ -5,6 +5,7 @@ import { displayName, greetingFor, nextLesson, suggestAssessment, todayLevel, ty
 import { midLastModule } from '@/lib/assessment';
 import { parseMascot } from '@/lib/mascot';
 import { levelsPresent } from '@/lib/levels';
+import { comebackDays, isMissingInDb } from '@/lib/restart';
 import TodayView from '@/components/TodayView';
 
 export const metadata = { title: 'Сьогодні · Croatian Survival App' };
@@ -17,6 +18,9 @@ type LessonRow = {
   order_index: number | null;
   units: UnitRef | UnitRef[] | null;
 };
+
+/** За скільки днів беремо заняття: серія 🔥 і перерва */
+const ACTIVITY_WINDOW_DAYS = 120;
 
 const one = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? v[0] ?? null : v ?? null);
 
@@ -42,9 +46,9 @@ export default async function TodayPage() {
   const timeZone = (!profileError && profile?.timezone) || DEFAULT_TIME_ZONE;
   const lessonLevels = levelsPresent(((levelsRes.data ?? []) as Array<{ level_code: string | null }>).map((m) => m.level_code));
   const level = todayLevel(!profileError ? profile?.current_level : null, lessonLevels);
-  const since = new Date(now.getTime() - 120 * 24 * 60 * 60 * 1000).toISOString();
+  const since = new Date(now.getTime() - ACTIVITY_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
 
-  const [dueRes, lessonsRes, doneRes, eventsRes, reviewsRes, mascotRes, testsRes, attemptsRes] = await Promise.all([
+  const [dueRes, lessonsRes, doneRes, eventsRes, reviewsRes, mascotRes, testsRes, attemptsRes, restartRes] = await Promise.all([
     supabase
       .from('user_progress')
       .select('id', { count: 'exact', head: true })
@@ -83,6 +87,13 @@ export default async function TodayPage() {
       .eq('status', 'PUBLISHED')
       .limit(50),
     supabase.from('assessment_attempts').select('assessment_id').eq('user_id', user.id).limit(1000),
+    // Щойно почали з початку — картку «З поверненням» не показуємо (таблиці M33 ще немає — просто без цього)
+    supabase
+      .from('progress_restarts')
+      .select('created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(1),
   ]);
 
   const lessons: TodayLesson[] = ((lessonsRes.data ?? []) as LessonRow[]).map((row) => {
@@ -117,6 +128,17 @@ export default async function TodayPage() {
     ...((reviewsRes.data ?? []) as Array<{ created_at: string }>).map((r) => r.created_at),
   ];
 
+  // Не знаємо, коли людина вчилася востаннє, — про перерву не говоримо
+  const comeback =
+    eventsRes.error || reviewsRes.error
+      ? null
+      : comebackDays(
+          [...timestamps, ...((restartRes.data ?? []) as Array<{ created_at: string }>).map((r) => r.created_at)],
+          now,
+          completed.size > 0,
+          ACTIVITY_WINDOW_DAYS,
+        );
+
   return (
     <TodayView
       name={displayName(user.user_metadata?.full_name as string | undefined, user.email)}
@@ -130,6 +152,8 @@ export default async function TodayPage() {
       streak={learningStreak(timestamps, now, timeZone)}
       loadFailed={Boolean(lessonsRes.error || dueRes.error)}
       assessment={suggestion}
+      comeback={comeback}
+      canRestart={!isMissingInDb(restartRes.error)}
       mascot={mascotRes.error ? null : parseMascot((mascotRes.data as { mascot?: string | null } | null)?.mascot)}
     />
   );
