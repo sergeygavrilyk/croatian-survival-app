@@ -8,12 +8,8 @@ import { isWordCategory } from '@/lib/lexeme-labels';
 import { readingCompletedProps } from '@/lib/reading';
 import { writeDictionaryWord, writeMistakeRating, writeReadingCompleted, writeReadingWord } from '@/lib/progress-write-supabase';
 import { syncOps, syncSummary, type ApplyOutcome, type SyncResult, type ValidOp } from '@/lib/offline-sync';
+import { droppedByRestart, isMissingInDb } from '@/lib/restart';
 import { withRequestMeta } from '@/lib/server-context';
-
-/** Таблиці немає: PostgREST — PGRST205 («Could not find the table»), Postgres — 42P01. */
-function isMissingTable(error: { code?: string } | null): boolean {
-  return error?.code === 'PGRST205' || error?.code === '42P01';
-}
 
 /**
  * Офлайн без втрат (рішення власника 2026-11-16): приймає пакет дій з черги на телефоні
@@ -44,7 +40,27 @@ export async function syncOfflineOps(ops: unknown): Promise<{ ok: true; results:
     }
   };
 
+  // Останнє «Почати з початку» — читаємо раз на пакет і лише коли є що перевірити; збій читання → дія чекає (retry)
+  let restart: Promise<{ scope: string; created_at: string } | null> | undefined;
+  const lastRestart = () =>
+    (restart ??= (async () => {
+      const { data, error } = await supabase
+        .from('progress_restarts')
+        .select('scope, created_at')
+        .eq('user_id', userId)
+        .is('restored_at', null)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error && !isMissingInDb(error)) throw new Error(error.message);
+      return error ? null : data;
+    })());
+
   const apply = async (op: ValidOp, at: Date): Promise<ApplyOutcome> => {
+    if (op.kind !== 'event') {
+      const level = 'level' in op ? op.level : undefined;
+      if (droppedByRestart({ kind: op.kind, level }, at, await lastRestart())) return { status: 'rejected', reason: 'before_restart' };
+    }
     switch (op.kind) {
       case 'lesson_completed': {
         const { data: lesson, error } = await supabase.from('lessons').select('id').eq('id', op.lessonId).eq('status', 'PUBLISHED').maybeSingle();
@@ -115,7 +131,7 @@ export async function syncOfflineOps(ops: unknown): Promise<{ ok: true; results:
     now,
     async knownOpIds(ids) {
       const { data, error } = await supabase.from('client_ops').select('op_id').in('op_id', ids);
-      if (error && isMissingTable(error)) {
+      if (error && isMissingInDb(error)) {
         // код уже на сервері, а міграцію M28 ще не запущено (Approve власника після мержу): приймаємо без
         // журналу — урок і слова однаково не дублюються, повтор може лише двічі записати подію
         console.warn('syncOfflineOps: таблиці client_ops ще немає (M28) — приймаємо без журналу');
@@ -128,7 +144,7 @@ export async function syncOfflineOps(ops: unknown): Promise<{ ok: true; results:
     async record(opId, kind, at) {
       const { error } = await supabase.from('client_ops').insert({ op_id: opId, user_id: userId, kind, occurred_at: at.toISOString() });
       // повтор номера (дві вкладки водночас) і ще не запущена M28 — не помилка
-      if (error && error.code !== '23505' && !isMissingTable(error)) throw new Error(error.message);
+      if (error && error.code !== '23505' && !isMissingInDb(error)) throw new Error(error.message);
     },
   });
 

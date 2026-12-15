@@ -8,8 +8,10 @@ const LESSON = 'c0000000-0000-0000-0000-000000000001';
 const LEXEME = '22222222-2222-2222-2222-222222222222';
 
 test('усі події з §71 дозволені, вигадані — ні', () => {
-  assert.equal(EVENT_NAMES.length, 32); // + install_hint_shown, install_hint_result, offline_prefetched (2026-11-16), web_vital (2026-12-10)
+  assert.equal(EVENT_NAMES.length, 34); // + install_hint_shown, install_hint_result, offline_prefetched (2026-11-16), web_vital (2026-12-10), progress_restarted, progress_restored (2026-12-15)
   assert.ok(isEventName('web_vital'));
+  assert.ok(isEventName('progress_restarted'));
+  assert.ok(isEventName('progress_restored'));
   assert.ok(isEventName('offline_prefetched'));
   assert.ok(isEventName('install_hint_shown'));
   assert.ok(isEventName('install_hint_result'));

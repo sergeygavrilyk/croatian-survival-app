@@ -1,22 +1,27 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
+import { serverWriter } from '@/utils/supabase/server-writes';
 import { LEARNING_EVENTS, summarizeProgress, type ProgressCard } from '@/lib/progress';
 import ProfileView from '@/components/ProfileView';
 import { displayName } from '@/lib/today';
 import { parseMascot } from '@/lib/mascot';
 import { adultContentFrom } from '@/lib/lexeme-labels';
 import { daysAgoIso } from '@/lib/clock';
+import { LEVEL_CODES } from '@/lib/levels';
+import { parseRestorable, restartOptions } from '@/lib/restart';
 
 export const metadata = { title: 'Профіль · Croatian Survival App' };
 
+type LevelRef = { level_code: string | null };
+
 /** Профіль: прогрес (§10, §42 — без XP і загального «рівня у %»), рівень і цілі, акаунт. */
-export default async function ProfilePage() {
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ restart?: string | string[] }> }) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login');
 
   const since = daysAgoIso(8);
-  const [profileRes, cardsRes, reviewsRes, lessonsRes, attemptRes, eventsRes, mascotRes, adultRes] = await Promise.all([
+  const [profileRes, cardsRes, reviewsRes, lessonsRes, attemptRes, eventsRes, mascotRes, adultRes, restartRes, levelsRes] = await Promise.all([
     supabase
       .from('profiles')
       .select('learning_goals, daily_goal_minutes, current_level, timezone')
@@ -48,6 +53,9 @@ export default async function ProfilePage() {
     supabase.from('profiles').select('mascot').eq('id', user.id).maybeSingle(),
     // Контент 18+ — окремим запитом (міграція M26): без колонки перемикач не показуємо, решта профілю працює
     supabase.from('profiles').select('adult_content').eq('id', user.id).maybeSingle(),
+    // «Почати з початку» (міграція M33): без функцій у базі розділ не показуємо, решта профілю працює
+    serverWriter(supabase).rpc('progress_restart_info', { p_user: user.id }),
+    supabase.from('lesson_progress').select('lessons(level_code)').eq('user_id', user.id).limit(1000),
   ]);
 
   // Якщо міграцію M7 ще не застосовано, полів профілю немає — показуємо прогрес без них
@@ -69,6 +77,10 @@ export default async function ProfilePage() {
     lessonsCompleted: lessonsRes.count ?? 0,
   });
 
+  const progressLevels = ((levelsRes.data ?? []) as Array<{ lessons: LevelRef | LevelRef[] | null }>).map((r) =>
+    Array.isArray(r.lessons) ? r.lessons[0]?.level_code : r.lessons?.level_code,
+  );
+
   return (
     <ProfileView
       email={user.email ?? ''}
@@ -88,6 +100,16 @@ export default async function ProfilePage() {
       mascot={mascotRes.error ? null : parseMascot((mascotRes.data as { mascot?: string | null } | null)?.mascot)}
       mascotAvailable={!mascotRes.error}
       adultContent={adultRes.error ? null : adultContentFrom(adultRes.data)}
+      restart={
+        restartRes.error
+          ? null
+          : {
+              options: restartOptions(progressLevels, LEVEL_CODES[0]),
+              canRestart: summary.inLearning > 0 || progressLevels.length > 0 || Boolean(attemptRes.data),
+              restorable: parseRestorable(restartRes.data),
+              initiallyOpen: (await searchParams).restart === '1',
+            }
+      }
     />
   );
 }

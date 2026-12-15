@@ -46,6 +46,9 @@ export const EVENT_NAMES = [
   'speech_diagnostic',
   // службова: швидкість сторінок у реальних користувачів — LCP / INP / CLS (lib/web-vitals.ts); не навчальна подія
   'web_vital',
+  // службові: «Почати з початку» і повернення попереднього прогресу (lib/restart.ts); не навчальні події
+  'progress_restarted',
+  'progress_restored',
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];

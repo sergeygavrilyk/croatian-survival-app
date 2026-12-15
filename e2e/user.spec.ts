@@ -253,6 +253,19 @@ test('ситуація: фрази фільтруються за рівнем, �
   await expect(page.getByText(/ · рівень A1$/)).toBeHidden();
 });
 
+test('профіль: «Почати з початку» — вибір і підтвердження; «Скасувати» нічого не змінює', async ({ page }) => {
+  await page.goto('/profile?restart=1#restart');
+  const section = page.locator('#restart');
+  test.skip((await section.count()) === 0, 'функцій M33 у базі ще немає — запустяться після мержу');
+
+  // Прогрес тестового акаунта не чіпаємо: саме прибирання й повернення перевіряє supabase/tests/progress_restart.test.sql
+  await expect(section.getByRole('radio', { name: /^Увесь курс/ })).toBeChecked();
+  await expect(section.getByRole('button', { name: 'Так, почати заново' })).toBeVisible();
+  await section.getByRole('button', { name: 'Скасувати' }).click();
+  await expect(section.getByRole('radio')).toHaveCount(0);
+  await expect(section.getByRole('button', { name: 'Почати з початку' })).toBeVisible();
+});
+
 test('профіль: «Показувати контент 18+» — вимкнено, увімкнути лише з підтвердженням 18+', async ({ page }) => {
   await page.goto('/profile');
   const toggle = page.getByRole('switch', { name: 'Показувати контент 18+' });

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowRight, BadgeCheck, Flame, MessageCircle, Repeat, Send, X } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Flame, MessageCircle, Repeat, RotateCcw, Send, X } from 'lucide-react';
 import { quickTranslateToCroatian, type TranslationSource } from '@/app/actions/translate';
 import { countUk } from '@/lib/format';
 import { levelStyle, moduleIcon } from '@/lib/levels';
@@ -39,6 +39,10 @@ export interface TodayViewProps {
   mascot: MascotKind | null;
   /** Перевірка щойно пройденого модуля / середини / рівня (§60), яку ще не проходили */
   assessment: AssessmentSuggestion | null;
+  /** Скільки днів не вчилися, якщо перерва довга (≥ 30); null — картки немає */
+  comeback: number | null;
+  /** «Почати з початку» вже є в базі (M33) */
+  canRestart: boolean;
 }
 
 /** Насиченість клітинки за кількістю занять (зелений — «вчився», docs/DESIGN_SYSTEM.md §3). */
@@ -52,7 +56,7 @@ const LEVEL_CLASSES: Record<Day['level'], string> = {
 
 /** «Сьогодні» (docs/DESIGN_SYSTEM.md §7.1): одна головна дія, повторення, «Що сказати?», активність за тиждень. */
 export default function TodayView(props: TodayViewProps) {
-  const { name, greeting, level, next, lessonsDone, lessonsTotal, dueCount, week, streak, loadFailed, mascot, assessment } = props;
+  const { name, greeting, level, next, lessonsDone, lessonsTotal, dueCount, week, streak, loadFailed, mascot, assessment, comeback, canRestart } = props;
 
   // Копія вибору талісмана в браузері — для святкового екрана після уроку (працює й офлайн)
   useEffect(() => {
@@ -94,6 +98,9 @@ export default function TodayView(props: TodayViewProps) {
           </p>
         )}
 
+        {comeback !== null && (
+          <ComebackCard days={comeback} dueCount={dueCount} nextLessonId={next?.id ?? null} canRestart={canRestart} />
+        )}
         <ContinueCard level={level} next={next} done={lessonsDone} total={lessonsTotal} />
         {/* §76: після першого уроку — «Додати на початковий екран» (iPhone без іконки стирає збережене) */}
         <InstallHint lessonsDone={Math.max(lessonsDone, streak > 0 ? 1 : 0)} />
@@ -106,6 +113,40 @@ export default function TodayView(props: TodayViewProps) {
         <WeekCard week={week} />
       </main>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- повернення після довгої перерви
+function ComebackCard({ days, dueCount, nextLessonId, canRestart }: { days: number; dueCount: number; nextLessonId: string | null; canRestart: boolean }) {
+  return (
+    <Card className="flex flex-col gap-4">
+      <div>
+        <h2 className="font-heading text-h3">З поверненням! 👋</h2>
+        <p className="mt-1 text-body text-ink-muted">
+          Ви не вчилися {countUk(days, ['день', 'дні', 'днів'])}. Забути частину слів за цей час — нормально. Як зручніше повернутися?
+        </p>
+      </div>
+      <div className="flex flex-col gap-2">
+        {dueCount > 0 && (
+          <Button href="/trainer" variant="secondary" block>
+            <Repeat className="size-5" aria-hidden="true" />
+            Пригадати слова
+          </Button>
+        )}
+        {nextLessonId && (
+          <Button href={`/lesson/${nextLessonId}`} variant="secondary" block>
+            <ArrowRight className="size-5" aria-hidden="true" />
+            Продовжити, де зупинились
+          </Button>
+        )}
+        {canRestart && (
+          <Button href="/profile?restart=1#restart" variant="tertiary" block>
+            <RotateCcw className="size-5" aria-hidden="true" />
+            Почати з початку
+          </Button>
+        )}
+      </div>
+    </Card>
   );
 }
 
