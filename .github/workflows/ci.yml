@@ -59,6 +59,9 @@ jobs:
             exit 1
           fi
           echo "ok: у .next/static немає службового ключа"
+      # Межі — lib/js-budget.ts; таблиця — у підсумку запуску
+      - name: Вага JavaScript сторінок
+        run: node --experimental-strip-types scripts/dev/check_js_size.mts
       - name: Типи
         run: npm run typecheck
       # Браузер Playwright — з кешу (ключ — версія Playwright), без системних пакетів: на ubuntu-24.04 вони вже є
