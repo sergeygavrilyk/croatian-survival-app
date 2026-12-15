@@ -1,7 +1,10 @@
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
 import AssessmentPlayer, { type PlayerItem } from '@/components/AssessmentPlayer';
-import { isArea, isLevelAssessmentSlug, kindTitle } from '@/lib/assessment';
+import { isArea, isLevelAssessmentSlug, kindTitle, levelTestSubtitle } from '@/lib/assessment';
+import { assessmentIntro, type IntroAttemptRow } from '@/lib/assessment-intro';
+import { moduleTitle } from '@/lib/levels';
+import { parseMascot } from '@/lib/mascot';
 import { getSessionUser } from '@/lib/session-user';
 
 export const metadata = { title: 'Перевірка знань · Croatian Survival App' };
@@ -23,13 +26,13 @@ export default async function AssessmentPage({ params }: Params) {
 
   const { data: assessment } = await supabase
     .from('assessments')
-    .select('id, slug, kind, cefr, title_ua, description_ua, estimated_minutes, pass_ratio, area_min_ratio, module_id')
+    .select('id, slug, kind, cefr, estimated_minutes, pass_ratio, area_min_ratio, module_id')
     .eq('slug', slug)
     .eq('status', 'PUBLISHED')
     .maybeSingle();
   if (!assessment) notFound();
 
-  const [itemsRes, moduleRes] = await Promise.all([
+  const [itemsRes, moduleRes, attemptsRes, profileRes] = await Promise.all([
     supabase
       .from('assessment_items')
       .select('id, order_index, area, skill, item_type, prompt_ua, prompt_hr, options, audio_hr, passage_hr')
@@ -39,7 +42,17 @@ export default async function AssessmentPage({ params }: Params) {
     assessment.module_id
       ? supabase.from('modules').select('title_ua, order_index').eq('id', assessment.module_id).maybeSingle()
       : Promise.resolve({ data: null }),
+    supabase
+      .from('assessment_attempts')
+      .select('score, passed, area_scores, completed_at')
+      .eq('user_id', user.id)
+      .eq('assessment_id', assessment.id)
+      .order('completed_at', { ascending: false })
+      .limit(100),
+    supabase.from('profiles').select('mascot').eq('id', user.id).maybeSingle(),
   ]);
+  // Минулі спроби — підказка: не завантажилися — вступ як для першого разу, перевірку пройти можна
+  if (attemptsRes.error) console.error('assessment intro attempts:', attemptsRes.error.message);
 
   const items: PlayerItem[] = (itemsRes.data ?? [])
     .filter((i) => isArea(i.area))
@@ -64,14 +77,18 @@ export default async function AssessmentPage({ params }: Params) {
       kind={assessment.kind as string}
       cefr={assessment.cefr as string}
       title={title}
-      subtitle={moduleData?.title_ua ?? null}
+      topic={moduleTitle(moduleData?.title_ua) ?? levelTestSubtitle(assessment.kind as string, assessment.cefr as string, 0)}
       moduleOrder={moduleData?.order_index ?? null}
-      description={(assessment.description_ua as string | null) ?? null}
       minutes={(assessment.estimated_minutes as number | null) ?? null}
       passRatio={Number(assessment.pass_ratio)}
       areaMinRatio={Number(assessment.area_min_ratio)}
       items={items}
       loadError={Boolean(itemsRes.error) || items.length === 0}
+      intro={assessmentIntro((attemptsRes.data ?? []) as IntroAttemptRow[], {
+        passRatio: Number(assessment.pass_ratio),
+        areaMinRatio: Number(assessment.area_min_ratio),
+      })}
+      mascot={parseMascot((profileRes.data as { mascot?: string | null } | null)?.mascot)}
     />
   );
 }

@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import Link from 'next/link';
 import { ChevronRight, CircleCheck, ClipboardCheck, Sparkles } from 'lucide-react';
 import Card from '@/components/ui/Card';
+import Disclosure from '@/components/ui/Disclosure';
 import EmptyState from '@/components/ui/EmptyState';
 import LevelBadge from '@/components/ui/LevelBadge';
 import ProgressBar from '@/components/ui/ProgressBar';
@@ -13,6 +14,7 @@ import { cn } from '@/lib/ui';
 export interface AssessmentListItem {
   slug: string;
   kind: string;
+  /** «A1.1 · Мій день», «Перевірка середини рівня A1» */
   title: string;
   /** Номер модуля (перевірка модуля) — для емодзі теми */
   moduleOrder?: number | null;
@@ -73,10 +75,10 @@ export default function AssessmentListView({
         {!status.finalPassed && status.total > 0 && (
           <ProgressBar value={status.passed} max={status.total} label={`Пройдено перевірок рівня ${level}`} barClassName="bg-success" />
         )}
-        <p className="text-body text-ink-muted">
-          Кожна перевірка міряє 4 навички: розумію, кажу, спілкуюся, переказую. Пройдено — ≥ {percent(DEFAULT_PASS_RATIO)} % загалом і ≥{' '}
+        <Disclosure label="Як рахуємо" className="border-t border-line">
+          Кожна перевірка міряє 4 навички: розумію, кажу, спілкуюся, переказую. Пройдено — {percent(DEFAULT_PASS_RATIO)} % загалом і хоча б{' '}
           {percent(DEFAULT_AREA_MIN_RATIO)} % у кожній навичці. Уроки відкриті незалежно від результату.
-        </p>
+        </Disclosure>
         <p className="text-caption text-ink-subtle">Це оцінка застосунку, а не офіційний сертифікат CEFR.</p>
       </Card>
 

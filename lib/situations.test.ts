@@ -54,3 +54,11 @@ test('Фільтр за рівнем: один рівень або жодног�
   assert.deepEqual(levelFilterOptions(['A0', 'A0', null]), []);
   assert.deepEqual(levelFilterOptions([]), []);
 });
+
+test('Фільтр за рівнем: «Усі» = сума за рівнями, коли рівень є в кожного рядка («Основи»: 1 + 5 + 5 = 11)', () => {
+  const levels = ['A0', ...Array<string>(5).fill('A1'), ...Array<string>(5).fill('A2')];
+  const [all, ...byLevel] = levelFilterOptions(levels);
+  assert.equal(all.count, 11);
+  assert.deepEqual(byLevel.map((o) => o.count), [1, 5, 5]);
+  assert.equal(byLevel.reduce((n, o) => n + o.count, 0), all.count);
+});
