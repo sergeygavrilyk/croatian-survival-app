@@ -53,7 +53,11 @@ export default defineConfig({
       name: 'user',
       testMatch: /user\.spec\.ts/,
       dependencies: ['setup'],
-      use: { storageState: HAS_USER ? AUTH_FILE : undefined },
+      use: {
+        storageState: HAS_USER ? AUTH_FILE : undefined,
+        // мікрофон-імітація Chrome (гудки) — для запису фрази; інших сценаріїв не стосується
+        launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] },
+      },
     },
   ],
   // Свій сервер на :3100, щоб не заважати `npm run dev` на :3000. У CI збірка вже є — лише запуск.

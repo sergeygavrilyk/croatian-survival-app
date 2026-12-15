@@ -19,9 +19,9 @@ import { AREA_LABELS, AREAS, percent, type Area, type ItemResponse } from '@/lib
 import { isUkrainian, tilesFrom } from '@/lib/lesson-flow';
 import { assessmentIcon, levelStyle } from '@/lib/levels';
 import { speakCroatian } from '@/utils/speech';
-import { browserSpeech, micHelpHere } from '@/utils/speech-recognition';
+import { micHelpHere, speechInput, speechPrivacyNote } from '@/utils/speech-input';
 import { SpeechError, type ListeningSession, type SpeechErrorCode } from '@/lib/speech-provider';
-import { DEAF_HELP } from '@/lib/speech-session';
+import { DEAF_HELP, LIMIT_HELP, MIC_PHASE_TEXT, type MicPhase } from '@/lib/speech-session';
 import { cn } from '@/lib/ui';
 
 /** Завдання без правильної відповіді (її знає лише сервер). */
@@ -447,15 +447,16 @@ const SPEECH_ERROR: Record<SpeechErrorCode, string> = {
   network: 'Розпізнавання мовлення потребує інтернету. Перевірте з’єднання або пропустіть завдання.',
   'no-speech': 'Нічого не почули. Спробуйте ще раз.',
   deaf: DEAF_HELP,
+  limit: LIMIT_HELP,
   aborted: 'Розпізнавання зупинено.',
   other: 'Не вдалося розпізнати мовлення. Спробуйте ще раз.',
 };
 
-/** Скажіть уголос: розпізнає браузер (SpeechProvider), оцінює сервер. До 3 спроб, далі — «Далі» або «Пропустити». */
+/** Скажіть уголос: розпізнає SpeechProvider, оцінює сервер. До 3 спроб, далі — «Далі» або «Пропустити». */
 function SpeakItem({ item, onAnswer }: { item: PlayerItem; onAnswer: (r: ItemResponse) => void }) {
-  const supported = useMemo(() => browserSpeech.isSupported(), []);
+  const supported = useMemo(() => speechInput.isSupported(), []);
   const [listening, setListening] = useState(false);
-  const [ready, setReady] = useState(false); // мікрофон уже слухає
+  const [phase, setPhase] = useState<MicPhase>('wait');
   const [interim, setInterim] = useState('');
   const [transcripts, setTranscripts] = useState<string[]>([]);
   const [tries, setTries] = useState(0);
@@ -471,9 +472,9 @@ function SpeakItem({ item, onAnswer }: { item: PlayerItem; onAnswer: (r: ItemRes
     }
     setError(null);
     setInterim('');
-    setReady(false);
+    setPhase('wait');
     setListening(true);
-    const session = browserSpeech.transcribe({ lang: 'hr-HR', maxAlternatives: 3, onInterim: setInterim, onReady: () => setReady(true) });
+    const session = speechInput.transcribe({ lang: 'hr-HR', maxAlternatives: 3, onInterim: setInterim, onReady: () => setPhase('listen'), onProcessing: () => setPhase('process') });
     sessionRef.current = session;
     try {
       const res = await session.result;
@@ -510,7 +511,7 @@ function SpeakItem({ item, onAnswer }: { item: PlayerItem; onAnswer: (r: ItemRes
               {listening ? <Square className="size-7" aria-hidden="true" /> : <Mic className="size-8" aria-hidden="true" />}
             </button>
             <p className="min-h-6 text-center text-label font-normal text-ink-muted" aria-live="polite">
-              {listening ? (interim ? <Hr>{interim}</Hr> : ready ? 'Слухаю… говоріть' : 'Зачекайте мить…') : heard ? 'Можна сказати ще раз або йти далі' : 'Натисніть і скажіть фразу хорватською'}
+              {listening ? (interim ? <Hr>{interim}</Hr> : MIC_PHASE_TEXT[phase]) : heard ? 'Можна сказати ще раз або йти далі' : 'Натисніть і скажіть фразу хорватською'}
             </p>
           </div>
         )}
@@ -524,7 +525,7 @@ function SpeakItem({ item, onAnswer }: { item: PlayerItem; onAnswer: (r: ItemRes
             {error === 'not-allowed' ? micHelpHere('Або пропустіть завдання.') : SPEECH_ERROR[error]}
           </p>
         )}
-        <p className="text-caption text-ink-subtle">Аудіо не записуємо: розпізнає браузер, ми бачимо лише текст.</p>
+        <p className="text-caption text-ink-subtle">{speechPrivacyNote()}</p>
       </Card>
       <Button block disabled={!heard || listening} onClick={() => onAnswer({ item_id: item.id, transcripts })}>
         Далі

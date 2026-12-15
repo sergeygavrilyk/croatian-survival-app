@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { micAccessHelp, micPlatform, pickTranscripts } from './speech-session.ts';
+import { micAccessHelp, micPlatform, pickTranscripts, recorderAccessHelp } from './speech-session.ts';
 
 const IPHONE_SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1';
 const IPHONE_CHROME = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/141.0 Mobile/15E148 Safari/604.1';
@@ -67,4 +67,11 @@ test('iPad у Safari називає себе Macintosh — впізнаємо з
   assert.equal(micPlatform(MAC_SAFARI, 5), 'ios_safari');
   assert.equal(micPlatform(MAC_SAFARI, 0), 'mac_safari');
   assert.equal(micPlatform(MAC_CHROME, 0), 'other');
+});
+
+test('власний запис без доступу: програма названа правильно, без порад про диктування; з іконки — перезапуск', () => {
+  const chrome = recorderAccessHelp(IPHONE_CHROME, 'Або пропустіть.', false, 'NotAllowedError');
+  assert.match(chrome, /«Параметри» → Chrome → «Мікрофон».*оновіть сторінку\. Або пропустіть\. \(код: NotAllowedError\)$/);
+  assert.doesNotMatch(chrome, /диктування|Розпізнавання мовлення/);
+  assert.match(recorderAccessHelp(IPHONE_SAFARI, '', true), /→ Safari →.*повністю закрийте застосунок/);
 });

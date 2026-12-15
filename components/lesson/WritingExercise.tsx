@@ -6,9 +6,9 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Hr from '@/components/ui/Hr';
 import AudioButton from '@/components/ui/AudioButton';
-import { browserSpeech } from '@/utils/speech-recognition';
+import { micHelpHere, speechInput } from '@/utils/speech-input';
 import { SpeechError, type ListeningSession } from '@/lib/speech-provider';
-import { DEAF_HELP } from '@/lib/speech-session';
+import { DEAF_HELP, LIMIT_HELP } from '@/lib/speech-session';
 import {
   answerLang,
   answerStarter,
@@ -60,11 +60,12 @@ export default function WritingExercise({
   const [showModel, setShowModel] = useState(false);
   const [voiceUsed, setVoiceUsed] = useState(false);
   const [listening, setListening] = useState(false);
+  const [recognizing, setRecognizing] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [inputError, setInputError] = useState<string | null>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const sessionRef = useRef<ListeningSession | null>(null);
-  const voiceSupported = useMemo(() => browserSpeech.isSupported(), []);
+  const voiceSupported = useMemo(() => speechInput.isSupported(), []);
   const solved = check?.correct === true;
   const finished = solved || showModel;
 
@@ -92,8 +93,9 @@ export default function WritingExercise({
       return;
     }
     setVoiceError(null);
+    setRecognizing(false);
     setListening(true);
-    const session = browserSpeech.transcribe({ lang: lang === 'hr' ? 'hr-HR' : 'uk-UA', maxAlternatives: 1 });
+    const session = speechInput.transcribe({ lang: lang === 'hr' ? 'hr-HR' : 'uk-UA', maxAlternatives: 1, onProcessing: () => setRecognizing(true) });
     sessionRef.current = session;
     try {
       const { transcripts } = await session.result;
@@ -106,6 +108,8 @@ export default function WritingExercise({
     } catch (err) {
       const code = err instanceof SpeechError ? err.code : 'other';
       if (code === 'deaf') setVoiceError(`${DEAF_HELP} Або напишіть відповідь.`);
+      else if (code === 'limit') setVoiceError(`${LIMIT_HELP} Напишіть відповідь.`);
+      else if (code === 'not-allowed') setVoiceError(micHelpHere('Або напишіть відповідь.'));
       else if (code !== 'aborted') setVoiceError('Не вдалося розпізнати мовлення. Напишіть відповідь або спробуйте ще раз.');
     } finally {
       setListening(false);
@@ -298,7 +302,7 @@ export default function WritingExercise({
           {voiceSupported && (
             <Button block variant="secondary" onClick={dictate} aria-pressed={listening}>
               {listening ? <Square className="size-4" aria-hidden="true" /> : <Mic className="size-4" aria-hidden="true" />}
-              {listening ? 'Зупинити' : 'Сказати вголос'}
+              {listening ? (recognizing ? 'Розпізнаю…' : 'Зупинити') : 'Сказати вголос'}
             </Button>
           )}
           {check && !solved && (

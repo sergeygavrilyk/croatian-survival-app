@@ -16,10 +16,10 @@ import SessionDone from '@/components/ui/SessionDone';
 import StatTile from '@/components/ui/StatTile';
 import { isLevelAtMost, levelStyle } from '@/lib/levels';
 import { roleplayCheer, roleplayTiles } from '@/lib/celebration';
-import { browserSpeech, micHelpHere } from '@/utils/speech-recognition';
+import { speechInput, micHelpHere } from '@/utils/speech-input';
 import { speakCroatian } from '@/utils/speech';
 import { SpeechError, type ListeningSession } from '@/lib/speech-provider';
-import { DEAF_HELP } from '@/lib/speech-session';
+import { DEAF_HELP, LIMIT_HELP } from '@/lib/speech-session';
 import { MAX_USER_TURNS, MAX_MESSAGE_CHARS, type Correction, type RoleplayAssessment, type RoleplayScenario } from '@/lib/roleplay';
 import type { SituationInfo } from '@/lib/situations';
 import { finishRoleplay, sendRoleplayMessage, startRoleplay } from '@/app/actions/roleplay';
@@ -72,10 +72,11 @@ export default function RoleplayChat({
   const [result, setResult] = useState<{ assessment: RoleplayAssessment | null; goalReached: boolean; errorsSaved: number } | null>(null);
 
   const [listening, setListening] = useState(false);
+  const [recognizing, setRecognizing] = useState(false);
   const listeningRef = useRef<ListeningSession | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   // Підтримку мікрофона перевіряємо лише в браузері (інакше сервер і клієнт намалюють різне)
-  const micSupported = useSyncExternalStore(noSubscribe, () => browserSpeech.isSupported(), () => false);
+  const micSupported = useSyncExternalStore(noSubscribe, () => speechInput.isSupported(), () => false);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -156,8 +157,9 @@ export default function RoleplayChat({
     }
     setError(null);
     setRetryAction(null);
+    setRecognizing(false);
     setListening(true);
-    const session = browserSpeech.transcribe({ lang: 'hr-HR', maxAlternatives: 1, onInterim: (t) => setInput(t) });
+    const session = speechInput.transcribe({ lang: 'hr-HR', maxAlternatives: 1, onInterim: (t) => setInput(t), onProcessing: () => setRecognizing(true) });
     listeningRef.current = session;
     try {
       const { transcripts } = await session.result;
@@ -166,6 +168,7 @@ export default function RoleplayChat({
       const code = err instanceof SpeechError ? err.code : 'other';
       if (code === 'not-allowed') setError(micHelpHere('Або напишіть текстом.'));
       else if (code === 'deaf') setError(`${DEAF_HELP} Або напишіть текстом.`);
+      else if (code === 'limit') setError(`${LIMIT_HELP} Або напишіть текстом.`);
       else if (code !== 'aborted') setError('Не вдалося розпізнати мовлення. Спробуйте ще раз або напишіть текстом.');
     } finally {
       setListening(false);
@@ -486,7 +489,7 @@ export default function RoleplayChat({
                 lang="hr"
                 value={input}
                 onChange={(e) => setInput(e.target.value.slice(0, MAX_MESSAGE_CHARS))}
-                placeholder={listening ? 'Слухаю…' : 'Ваша відповідь хорватською'}
+                placeholder={listening ? (recognizing ? 'Розпізнаю…' : 'Слухаю…') : 'Ваша відповідь хорватською'}
                 autoComplete="off"
                 disabled={busy}
                 className="min-h-11 min-w-0 flex-1 rounded-control border border-line bg-surface px-4 text-body outline-none focus:border-primary"

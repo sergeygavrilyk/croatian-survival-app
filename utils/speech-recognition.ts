@@ -111,7 +111,7 @@ function transcribe(options: TranscribeOptions): ListeningSession {
 }
 
 /** Сторінку відкрито як застосунок з іконки (PWA), а не у вкладці браузера */
-function isStandalone(): boolean {
+export function isStandalone(): boolean {
   if (typeof window === 'undefined') return false;
   const nav = navigator as Navigator & { standalone?: boolean };
   return nav.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches === true;

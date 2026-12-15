@@ -98,6 +98,7 @@ test('правило «apis» замінює стандартне; звук /api
   assert.equal(apiCacheRule.options.cacheName, 'apis', 'та сама назва — бібліотека прибирає своє правило');
   const api = asInServiceWorker(apiCacheRule);
   assert.equal(api('/api/tts?text=kava&v=2', req('no-cors')), false);
+  assert.equal(api('/api/stt', req('cors')), false, 'дозвіл на розпізнавання — завжди свіжий');
   assert.equal(api('/api/vitals', req('cors')), true);
   assert.equal(api('/api/auth/callback', req('navigate')), false);
   assert.equal(api('/lesson/x', req('navigate')), false);
