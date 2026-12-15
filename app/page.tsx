@@ -7,6 +7,7 @@ import { parseMascot } from '@/lib/mascot';
 import { levelsPresent } from '@/lib/levels';
 import { comebackDays, isMissingInDb } from '@/lib/restart';
 import TodayView from '@/components/TodayView';
+import { getSessionUser } from '@/lib/session-user';
 
 export const metadata = { title: 'Сьогодні · Croatian Survival App' };
 
@@ -31,34 +32,19 @@ const one = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ?
  */
 export default async function TodayPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
   if (!user) redirect('/login');
 
-  // Профіль і рівні з уроками — паралельно. Рівні — з опублікованих модулів, а не з переліку в коді (ARCH-03)
-  const [{ data: profile, error: profileError }, levelsRes] = await Promise.all([
-    supabase.from('profiles').select('onboarding_completed, current_level, timezone').eq('id', user.id).maybeSingle(),
-    supabase.from('modules').select('level_code').eq('status', 'PUBLISHED').limit(500),
-  ]);
-  // Новий користувач → онбординг (M7). Якщо полів ще немає в БД — не заважаємо.
-  if (!profileError && profile && profile.onboarding_completed === false) redirect('/onboarding');
-
   const now = new Date();
-  const timeZone = (!profileError && profile?.timezone) || DEFAULT_TIME_ZONE;
-  const lessonLevels = levelsPresent(((levelsRes.data ?? []) as Array<{ level_code: string | null }>).map((m) => m.level_code));
-  const level = todayLevel(!profileError ? profile?.current_level : null, lessonLevels);
   const since = new Date(now.getTime() - ACTIVITY_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
 
-  const [dueRes, lessonsRes, doneRes, eventsRes, reviewsRes, mascotRes, testsRes, attemptsRes, restartRes] = await Promise.all([
+  // Своє, що не залежить від рівня, — одразу, разом із профілем; уроки й перевірки рівня — щойно відомо рівень
+  const ownData = Promise.all([
     supabase
       .from('user_progress')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', user.id)
       .lte('next_review_date', now.toISOString()),
-    supabase
-      .from('lessons')
-      .select('id, title_ua, order_index, units!inner(order_index, modules!inner(id, order_index, title_ua))')
-      .eq('level_code', level)
-      .eq('status', 'PUBLISHED'),
     supabase.from('lesson_progress').select('lesson_id').eq('user_id', user.id).eq('status', 'completed'),
     // Активність і 🔥 — усе навчання (lib/progress.ts, баг 2026-10-20)
     supabase
@@ -78,14 +64,6 @@ export default async function TodayPage() {
       .limit(5000),
     // Талісман — окремим запитом: якщо міграції M18 ще немає, решта профілю не страждає
     supabase.from('profiles').select('mascot').eq('id', user.id).maybeSingle(),
-    // Перевірки рівня (§60) — щоб запропонувати перевірку щойно пройденого модуля
-    supabase
-      .from('assessments')
-      .select('id, slug, kind, module_id, estimated_minutes')
-      .eq('cefr', level)
-      .in('kind', ['module', 'mid', 'final'])
-      .eq('status', 'PUBLISHED')
-      .limit(50),
     supabase.from('assessment_attempts').select('assessment_id').eq('user_id', user.id).limit(1000),
     // Щойно почали з початку — картку «З поверненням» не показуємо (таблиці M33 ще немає — просто без цього)
     supabase
@@ -94,6 +72,37 @@ export default async function TodayPage() {
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(1),
+  ]);
+
+  // Профіль і рівні з уроками — паралельно. Рівні — з опублікованих модулів, а не з переліку в коді (ARCH-03)
+  const [{ data: profile, error: profileError }, levelsRes] = await Promise.all([
+    supabase.from('profiles').select('onboarding_completed, current_level, timezone').eq('id', user.id).maybeSingle(),
+    supabase.from('modules').select('level_code').eq('status', 'PUBLISHED').limit(500),
+  ]);
+  // Новий користувач → онбординг (M7). Якщо полів ще немає в БД — не заважаємо.
+  if (!profileError && profile && profile.onboarding_completed === false) redirect('/onboarding');
+
+  const timeZone = (!profileError && profile?.timezone) || DEFAULT_TIME_ZONE;
+  const lessonLevels = levelsPresent(((levelsRes.data ?? []) as Array<{ level_code: string | null }>).map((m) => m.level_code));
+  const level = todayLevel(!profileError ? profile?.current_level : null, lessonLevels);
+
+  const [[lessonsRes, testsRes], [dueRes, doneRes, eventsRes, reviewsRes, mascotRes, attemptsRes, restartRes]] = await Promise.all([
+    Promise.all([
+      supabase
+        .from('lessons')
+        .select('id, title_ua, order_index, units!inner(order_index, modules!inner(id, order_index, title_ua))')
+        .eq('level_code', level)
+        .eq('status', 'PUBLISHED'),
+      // Перевірки рівня (§60) — щоб запропонувати перевірку щойно пройденого модуля
+      supabase
+        .from('assessments')
+        .select('id, slug, kind, module_id, estimated_minutes')
+        .eq('cefr', level)
+        .in('kind', ['module', 'mid', 'final'])
+        .eq('status', 'PUBLISHED')
+        .limit(50),
+    ]),
+    ownData,
   ]);
 
   const lessons: TodayLesson[] = ((lessonsRes.data ?? []) as LessonRow[]).map((row) => {

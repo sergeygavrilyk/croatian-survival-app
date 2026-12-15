@@ -2,6 +2,7 @@ import { createClient } from '@/utils/supabase/server';
 import LessonsView, { type CurriculumLesson, type CurriculumModule, type CurriculumUnit } from '@/components/LessonsView';
 import { groupByParent, pickLessonsLevel } from '@/lib/curriculum';
 import { levelTestLinks, type LevelTestLinks } from '@/lib/assessment';
+import { getSessionUser } from '@/lib/session-user';
 
 export const metadata = { title: 'Уроки · Croatian Survival App' };
 export const dynamic = 'force-dynamic';
@@ -24,8 +25,8 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
 
   try {
     const supabase = await createClient();
-    const [{ data: { user } }, modulesRes, testsRes] = await Promise.all([
-      supabase.auth.getUser(),
+    const [user, modulesRes, testsRes] = await Promise.all([
+      getSessionUser(supabase),
       supabase
         .from('modules')
         .select('id, level_code, title_ua, title_hr, description, order_index')

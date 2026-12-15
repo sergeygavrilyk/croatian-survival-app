@@ -3,6 +3,7 @@ import GrammarTopicView from '@/components/grammar/GrammarTopicView';
 import { pickTopicExercises } from '@/lib/grammar';
 import { loadGrammarTopic, type TopicPageData } from '@/lib/grammar-repo-supabase';
 import { newSeed } from '@/lib/random';
+import { getSessionUser } from '@/lib/session-user';
 
 export const metadata = { title: 'Тема граматики · Croatian Survival App' };
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,7 @@ export default async function GrammarTopicPage({ params }: { params: Promise<{ i
   if (UUID_RE.test(id)) {
     try {
       const supabase = await createClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getSessionUser(supabase);
       data = await loadGrammarTopic(supabase, id, user?.id ?? null);
     } catch (err) {
       console.error('Помилка завантаження теми граматики:', err instanceof Error ? err.message : err);

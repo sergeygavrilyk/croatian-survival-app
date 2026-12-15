@@ -6,6 +6,7 @@ import ErrorState from '@/components/ui/ErrorState';
 import ReadingListView, { type ReadingListItem, type ReadingModule } from '@/components/ReadingListView';
 import { pickReadingLevel, type ReadingLevel } from '@/lib/reading';
 import { levelStyle, levelsPresent } from '@/lib/levels';
+import { getSessionUser } from '@/lib/session-user';
 
 export const metadata = { title: 'Читання · Croatian Survival App' };
 export const dynamic = 'force-dynamic';
@@ -17,7 +18,7 @@ export const dynamic = 'force-dynamic';
  */
 export default async function ReadingPage({ searchParams }: { searchParams: Promise<{ level?: string }> }) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
   if (!user) redirect('/login');
   const { level: requested } = await searchParams;
 

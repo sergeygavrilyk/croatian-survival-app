@@ -12,7 +12,7 @@ import { createAdminClient } from '@/utils/supabase/admin';
  *     answer_alternatives, explanation_ua, passage_ua) — лише для оцінки, `readGradingItems()`.
  *
  * Правила для того, хто викликає:
- *   * user_id — лише з сесії (`supabase.auth.getUser()`), ніколи з аргументів клієнта;
+ *   * user_id — лише з сесії (`supabase.auth.getUser()`; сторінки — `getSessionUser()`), ніколи з аргументів клієнта;
  *   * що розмова належить користувачу — спершу перевірити читанням через клієнт користувача (RLS),
  *     а оновлення ще й обмежувати `.eq('user_id', user.id)`;
  *   * відповіді перевірок — лише після входу і лише тому, хто цю перевірку здає; у браузер — тільки розбір

@@ -33,6 +33,7 @@ npm run e2e        # Playwright (e2e/): збірка + :3100; з входом �
 ## Правила коду (§75)
 
 - Server Components беруть дані, Client Components — інтерактив (`page.tsx` → `components/*View.tsx`). Сервер: `createClient()` з `utils/supabase/server.ts`.
+- Хто увійшов: сторінки читання — `getSessionUser()` (`lib/session-user.ts`, без запиту до Supabase; перелік файлів — `lib/session-user-guard.test.ts`); server actions, адмінка, пароль, «Почати з початку» — `auth.getUser()`.
 - RLS для кожної нової таблиці (`auth.uid()`); `SUPABASE_SERVICE_ROLE_KEY` — лише на сервері, ніколи `NEXT_PUBLIC_`.
 - AI — лише через `AIProvider` (`lib/ai-provider.ts`, `getAIProvider()`), мовлення — через `SpeechProvider`; кожен виклик AI/TTS/STT → `recordAiUsage()`. Відповідь AI — через перевірку (строгий JSON, хорватське без кирилиці), денний ліміт, мітка «AI». Аудіо користувача не зберігаємо.
 - Офлайн (§76): уроки, словник, вправи, SRS, прогрес; AI і мовлення — онлайн.

@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
 import AssessmentPlayer, { type PlayerItem } from '@/components/AssessmentPlayer';
 import { isArea, isLevelAssessmentSlug, kindTitle } from '@/lib/assessment';
+import { getSessionUser } from '@/lib/session-user';
 
 export const metadata = { title: 'Перевірка знань · Croatian Survival App' };
 export const dynamic = 'force-dynamic';
@@ -17,7 +18,7 @@ export default async function AssessmentPage({ params }: Params) {
   if (!isLevelAssessmentSlug(slug)) notFound();
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
   if (!user) redirect('/login');
 
   const { data: assessment } = await supabase

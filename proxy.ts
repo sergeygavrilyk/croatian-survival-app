@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { UID_COOKIE } from '@/lib/offline-queue';
+import { getSessionUser } from '@/lib/session-user';
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -28,7 +29,7 @@ export async function proxy(request: NextRequest) {
     }
   );
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
 
   // Список шляхів, які потребують авторизації
   const protectedPaths = ['/lessons', '/lesson', '/trainer', '/assessment'];

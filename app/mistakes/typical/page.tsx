@@ -7,6 +7,7 @@ import TypicalErrorsQuiz from '@/components/TypicalErrorsQuiz';
 import { newSeed } from '@/lib/random';
 import { examplesFrom, upToLevel, type TypicalError } from '@/lib/interference';
 import { MISTAKES_SEGMENTS } from '@/lib/navigation';
+import { getSessionUser } from '@/lib/session-user';
 
 export const metadata = { title: 'Типові помилки · Croatian Survival App' };
 export const dynamic = 'force-dynamic';
@@ -18,7 +19,7 @@ export const dynamic = 'force-dynamic';
  */
 export default async function TypicalErrorsPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
   if (!user) redirect('/login');
 
   const [catalogRes, profileRes, savedRes] = await Promise.all([

@@ -3,6 +3,7 @@ import { createClient } from '@/utils/supabase/server';
 import { isSituationCode, situationInfo } from '@/lib/situations';
 import { getScenario, isCefr } from '@/lib/roleplay';
 import RoleplayChat from '@/components/RoleplayChat';
+import { getSessionUser } from '@/lib/session-user';
 
 type Params = { params: Promise<{ code: string }> };
 
@@ -15,7 +16,7 @@ export default async function RoleplayPage({ params }: Params) {
   if (!scenario) notFound();
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
   if (!user) redirect('/login');
 
   const [profileRes, phrasesRes] = await Promise.all([

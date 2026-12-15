@@ -44,14 +44,24 @@ const WEEKDAYS = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 /** Часовий пояс, якщо в профілі його немає. */
 export const DEFAULT_TIME_ZONE = 'Europe/Zagreb';
 
+/** Один форматер на пояс: створити його — ~0,05 мс, а дати рахуємо для кожної події (1 000 подій — ~100 мс на «Сьогодні»). */
+const dayFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function dayFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = dayFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
+    dayFormatters.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
 /** Дата YYYY-MM-DD у заданому часовому поясі (невідомий пояс → UTC). */
 export function dayKey(date: Date, timeZone?: string | null): string {
-  const fmt = (tz: string) =>
-    new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
   try {
-    return fmt(timeZone || 'UTC');
+    return dayFormatter(timeZone || 'UTC').format(date);
   } catch {
-    return fmt('UTC');
+    return dayFormatter('UTC').format(date);
   }
 }
 
