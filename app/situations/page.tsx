@@ -1,9 +1,10 @@
-import { MessagesSquare, Sparkles } from 'lucide-react';
+import { MessagesSquare } from 'lucide-react';
 import { createClient } from '@/utils/supabase/server';
 import { groupSituations, situationCounts, summarizeSituations } from '@/lib/situations';
 import { getScenario } from '@/lib/roleplay';
 import { levelStyle } from '@/lib/levels';
 import ScenarioCard from '@/components/ui/ScenarioCard';
+import AiBadge from '@/components/ui/AiBadge';
 import LevelBadge from '@/components/ui/LevelBadge';
 import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
@@ -15,7 +16,7 @@ export const metadata = { title: 'Ситуації · Croatian Survival App' };
 /**
  * «Ситуації» — фрази й діалоги для реальних ситуацій (docs/DESIGN_SYSTEM.md §9.4).
  * Дані: phrases і conversations, лише PUBLISHED. Радісний стиль (§3.4, 2026-10-20): групи за темами,
- * знак ситуації на фоні кольору першого рівня, бейджі рівнів, «Розмова з AI» (індиго) там, де є рольова гра.
+ * знак ситуації на фоні кольору першого рівня, бейджі рівнів, «Розмова з AI» (нейтральний чип з ✦) там, де є рольова гра.
  */
 export default async function SituationsPage() {
   const supabase = await createClient();
@@ -64,10 +65,7 @@ export default async function SituationsPage() {
                             <LevelBadge key={l} level={l} />
                           ))}
                           {getScenario(s.code) && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-ai-soft px-2.5 py-0.5 text-caption font-semibold text-ai-ink">
-                              <Sparkles className="size-3.5" aria-hidden="true" />
-                              Розмова з AI
-                            </span>
+                            <AiBadge>Розмова з AI</AiBadge>
                           )}
                         </>
                       }
