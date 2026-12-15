@@ -10,6 +10,14 @@ export const TTS_MAX_CHARS = 300;
 /** Скільки запитів озвучення на добу (UTC) може зробити один користувач. */
 export const TTS_DAILY_LIMIT = 300;
 
+/**
+ * Адреса звуку для програвача. `v` — версія відповіді сервера: браузер тримає звук рік, тож після зміни формату
+ * (2 — віддаємо частинами, lib/tts-audio.ts) він не візьме стару збережену відповідь.
+ */
+export function ttsUrl(text: string): string {
+  return `/api/tts?text=${encodeURIComponent(text)}&v=2`;
+}
+
 export type TtsTextCheck =
   | { ok: true; text: string }
   | { ok: false; status: 400 | 413; error: string };

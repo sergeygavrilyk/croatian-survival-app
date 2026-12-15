@@ -278,6 +278,21 @@ test('профіль: «Показувати контент 18+» — вимкн
   await expect(page.getByText('Контент 18+ приховано.')).toBeVisible();
 });
 
+test('озвучення /api/tts віддає звук частинами (206) — так його просить програвач iPhone', async ({ request }) => {
+  const url = '/api/tts?text=Dobar%20dan&v=2';
+  const probe = await request.get(url, { headers: { Range: 'bytes=0-1' } });
+  expect(probe.status()).toBe(206);
+  expect(probe.headers()['content-type']).toBe('audio/mpeg');
+  expect(probe.headers()['content-range']).toMatch(/^bytes 0-1\/\d+$/);
+  expect((await probe.body()).length).toBe(2);
+
+  const size = Number(probe.headers()['content-range'].split('/')[1]);
+  const full = await request.get(url);
+  expect(full.status()).toBe(200);
+  expect(full.headers()['accept-ranges']).toBe('bytes');
+  expect((await full.body()).length).toBe(size);
+});
+
 test('офлайн (§76): відкриті раз урок і текст відкриваються без інтернету', async ({ page, context, request }) => {
   test.slow();
   const sw = await request.get('/sw.js');

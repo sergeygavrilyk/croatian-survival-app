@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 import withPWAInit from "@ducanh2912/next-pwa";
 import { withSentryConfig } from "@sentry/nextjs/config";
-import { pageCacheRules } from "./lib/pwa-cache.ts";
+import { apiCacheRule, pageCacheRules } from "./lib/pwa-cache.ts";
 import { securityHeaders } from "./lib/security-headers.ts";
 
 const withPWA = withPWAInit({
@@ -17,7 +17,7 @@ const withPWA = withPWAInit({
   extendDefaultRuntimeCaching: true,
   workboxOptions: {
     disableDevLogs: true,
-    runtimeCaching: pageCacheRules,
+    runtimeCaching: [...pageCacheRules, apiCacheRule],
   },
 });
 

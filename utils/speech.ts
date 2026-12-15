@@ -6,6 +6,8 @@
  * у Safari активне відтворення заважає розпізнаванню мовлення.
  */
 
+import { ttsUrl } from '@/lib/tts';
+
 export interface PlayHandlers {
   /** Не прибирати маркер ролі (довгі тексти для читання озвучуємо як є) */
   raw?: boolean;
@@ -59,7 +61,7 @@ export function playCroatian(text: string, handlers: PlayHandlers = {}): void {
   stopCroatianAudio();
 
   playedAny = true;
-  const audio = new Audio(`/api/tts?text=${encodeURIComponent(clean)}`);
+  const audio = new Audio(ttsUrl(clean));
   const entry = { audio, handlers };
   current = entry;
   const done = (cb?: () => void) => {
