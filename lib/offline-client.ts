@@ -35,6 +35,14 @@ export function failedForNetwork(error: unknown): boolean {
   return isStalePageError(error) || isNetworkError(error, typeof navigator === 'undefined' ? undefined : navigator.onLine);
 }
 
+/**
+ * Сайт оновився, поки сторінка була відкрита. Дія вже в черзі й піде, щойно людина відкриє будь-яку сторінку:
+ * інтернет є, тож про нього не пишемо — для людини все збережено (рішення власника 2026-12-15).
+ */
+export function pageOutdated(error: unknown): boolean {
+  return !isBrowserOffline() && isStalePageError(error);
+}
+
 export function notifyQueueChanged(detail: QueueChangedDetail): void {
   try {
     window.dispatchEvent(new CustomEvent<QueueChangedDetail>(QUEUE_CHANGED_EVENT, { detail }));

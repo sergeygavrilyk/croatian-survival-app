@@ -452,6 +452,7 @@ function SpeakingExercise({
   const sessionRef = useRef<ListeningSession | null>(null);
   const triesRef = useRef(0);
 
+  useEffect(() => speechInput.prepare?.(), []);
   useEffect(() => () => sessionRef.current?.abort(), []);
 
   const listen = async () => {

@@ -7,7 +7,7 @@
 import { SpeechError, type ListeningSession, type SpeechProvider, type TranscribeOptions } from '@/lib/speech-provider';
 import { micPlatform, recorderAccessHelp } from '@/lib/speech-session';
 import { browserSpeech, isStandalone, micHelpHere as browserMicHelp } from '@/utils/speech-recognition';
-import { askSttConsent, fetchSttAccess, getSttConsent, knownSttAccess } from '@/utils/stt-consent';
+import { askSttConsent, fetchSttAccess, getSttConsent, knownSttAccess, loadConsentDialog } from '@/utils/stt-consent';
 
 /** Помилка власного запису (для підказки); null — останнім слухав браузер */
 let recorderError: string | null = null;
@@ -26,6 +26,17 @@ async function chooseRecorder(signal: AbortSignal) {
   const consent = getSttConsent() ?? (await askSttConsent(signal));
   if (consent === null) throw new SpeechError('aborted');
   return consent === 'yes' ? recorder : null;
+}
+
+/**
+ * Код запису — наперед, поки сторінка свіжа: сайт може оновитися до першого дотику, і старих файлів на сервері вже
+ * не буде. Заодно перший дотик швидший. Не вийшло — спробуємо під час дотику.
+ */
+function prepare(): void {
+  if (!isIosHere() || getSttConsent() === 'no') return;
+  void fetchSttAccess()
+    .then((enabled) => (enabled ? Promise.all([import('@/utils/speech-recorder'), getSttConsent() === null ? loadConsentDialog() : null]) : null))
+    .catch(() => {});
 }
 
 function transcribe(options: TranscribeOptions): ListeningSession {
@@ -67,4 +78,4 @@ export function speechPrivacyNote(): string {
     : 'Мовлення розпізнає ваш браузер (у Chrome — сервіс Google, у Safari — Apple). Ми не записуємо аудіо, зберігаємо лише розпізнаний текст.';
 }
 
-export const speechInput: SpeechProvider = { ...browserSpeech, transcribe };
+export const speechInput: SpeechProvider = { ...browserSpeech, prepare, transcribe };

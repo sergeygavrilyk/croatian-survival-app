@@ -69,6 +69,7 @@ export default function WritingExercise({
   const solved = check?.correct === true;
   const finished = solved || showModel;
 
+  useEffect(() => speechInput.prepare?.(), []);
   useEffect(() => () => sessionRef.current?.abort(), []);
 
   const insertHint = (word: string) => {

@@ -37,7 +37,7 @@ const appVersion = buildAppVersion(packageJson.version, process.env.VERCEL_GIT_C
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  env: { NEXT_PUBLIC_BUILD_ID: buildId, NEXT_PUBLIC_APP_VERSION: appVersion },
+  env: { NEXT_PUBLIC_BUILD_ID: buildId, NEXT_PUBLIC_APP_VERSION: appVersion, SERVER_ACTION_KEY: actionKey ? "fixed" : "random" },
   // Заголовки безпеки для всіх сторінок і файлів (lib/security-headers.ts): повна CSP — поки лише звіт.
   async headers() {
     return [

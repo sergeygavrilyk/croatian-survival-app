@@ -60,6 +60,8 @@ export interface SpeechProvider {
   /** Ідентифікатор для журналів (speaking_attempts.provider, ai_usage_events.provider) */
   readonly id: string;
   isSupported(): boolean;
+  /** Вправу з мікрофоном відкрито: завантажити потрібне до першого дотику */
+  prepare?(): void;
   transcribe(options: TranscribeOptions): ListeningSession;
   synthesize(text: string): void;
   // detect_language() і pronunciation_analysis() (§79) — з'являться з платним сервісом

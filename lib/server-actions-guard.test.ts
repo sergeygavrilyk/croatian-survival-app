@@ -42,4 +42,6 @@ test('server actions не зникають і не змінюють імен: ї
 test('ключ дій задано в next.config.ts до збірки', () => {
   const config = readFileSync(join(import.meta.dirname, '..', 'next.config.ts'), 'utf8');
   assert.match(config, /process\.env\.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY = actionKey/);
+  // у код іде лише «є / немає», а не сам ключ
+  assert.match(config, /SERVER_ACTION_KEY: actionKey \? "fixed" : "random"/);
 });
