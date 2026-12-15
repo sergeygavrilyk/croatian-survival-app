@@ -71,9 +71,24 @@ test('PWA зібрано: маніфест і service worker віддаютьс�
   const json = (await manifest.json()) as { name?: string; icons?: unknown[] };
   expect(json.name).toBeTruthy();
   expect(json.icons?.length).toBeGreaterThan(0);
+  for (const icon of json.icons as { src: string }[]) {
+    const res = await request.get(icon.src);
+    expect(res.status(), icon.src).toBe(200);
+    expect(res.headers()['content-type'], icon.src).toBe('image/png');
+  }
 
   const sw = await request.get('/sw.js');
   expect(sw.ok(), 'public/sw.js з\'являється лише після npm run build').toBe(true);
+});
+
+test('іконка на початковому екрані iPhone: посилання на сторінці, файл віддається без входу, підпис — «Хорватська»', UI, async ({ page, request }) => {
+  await page.goto('/login');
+  const icon = page.locator('link[rel="apple-touch-icon"]');
+  await expect(icon).toHaveAttribute('sizes', '180x180');
+  const res = await request.get((await icon.getAttribute('href')) ?? '');
+  expect(res.status()).toBe(200);
+  expect(res.headers()['content-type']).toBe('image/png');
+  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'Хорватська');
 });
 
 test('озвучення /api/tts без входу — 401, звук не віддається', async ({ request }) => {
