@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Нові слова в уроках A1 (до 20 на урок) · 2026-12-22. Пакет P: m01_m03 (A1.1–A1.3), m04_m07 (A1.4–A1.7).
+Нові слова в уроках A1 (до 20 на урок) · 2026-12-22. Пакет P: m01_m03 (A1.1–A1.3), m04_m07 (A1.4–A1.7), m08_m10 (A1.8–A1.10).
 
   python3 -B scripts/gen_vocab_a1_to20.py P            →  supabase/data_fixes/20261222_vocab_a1_to20_P.sql
                                                           scripts/dev/seed/seed_vocab_a1_to20_P.sql (наявні слова робочої бази — лише локально / CI)
@@ -25,7 +25,7 @@ sys.path.insert(0, str(HERE))
 from full_lessons import STOP_UA, fold_ua, q, qj, shuffled, typable, uid  # noqa: E402
 from lexeme_checks import check_batch, check_example, labels_sql, merged_in_main, normalize  # noqa: E402
 
-PACKS = {'m01_m03': 'A1.1–A1.3', 'm04_m07': 'A1.4–A1.7'}
+PACKS = {'m01_m03': 'A1.1–A1.3', 'm04_m07': 'A1.4–A1.7', 'm08_m10': 'A1.8–A1.10'}
 PACK = sys.argv[1] if len(sys.argv) > 1 else ''
 if PACK not in PACKS:
     raise SystemExit(f'Вкажіть пакет: {", ".join(PACKS)}')
@@ -39,7 +39,7 @@ SNAP = json.loads((HERE / f'vocab_a1_to20_{PACK}_snapshot.json').read_text(encod
 TAG = 'vocab_a1_to20 ' + PACK.replace('_', '–')
 SOURCE = 'claude_vocab_a1_to20' + ('' if PACK == 'm01_m03' else '_' + PACK)
 TARGET = 20
-POS = {'n': 'noun', 'v': 'verb', 'adj': 'adjective', 'adv': 'adverb', 'ph': 'phrase'}
+POS = {'n': 'noun', 'v': 'verb', 'adj': 'adjective', 'adv': 'adverb', 'pron': 'pronoun', 'ph': 'phrase'}
 KIND = {'meaning': ('multiple_choice', 'Що означає'), 'choose': ('multiple_choice', 'Як хорватською'), 'type': ('type_answer', 'Напишіть')}
 
 LESSONS = {L['n']: L for L in SNAP['lessons']}
