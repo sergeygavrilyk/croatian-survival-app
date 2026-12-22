@@ -21,9 +21,9 @@ select pg_temp.ok(not exists (select 1 from public.reading_texts r, jsonb_array_
    where r.status = 'PUBLISHED' and e -> 'lesson' is distinct from 'true'::jsonb), 'нові слова A1 у словничках — з позначкою «з уроків»');
 select pg_temp.ok(not exists (select 1 from old join public.reading_texts r on r.id = old.id where r.known_ratio < (old.payload ->> 'known_ratio')::numeric or r.known_ratio > 1),
   'частка знайомих слів не зменшилась');
-select pg_temp.ok((select count(*) from old join public.reading_texts r on r.id = old.id where r.known_ratio > (old.payload ->> 'known_ratio')::numeric) = 24
+select pg_temp.ok((select count(*) from old join public.reading_texts r on r.id = old.id where r.known_ratio > (old.payload ->> 'known_ratio')::numeric) = 26
   and not exists (select 1 from old join public.reading_texts r on r.id = old.id where r.cefr = 'A0' and r.known_ratio <> (old.payload ->> 'known_ratio')::numeric),
-  'нова частка — у 24 текстах A1 / A2; в A0 — без змін');
+  'нова частка — у 26 текстах A1 / A2 (24 і ще 2 — після базових дієслів); в A0 — без змін');
 select pg_temp.ok(not exists (select 1 from old join public.reading_texts r on r.id = old.id
    where (select jsonb_agg(e - 'lesson' order by i) from jsonb_array_elements(r.glossary) with ordinality x(e, i))
       is distinct from (select jsonb_agg(e - 'lesson' order by i) from jsonb_array_elements(old.payload -> 'glossary') with ordinality x(e, i))),
