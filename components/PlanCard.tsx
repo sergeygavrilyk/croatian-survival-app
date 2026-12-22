@@ -133,7 +133,7 @@ export default function PlanCard({
     const time = `~${s.minutes} хв`;
     if (s.kind === 'review') return time;
     if (s.kind === 'practice') return s.practice.meta ? `${time} · ${s.practice.meta}` : time;
-    return [time, s.ahead && `наперед, заради мети «${goalName}»`, s.partial && 'решта завтра, місце збережеться'].filter(Boolean).join(' · ');
+    return [time, s.ahead && `наперед, заради мети «${goalName}»`, s.lesson.forGoal && `для мети «${goalName}»`, s.partial && 'решта завтра, місце збережеться'].filter(Boolean).join(' · ');
   };
 
   const icon = (s: PlanStep): string | null =>
@@ -200,7 +200,7 @@ export default function PlanCard({
             {action(current)}
             <ArrowRight className="size-5" aria-hidden="true" />
           </Button>
-          {openLesson?.ahead && next && part === 'none' && !steps.some((s) => s.kind === 'lesson' && s.lesson.id === next.id) && (
+          {(openLesson?.ahead || openLesson?.lesson.forGoal) && next && part === 'none' && !steps.some((s) => s.kind === 'lesson' && s.lesson.id === next.id) && (
             <Button href={`/lesson/${next.id}`} variant="tertiary" block className="-mt-2">
               Краще за програмою: {next.title.split(':')[0].toLowerCase()}
             </Button>
