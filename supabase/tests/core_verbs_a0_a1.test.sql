@@ -62,7 +62,8 @@ insert into plan values
   ('A1', 111, 'očekivati', 'choose', 21);
 create temp view les as
   select l.id, l.level_code lvl, substring(l.title_ua from '^Урок ([0-9]+):')::int n, l.estimated_minutes
-    from public.lessons l where l.status = 'PUBLISHED' and l.level_code in ('A0', 'A1');
+    from public.lessons l where l.status = 'PUBLISHED' and l.level_code in ('A0', 'A1')
+     and exists (select 1 from public.units cu join public.modules cm on cm.id = cu.module_id where cu.id = l.unit_id and cm.track = 'core');
 create temp view wrd as
   select les.lvl, les.n, li.order_index, li.target_skill, x.* from les join public.lesson_items li on li.lesson_id = les.id and li.item_type = 'lexeme' join public.lexemes x on x.id = li.item_id;
 create temp view exs as

@@ -24,6 +24,7 @@ create temp view lw as
 select le.id lesson_id, le.level_code lv, x.id lexeme_id, lower(x.lemma) lemma, x.cefr, x.status
 from public.lesson_items li
 join public.lessons le on le.id = li.lesson_id and le.status = 'PUBLISHED' and le.level_code in ('A0', 'A1')
+  and exists (select 1 from public.units cu join public.modules cm on cm.id = cu.module_id where cu.id = le.unit_id and cm.track = 'core')
 join public.lexemes x on x.id = li.item_id
 where li.item_type = 'lexeme';
 

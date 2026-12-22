@@ -251,7 +251,8 @@ select pg_temp.ok(pg_temp.n($q$select x.id from v3_lessons v join public.lesson_
   'слова уроків v3 не повторюються між уроками');
 select pg_temp.ok(pg_temp.n($q$select v.id from v3_lessons v join public.lesson_items i on i.lesson_id = v.id and i.item_type = 'lexeme'
   where i.item_id in (select i0.item_id from public.lesson_items i0 join public.lessons l0 on l0.id = i0.lesson_id
-                      where l0.level_code = 'A0' and l0.status = 'PUBLISHED' and i0.item_type = 'lexeme')
+                      where l0.level_code = 'A0' and l0.status = 'PUBLISHED' and i0.item_type = 'lexeme'
+                        and exists (select 1 from public.units cu join public.modules cm on cm.id = cu.module_id where cu.id = l0.unit_id and cm.track = 'core'))
   group by v.id having count(*) > case when v.id = '3ed8282d-b9fa-5151-b184-73fd352f8ba7' then 3 else 2 end$q$) = 0,
   '90–95 % нових слів: з уроків A0 — не більше 2 слів на урок v3; виняток — урок 79 (3: htjeti, moći — модальні, pozvati)');
 select pg_temp.ok(pg_temp.n($q$select 1 from public.conversation_turns t join public.conversations c on c.id = t.conversation_id

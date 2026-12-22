@@ -20,9 +20,9 @@ exception when check_violation or not_null_violation then
   return true;
 end $$;
 
-select pg_temp.ok((select count(*) from public.modules where level_code in ('A0', 'A1', 'A2') and status = 'PUBLISHED') > 0
-  and not exists (select 1 from public.modules where level_code in ('A0', 'A1', 'A2') and track <> 'core'),
-  'усі модулі A0–A2 — core');
+select pg_temp.ok((select array_agg(level_code || '.' || order_index || ' ' || track order by order_index) from public.modules
+   where level_code in ('A0', 'A1', 'A2') and track <> 'core') = array['A0.12 extra'],
+  'модулі A0–A2 — core, крім A0.12 (робота, поза рівнем)');
 select pg_temp.ok((select column_default from information_schema.columns
    where table_schema = 'public' and table_name = 'modules' and column_name = 'track') = '''core''::text',
   'новий модуль без виду — core');
@@ -40,7 +40,7 @@ select pg_temp.ok((select count(track) from public.modules where level_code = 'A
   'звичайний користувач читає вид модуля');
 update public.modules set track = 'adult' where level_code = 'A0';
 reset role;
-select pg_temp.ok(not exists (select 1 from public.modules where level_code = 'A0' and track <> 'core'),
+select pg_temp.ok(not exists (select 1 from public.modules where level_code = 'A0' and track = 'adult'),
   'звичайний користувач вид модуля не змінює (RLS)');
 
 select 'ALL TESTS PASSED' as result;
