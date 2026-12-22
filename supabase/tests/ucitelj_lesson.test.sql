@@ -25,8 +25,8 @@ select pg_temp.ok((select a.order_index + 1 = b.order_index
   from public.lesson_items a join public.lexemes la on la.id = a.item_id and la.lemma = 'učiteljica',
        public.lesson_items b join public.lexemes lb on lb.id = b.item_id and lb.lemma = 'učitelj'
   where a.lesson_id = '7c8e16ec-03f3-55dd-a61a-fb59c2401692' and b.lesson_id = a.lesson_id), 'učitelj стоїть одразу після učiteljica');
-select pg_temp.ok(pg_temp.n($q$select 1 from public.lesson_items where lesson_id = '7c8e16ec-03f3-55dd-a61a-fb59c2401692' and item_type = 'lexeme'$q$) = 21,
-  'в уроці A1 99 — 21 слово (було 20, правило A1 — до 25)');
+select pg_temp.ok(pg_temp.n($q$select 1 from public.lesson_items where lesson_id = '7c8e16ec-03f3-55dd-a61a-fb59c2401692' and item_type = 'lexeme'$q$) = 22,
+  'в уроці A1 103 (був 99) — 22 слова (20 + učitelj + davati, правило A1 — до 25)');
 -- з 2026-11-28 в уроці ще 2 необов'язкові вправи «Напишіть повідомлення» і «Перекажіть другу» (20261128_writing_a1_m11_m13.sql)
 select pg_temp.ok(pg_temp.n($q$select 1 from public.lesson_items where lesson_id = '7c8e16ec-03f3-55dd-a61a-fb59c2401692' and item_type = 'exercise' and required$q$) = 15
   and pg_temp.n($q$select 1 from public.lesson_items li join public.exercises e on e.id = li.item_id

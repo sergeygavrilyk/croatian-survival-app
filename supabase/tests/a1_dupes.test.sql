@@ -93,14 +93,14 @@ select pg_temp.ok(pg_temp.n($q$select x.id from public.lesson_items li join publ
   'слова нових уроків не повторюють слів жодного іншого уроку A0–A2');
 
 -- ---------------------------------------------------------------- Д3, Д12, Д13, Д2
-select pg_temp.ok((select count(*) from pg_temp.w('4d6f3498-2cc5-54a0-b4e4-c66add71ef12')) = 16
+select pg_temp.ok((select count(*) from pg_temp.w('4d6f3498-2cc5-54a0-b4e4-c66add71ef12')) = 18
   and (select array_agg(w order by convert_to(w, 'UTF8')) from pg_temp.w('4d6f3498-2cc5-54a0-b4e4-c66add71ef12') w
         where w in ('potpisati ugovor', 'raditi vikendom', 'ugovor o radu', 'opis posla', 'uvjeti rada', 'bruto', 'neto', 'porez', 'doprinosi', 'platna lista'))
       = array['opis posla', 'potpisati ugovor', 'raditi vikendom', 'ugovor o radu', 'uvjeti rada']
   and pg_temp.n($q$select 1 from public.conversations where lesson_id = '4d6f3498-2cc5-54a0-b4e4-c66add71ef12' and status = 'PUBLISHED'
        and title_hr in ('Potpisujemo ugovor', 'Pitanja o ugovoru')$q$) = 2
   and (select status from public.conversations where id = 'd683d4c9-6d44-5479-966f-dfd350782ec6') = 'DEPRECATED',
-  'Д3, урок 54: без bruto, neto, porez, doprinosi, platna lista — 5 слів про умови роботи; «Prva plaća» → «Pitanja o ugovoru» (16 слів)');
+  'Д3, урок 54: без bruto, neto, porez, doprinosi, platna lista — 5 слів про умови роботи; «Prva plaća» → «Pitanja o ugovoru» (16 слів + zaraditi, zarađivati)');
 select pg_temp.ok((select count(*) from pg_temp.w('123e68fa-291f-5ad6-8403-51db7020d641')) = 20
   and not exists (select 1 from pg_temp.w('123e68fa-291f-5ad6-8403-51db7020d641') w where w in ('tableta', 'lijek protiv bolova'))
   and (select count(*) from pg_temp.w('123e68fa-291f-5ad6-8403-51db7020d641') w where w in ('prije jela', 'dvaput dnevno')) = 2,
@@ -109,7 +109,7 @@ select pg_temp.ok((select count(*) from pg_temp.w('d9ef1de4-f4db-590e-bafd-474f8
   and not exists (select 1 from pg_temp.w('d9ef1de4-f4db-590e-bafd-474f84c8e03f') w where w in ('katedrala', 'zidine'))
   and (select count(*) from pg_temp.w('d9ef1de4-f4db-590e-bafd-474f84c8e03f') w where w in ('gotički', 'renesansni')) = 2,
   'Д13, урок 94: без katedrala, zidine — gotički, renesansni (20 слів); katedrala, zidine лишаються в A0 «Старе місто»');
-select pg_temp.ok((select count(*) from pg_temp.w('11b565a4-1e2a-50d2-8d9d-c05e84371402')) = 20
+select pg_temp.ok((select count(*) from pg_temp.w('11b565a4-1e2a-50d2-8d9d-c05e84371402')) = 22
   and not exists (select 1 from pg_temp.w('11b565a4-1e2a-50d2-8d9d-c05e84371402') w
                    where w in ('polagati', 'položiti', 'svjedodžba', 'uvjerenje', 'priznavanje'))
   and (select count(*) from pg_temp.w('11b565a4-1e2a-50d2-8d9d-c05e84371402') w
@@ -117,7 +117,7 @@ select pg_temp.ok((select count(*) from pg_temp.w('11b565a4-1e2a-50d2-8d9d-c05e8
   and pg_temp.n($q$select 1 from public.conversations where lesson_id = '11b565a4-1e2a-50d2-8d9d-c05e84371402' and status = 'PUBLISHED'
        and title_hr in ('U školi stranih jezika', 'Prvi sat')$q$) = 2
   and (select status from public.conversations where id = '8334cf71-db86-5617-87b7-e8a7d9921162') = 'DEPRECATED',
-  'Д2, урок 105: запис на курс і перше заняття — без іспиту й визнання; «Poslije ispita» → «Prvi sat» (20 слів)');
+  'Д2, урок 105: запис на курс і перше заняття — без іспиту й визнання; «Poslije ispita» → «Prvi sat» (20 слів + pamtiti, shvatiti)');
 select pg_temp.ok(pg_temp.n($q$select 1 from public.lesson_items li join public.lessons l on l.id = li.lesson_id and l.level_code = 'A1' and l.status = 'PUBLISHED'
    join public.lexemes x on x.id = li.item_id
   where li.item_type = 'lexeme' and lower(x.lemma) in ('bruto', 'neto', 'porez', 'doprinosi', 'platna lista', 'tableta', 'lijek protiv bolova',

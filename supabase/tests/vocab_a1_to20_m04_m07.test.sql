@@ -22,8 +22,8 @@ create temp view exs as
 
 select pg_temp.ok((select count(*) from les) = 36, 'A1.4–A1.7 — 36 уроків');
 select pg_temp.ok(not exists (select 1 from (select n, count(*) c from wrd group by n) t
-  where t.c <> case when t.n = 54 then 16 when t.n = 57 then 17 when t.n in (33, 35, 62) then 18 when t.n in (31, 40, 43, 49, 51, 55, 56, 63) then 19 else 20 end),
-  'слів в уроці — 20; коротші: 54 (16, без змін), 57 (17), 33, 35, 62 (18), 31, 40, 43, 49, 51, 55, 56, 63 (19)');
+  where t.c <> case when t.n = 57 then 17 when t.n in (33, 35, 54) then 18 when t.n in (31, 43, 51, 56, 62, 63) then 19 when t.n in (34, 42, 45, 49, 52, 60) then 21 when t.n = 50 then 22 else 20 end),
+  'слів в уроці — 20; коротші: 57 (17), 33, 35, 54 (18), 31, 43, 51, 56, 62, 63 (19); з базовими дієсловами (20261223): 34, 42, 45, 49, 52, 60 — 21, 50 — 22');
 select pg_temp.ok(not exists (select 1 from wrd group by id having count(*) > 1), 'слова не повторюються між уроками');
 select pg_temp.ok(not exists (select 1 from wrd where status <> 'PUBLISHED'), 'усі слова уроків опубліковано');
 select pg_temp.ok(not exists (select 1 from wrd join public.lesson_items li on li.item_id = wrd.id and li.item_type = 'lexeme'
@@ -43,7 +43,7 @@ select pg_temp.ok(not exists (select 1 from les where estimated_minutes <> 15
 select pg_temp.ok((select count(*) from exs join public.lexemes x on x.id = exs.lexeme_id
      join public.content_versions v on v.entity_type = 'lesson' and v.change_reason = 'vocab_a1_to20 m04–m07: стара версія'
      join les on les.id = v.entity_id and les.n = exs.n
-    where not exists (select 1 from jsonb_array_elements(v.payload -> 'items') i where i ->> 'item_id' = exs.id::text)) = 95, '95 нових вправ на слова');
+    where not exists (select 1 from jsonb_array_elements(v.payload -> 'items') i where i ->> 'item_id' = exs.id::text)) = 107, '107 нових вправ на слова (95 + 12 на базові дієслова)');
 select pg_temp.ok(not exists (select 1 from exs where exercise_type = 'multiple_choice'
      and (jsonb_array_length(options) <> 4 or not options ? correct_answer or (select count(distinct o) from jsonb_array_elements_text(options) o) <> 4)),
   'вибір: 4 різні варіанти, серед них правильний');
@@ -53,7 +53,7 @@ select pg_temp.ok((select count(*) from public.content_versions v join les on le
     where v.entity_type = 'lesson' and v.change_reason = 'vocab_a1_to20 m04–m07: стара версія') = 35, 'стара версія 35 уроків — у content_versions, без повторів');
 select pg_temp.ok((select count(*) from public.content_versions v, jsonb_array_elements(v.payload -> 'items') i
      join public.exercises e on e.id = (i ->> 'item_id')::uuid and e.status = 'DEPRECATED'
-    where v.change_reason = 'vocab_a1_to20 m04–m07: стара версія' and i ->> 'item_type' = 'exercise') = 95, '95 старих вправ — DEPRECATED, не видалено');
+    where v.change_reason = 'vocab_a1_to20 m04–m07: стара версія' and i ->> 'item_type' = 'exercise') = 107, '107 старих вправ — DEPRECATED, не видалено');
 
 select 'ALL TESTS PASSED' as result;
 rollback;
