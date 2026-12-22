@@ -20,6 +20,7 @@ export async function getOfflinePlan(input: {
   lessonId?: string | null;
   includeCurrent?: boolean;
   situations?: boolean;
+  practice?: string | null;
 }): Promise<{ urls: string[] }> {
   try {
     const supabase = await createClient();
@@ -33,7 +34,7 @@ export async function getOfflinePlan(input: {
       lessonId ? moduleLessonsAndTexts(supabase, user.id, lessonId, Boolean(input.includeCurrent)) : Promise.resolve({ lessonIds: [], textIds: [] }),
       input.situations ? situationsWithPhrases(supabase) : Promise.resolve(null),
     ]);
-    return { urls: planUrls({ ...module, situationCodes }) };
+    return { urls: planUrls({ ...module, situationCodes, practice: input.practice }) };
   } catch (err) {
     console.warn('План офлайну не склався:', err instanceof Error ? err.message : err);
     return { urls: [] };

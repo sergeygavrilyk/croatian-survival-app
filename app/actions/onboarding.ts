@@ -6,6 +6,7 @@ import { trackEvent } from '@/app/actions/analytics';
 import { scorePlacement, type PlacementAnswer, type PlacementItem, type PlacementResult } from '@/lib/placement';
 import { validateOnboarding, type OnboardingInput } from '@/lib/onboarding';
 import { parseMascot } from '@/lib/mascot';
+import { withMainGoal } from '@/lib/goal-practice';
 
 const PLACEMENT_SLUG = 'placement-v1';
 
@@ -131,10 +132,13 @@ export async function submitPlacement(
 
 /** Зберігає відповіді онбордингу в профіль і позначає онбординг завершеним. */
 export async function completeOnboarding(
-  input: OnboardingInput & { selfLevel?: string; viaPlacement?: boolean; mascot?: string | null },
+  input: OnboardingInput & { selfLevel?: string; viaPlacement?: boolean; mascot?: string | null; mainGoal?: string | null },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const checked = validateOnboarding(input);
   if (!checked.ok) return checked;
+  // Головна мета — перша в переліку; сторінка, відкрита до оновлення, її не передає
+  const mainGoal = checked.data.learning_goals.find((g) => g === input.mainGoal) ?? null;
+  if (mainGoal) checked.data.learning_goals = withMainGoal(checked.data.learning_goals, mainGoal);
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -164,5 +168,6 @@ export async function completeOnboarding(
     self_level: typeof input.selfLevel === 'string' ? input.selfLevel : undefined,
     source: input.viaPlacement ? 'placement' : 'self',
   });
+  if (mainGoal) await trackEvent('main_goal_chosen', { goal: mainGoal, goals: checked.data.learning_goals.join(','), source: 'onboarding' });
   return { ok: true };
 }

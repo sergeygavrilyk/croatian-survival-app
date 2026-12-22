@@ -1,6 +1,9 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
-import { DEFAULT_TIME_ZONE, activityWeek, learningStreak } from '@/lib/progress';
+import { DEFAULT_TIME_ZONE, activityWeek, dayKey, learningStreak } from '@/lib/progress';
+import { buildDayPlan, type PlanLesson } from '@/lib/day-plan';
+import { aheadLesson, isGoal, mainGoal } from '@/lib/goal-practice';
+import { pickTodayPractice, practiceHistory, readGoalContent } from '@/lib/goal-practice-repo-supabase';
 import { displayName, greetingFor, nextLesson, suggestAssessment, todayLevel, type TodayAssessment, type TodayLesson } from '@/lib/today';
 import { midLastModule } from '@/lib/assessment';
 import { parseMascot } from '@/lib/mascot';
@@ -20,11 +23,15 @@ type LessonRow = {
   id: string;
   title_ua: string;
   order_index: number | null;
+  estimated_minutes: number | null;
   units: UnitRef | UnitRef[] | null;
 };
 
 /** За скільки днів беремо заняття: серія 🔥 і перерва */
 const ACTIVITY_WINDOW_DAYS = 120;
+/** «Сьогодні» в будь-якому поясі вміщується в останні 48 годин */
+const TODAY_WINDOW_MS = 48 * 60 * 60 * 1000;
+const DEFAULT_LESSON_MINUTES = 15;
 
 const one = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? v[0] ?? null : v ?? null);
 
@@ -60,7 +67,7 @@ export default async function TodayPage() {
       .select('id', { count: 'exact', head: true })
       .eq('user_id', user.id)
       .lte('next_review_date', now.toISOString()),
-    supabase.from('lesson_progress').select('lesson_id').eq('user_id', user.id).eq('status', 'completed'),
+    supabase.from('lesson_progress').select('lesson_id, completed_at').eq('user_id', user.id).eq('status', 'completed'),
     // Активність і 🔥 — усе навчання, підсумки по днях (lib/learning-days.ts)
     readLearningDays(supabase, user.id, since),
     // Талісман — окремим запитом: якщо міграції M18 ще немає, решта профілю не страждає
@@ -74,11 +81,30 @@ export default async function TodayPage() {
       .order('created_at', { ascending: false })
       .limit(1),
     hiddenDueCount(supabase, user.id, now),
+    // «План на сьогодні»: скільки слів уже повторено, що практикували під мету, чи питали про головну мету
+    supabase
+      .from('srs_reviews')
+      .select('created_at')
+      .eq('user_id', user.id)
+      .gte('created_at', new Date(now.getTime() - TODAY_WINDOW_MS).toISOString())
+      .order('created_at', { ascending: false })
+      .limit(500),
+    supabase
+      .from('analytics_events')
+      .select('occurred_at, properties')
+      .eq('user_id', user.id)
+      .eq('event_name', 'review_completed')
+      .eq('properties->>source', 'goal')
+      .gte('occurred_at', since.toISOString())
+      .order('occurred_at', { ascending: false })
+      .limit(300),
+    supabase.from('reading_progress').select('text_id, completed_at').eq('user_id', user.id).limit(1000),
+    supabase.from('analytics_events').select('id').eq('user_id', user.id).eq('event_name', 'main_goal_chosen').limit(1),
   ]);
 
   // Профіль і рівні з уроками — паралельно. Рівні — з опублікованих модулів, а не з переліку в коді (ARCH-03)
   const [{ data: profile, error: profileError }, levelsRes] = await Promise.all([
-    supabase.from('profiles').select('onboarding_completed, current_level, timezone').eq('id', user.id).maybeSingle(),
+    supabase.from('profiles').select('onboarding_completed, current_level, timezone, learning_goals, daily_goal_minutes').eq('id', user.id).maybeSingle(),
     supabase.from('modules').select('level_code').eq('status', 'PUBLISHED').limit(500),
   ]);
   // Новий користувач → онбординг (M7). Якщо полів ще немає в БД — не заважаємо.
@@ -88,11 +114,14 @@ export default async function TodayPage() {
   const lessonLevels = levelsPresent(((levelsRes.data ?? []) as Array<{ level_code: string | null }>).map((m) => m.level_code));
   const level = todayLevel(!profileError ? profile?.current_level : null, lessonLevels);
 
-  const [[lessonsRes, testsRes], [dueRes, doneRes, learning, mascotRes, attemptsRes, restartRes, hiddenDue]] = await Promise.all([
+  const goals = ((!profileError && (profile?.learning_goals as string[] | null)) || []).filter(isGoal);
+  const goal = mainGoal(goals);
+
+  const [[lessonsRes, testsRes, goalContent], [dueRes, doneRes, learning, mascotRes, attemptsRes, restartRes, hiddenDue, reviewsRes, practicesRes, readingsRes, goalAskedRes]] = await Promise.all([
     Promise.all([
       supabase
         .from('lessons')
-        .select('id, title_ua, order_index, units!inner(order_index, modules!inner(id, order_index, title_ua, track))')
+        .select('id, title_ua, order_index, estimated_minutes, units!inner(order_index, modules!inner(id, order_index, title_ua, track))')
         .eq('level_code', level)
         .eq('status', 'PUBLISHED'),
       // Перевірки рівня (§60) — щоб запропонувати перевірку щойно пройденого модуля
@@ -103,6 +132,7 @@ export default async function TodayPage() {
         .in('kind', ['module', 'mid', 'final'])
         .eq('status', 'PUBLISHED')
         .limit(50),
+      goal ? readGoalContent(supabase, goal, level) : null,
     ]),
     ownData,
   ]);
@@ -122,6 +152,7 @@ export default async function TodayPage() {
       module_title: mod?.title_ua ?? null,
     }];
   });
+  const minutesOf = new Map(((lessonsRes.data ?? []) as LessonRow[]).map((r) => [r.id, r.estimated_minutes ?? DEFAULT_LESSON_MINUTES]));
   const completed = new Set(((doneRes.data ?? []) as Array<{ lesson_id: string }>).map((r) => r.lesson_id));
   const next = nextLesson(lessons, completed);
   // Збій запиту перевірок не ламає «Сьогодні» — просто без пропозиції
@@ -135,6 +166,56 @@ export default async function TodayPage() {
           new Set(((attemptsRes.data ?? []) as Array<{ assessment_id: string }>).map((r) => r.assessment_id)),
           midLastModule(level),
         );
+
+  // ---------------------------------------------------------------- план на сьогодні
+  const today = dayKey(now, timeZone);
+  const isToday = (at: string | null) => at !== null && dayKey(new Date(at), timeZone) === today;
+  const doneRows = (doneRes.data ?? []) as Array<{ lesson_id: string; completed_at: string | null }>;
+  const completedBefore = new Set(doneRows.filter((r) => !isToday(r.completed_at)).map((r) => r.lesson_id));
+  const history = practiceHistory(
+    (practicesRes.data ?? []) as Array<{ occurred_at: string; properties: Record<string, unknown> | null }>,
+    (readingsRes.data ?? []) as Array<{ text_id: string; completed_at: string | null }>,
+    timeZone,
+  );
+  const openModules = new Set(lessons.filter((l) => !completedBefore.has(l.id)).map((l) => l.module_order));
+  const practice = goal
+    ? await pickTodayPractice(supabase, goalContent, {
+        goal,
+        level,
+        completedLessons: completedBefore,
+        completedModules: new Set(lessons.map((l) => l.module_order).filter((m) => !openModules.has(m))),
+        history,
+        today,
+      })
+    : null;
+
+  const planLesson = (l: TodayLesson): PlanLesson => ({
+    id: l.id,
+    title: l.title_ua,
+    moduleOrder: l.module_order,
+    minutes: minutesOf.get(l.id) ?? DEFAULT_LESSON_MINUTES,
+  });
+  // Наперед — лише коли практики справді немає, а не коли її не вдалося прочитати
+  const ahead =
+    goal && practice && !practice.failed && !practice.practice ? aheadLesson(goal, level, lessons, completed, next.lesson) : null;
+  const byId = new Map(lessons.map((l) => [l.id, l]));
+  const nextAfter = next.lesson ? nextLesson(lessons, new Set([...completed, next.lesson.id])).lesson : null;
+  const yesterday = dayKey(new Date(now.getTime() - 24 * 60 * 60 * 1000), timeZone);
+  const dueCount = Math.max(0, (dueRes.count ?? 0) - hiddenDue);
+  const plan = buildDayPlan({
+    dailyMinutes: (!profileError && (profile?.daily_goal_minutes as number | null)) || null,
+    due: dueCount,
+    reviewedToday: ((reviewsRes.data ?? []) as Array<{ created_at: string }>).filter((r) => isToday(r.created_at)).length,
+    completedToday: doneRows
+      .filter((r) => isToday(r.completed_at) && byId.has(r.lesson_id))
+      .sort((a, b) => (a.completed_at ?? '').localeCompare(b.completed_at ?? ''))
+      .map((r) => planLesson(byId.get(r.lesson_id)!)),
+    upcoming: [next.lesson, nextAfter].filter((l) => l !== null).map(planLesson),
+    ahead: ahead && planLesson(ahead),
+    practice: practice?.practice ?? null,
+    practiceDone: practice?.done ?? false,
+    practicedYesterday: history.some((r) => r.day === yesterday && !r.key.startsWith('txt_')),
+  });
 
   const learnedAt = learning.moments.map((m) => m.at);
 
@@ -157,7 +238,14 @@ export default async function TodayPage() {
       next={next.lesson ? { id: next.lesson.id, title: next.lesson.title_ua, moduleOrder: next.lesson.module_order } : null}
       lessonsDone={next.done}
       lessonsTotal={next.total}
-      dueCount={Math.max(0, (dueRes.count ?? 0) - hiddenDue)}
+      dueCount={dueCount}
+      plan={plan}
+      goals={goals}
+      dailyMinutes={(!profileError && (profile?.daily_goal_minutes as number | null)) || null}
+      // Цілей кілька, а головної людина ще не обирала (профілі до появи плану). Збій — не питаємо
+      askMainGoal={goals.length > 1 && !goalAskedRes.error && (goalAskedRes.data ?? []).length === 0}
+      today={today}
+      timeZone={timeZone}
       week={activityWeek(learning.moments, now, timeZone)}
       streak={learningStreak(learnedAt, now, timeZone)}
       loadFailed={Boolean(lessonsRes.error || dueRes.error)}

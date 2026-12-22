@@ -17,9 +17,11 @@ const ALLOWED = [
   'app/mistakes/typical/page.tsx',
   'app/onboarding/page.tsx',
   'app/page.tsx',
+  'app/practice/page.tsx',
   'app/profile/page.tsx',
   'app/reading/page.tsx',
   'app/situations/[code]/roleplay/page.tsx',
+  'app/situations/page.tsx',
   'proxy.ts',
 ];
 

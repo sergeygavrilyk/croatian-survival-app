@@ -205,6 +205,45 @@ test.describe('«Сьогодні» на iPhone', () => {
   });
 });
 
+test('«План на сьогодні»: головна мета → план; практика під мету → галочка в плані', async ({ page }) => {
+  await page.goto('/');
+  const picker = page.getByTestId('goal-picker');
+  const plan = page.getByTestId('day-plan');
+  await expect(picker.or(plan)).toBeVisible();
+  // лише найперший запуск: акаунт має кілька цілей, а головної ще не обирав
+  if (await picker.isVisible()) await picker.getByRole('button', { name: 'Побут і повсякденне життя' }).click();
+  await expect(plan.getByRole('heading', { name: 'План на сьогодні' })).toBeVisible();
+  await expect(plan.getByText(/^Мета: .+ хв на день$/)).toBeVisible();
+  await expect(plan.getByRole('listitem').first()).toBeVisible();
+
+  await plan.getByRole('button', { name: 'Змінити мету' }).click();
+  await expect(picker.getByRole('link', { name: 'Інші цілі й хвилини на день' })).toHaveAttribute('href', '/onboarding');
+  await picker.getByRole('button', { name: 'Закрити' }).click();
+  await expect(plan).toBeVisible();
+
+  // Практику відкриваємо за адресою: що саме в плані, залежить від пройденого й від попередніх запусків
+  const key = 'phr_daily_life_A0_0';
+  await page.goto(`/practice?item=${key}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Фрази для вашої мети' })).toBeVisible();
+  const total = Number(await page.getByRole('progressbar', { name: 'Прогрес практики' }).getAttribute('aria-valuemax'));
+  expect(total).toBeGreaterThan(1);
+  for (let i = 0; i < total; i++) {
+    await page.getByRole('button', { name: 'Показати' }).click();
+    await page.getByRole('button', { name: i === 0 ? 'Ще ні' : 'Згадалося' }).click();
+  }
+  await expect(page.getByText(`Згадали самі: ${total - 1} з ${total}.`)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'До плану' })).toHaveAttribute('href', '/');
+
+  // Подія йде у фоні, тож план перечитуємо, доки сервер її побачить
+  await expect(async () => {
+    await page.goto('/');
+    await expect(plan.locator(`a[href*="${key}"]`)).toContainText('зроблено', { timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
+
+  await page.goto('/practice?item=nema');
+  await expect(page.getByRole('heading', { name: 'Практику не знайдено' })).toBeVisible();
+});
+
 test('урок, якого немає: «Урок не знайдено» і шлях до уроків', async ({ page }) => {
   await page.goto('/lesson/00000000-0000-0000-0000-000000000000');
   await expect(page.getByRole('heading', { name: 'Урок не знайдено' })).toBeVisible();

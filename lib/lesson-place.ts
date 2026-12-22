@@ -109,3 +109,9 @@ export function readLessonPlace(
   if (stage === 'summary' && practice.queue.length > 0) return null;
   return { stage, scene, practice, streak: typeof streak === 'number' && Number.isInteger(streak) && streak > 0 ? streak : 0 };
 }
+
+/** Етап і час останнього місця в уроці — для «Плану на сьогодні» (без перевірки вправ). */
+export function peekLessonPlace(raw: string | null | undefined, lessonId: string, now: number): { stage: string; at: number } | null {
+  const p: Partial<StoredPlace> | undefined = readAll(raw)[lessonId];
+  return p && typeof p.stage === 'string' && typeof p.at === 'number' && now - p.at <= PLACE_TTL_MS ? { stage: p.stage, at: p.at } : null;
+}
