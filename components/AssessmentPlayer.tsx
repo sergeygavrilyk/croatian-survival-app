@@ -10,14 +10,16 @@ import PageHeader from '@/components/ui/PageHeader';
 import ProgressBar from '@/components/ui/ProgressBar';
 import ErrorState from '@/components/ui/ErrorState';
 import EmptyState from '@/components/ui/EmptyState';
-import LevelBadge from '@/components/ui/LevelBadge';
+import AssessmentIntroView from '@/components/AssessmentIntroView';
 import AssessmentResult from '@/components/AssessmentResult';
 import { AREA_ICONS } from '@/components/assessment-icons';
 import { submitAssessment, type AssessmentResultView } from '@/app/actions/assessment';
 import { track } from '@/lib/analytics-client';
-import { AREA_LABELS, AREAS, percent, type Area, type ItemResponse } from '@/lib/assessment';
+import { AREA_LABELS, type Area, type ItemResponse } from '@/lib/assessment';
+import type { AssessmentIntro } from '@/lib/assessment-intro';
 import { isUkrainian, tilesFrom } from '@/lib/lesson-flow';
 import { assessmentIcon, levelStyle } from '@/lib/levels';
+import type { MascotKind } from '@/lib/mascot';
 import { speakCroatian } from '@/utils/speech';
 import { micHelpHere, speechInput, speechPrivacyNote } from '@/utils/speech-input';
 import { SpeechError, type ListeningSession, type SpeechErrorCode } from '@/lib/speech-provider';
@@ -67,17 +69,21 @@ export default function AssessmentPlayer(props: {
   kind: string;
   cefr: string;
   title: string;
-  subtitle: string | null;
+  /** Про що перевірка: тема модуля, «Модулі 1–6», «Усі модулі рівня» */
+  topic: string | null;
   /** Номер модуля (перевірка модуля) — для емодзі теми */
   moduleOrder?: number | null;
-  description: string | null;
   minutes: number | null;
   passRatio: number;
   areaMinRatio: number;
   items: PlayerItem[];
   loadError: boolean;
+  /** Минулі спроби: що сказати на вступі */
+  intro: AssessmentIntro;
+  /** Талісман з профілю (null — не обрано або не завантажився) */
+  mascot: MascotKind | null;
 }) {
-  const { slug, kind, cefr, title, subtitle, description, minutes, passRatio, areaMinRatio, items, loadError } = props;
+  const { slug, kind, cefr, title, topic, minutes, passRatio, areaMinRatio, items, loadError, intro } = props;
   const backHref = `/lessons/tests?level=${cefr}`;
   // Радісний стиль (DESIGN_SYSTEM §3.4): колір рівня й знак перевірки (емодзі модуля, 🚩 середина, 🏆 фінал)
   const lv = levelStyle(cefr);
@@ -89,12 +95,6 @@ export default function AssessmentPlayer(props: {
   const [error, setError] = useState<string | null>(null);
   const [run, setRun] = useState(0); // «Пройти ще раз» — нові ключі завдань
   const startedAt = useRef<string | null>(null);
-
-  const counts = useMemo(() => {
-    const c: Record<Area, number> = { understand: 0, produce: 0, interact: 0, mediate: 0 };
-    for (const it of items) c[it.area] += 1;
-    return c;
-  }, [items]);
 
   if (loadError) {
     return (
@@ -146,66 +146,19 @@ export default function AssessmentPlayer(props: {
     return (
       <div className="min-h-screen">
         <PageHeader title={title} backHref={backHref} closeMode />
-        <main className="mx-auto flex max-w-md flex-col gap-4 px-4 py-6">
-          <Card hero className="flex flex-col gap-4 animate-fade-in-up">
-            <div className="flex items-center gap-3">
-              <span
-                aria-hidden="true"
-                className={cn('flex size-14 shrink-0 items-center justify-center rounded-card text-3xl leading-none', lv.soft)}
-              >
-                {icon}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2">
-                  <LevelBadge level={cefr} />
-                  {subtitle && <span className={cn('text-label break-words', lv.ink)}>{subtitle}</span>}
-                </p>
-                <h2 className="font-heading text-h2 break-words">{title}</h2>
-              </div>
-            </div>
-            {description && <p className="text-body text-ink-muted">{description}</p>}
-            <ul className="flex flex-col gap-2" aria-label="Що перевіряємо">
-              {AREAS.map((a) => {
-                const Icon = AREA_ICONS[a];
-                return (
-                  <li key={a} className="flex items-center gap-3">
-                    <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full', lv.soft, lv.ink)}>
-                      <Icon className="size-5" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-body font-semibold">{AREA_LABELS[a].title}</span>
-                      <span className="block text-caption text-ink-subtle">{AREA_LABELS[a].hint}</span>
-                    </span>
-                    <span className={cn('text-label tabular-nums', lv.ink)}>{counts[a]}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </Card>
-          <ul className="flex flex-col gap-2 px-1 text-body text-ink-muted">
-            <li className="flex gap-2">
-              <span aria-hidden="true">⏱️</span>
-              <span>
-                {items.length} завдань{minutes ? `, ~${minutes} хв` : ''}. Правильні відповіді — наприкінці.
-              </span>
-            </li>
-            <li className="flex gap-2">
-              <span aria-hidden="true">🎯</span>
-              <span>
-                Пройдено, якщо ≥ {percent(passRatio)} % загалом і ≥ {percent(areaMinRatio)} % у кожній навичці.
-              </span>
-            </li>
-            <li className="flex gap-2">
-              <span aria-hidden="true">🎙️</span>
-              <span>Немає мікрофона — завдання «вголос» можна пропустити.</span>
-            </li>
-            <li className="flex gap-2">
-              <span aria-hidden="true">🌱</span>
-              <span>Уроки тест не блокує. Результат — оцінка застосунку, не офіційний сертифікат.</span>
-            </li>
-          </ul>
-          <Button block onClick={start}>Почати</Button>
-        </main>
+        <AssessmentIntroView
+          cefr={cefr}
+          icon={icon}
+          topic={topic}
+          count={items.length}
+          minutes={minutes}
+          passRatio={passRatio}
+          areaMinRatio={areaMinRatio}
+          hasSpeaking={items.some((it) => it.item_type === 'speaking')}
+          intro={intro}
+          mascot={props.mascot}
+          onStart={start}
+        />
       </div>
     );
   }

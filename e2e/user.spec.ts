@@ -704,6 +704,42 @@ test('ARCH-03: рівні з опублікованими перевірками
   await expect(page.locator('a[href="/assessment/a2-final"]')).toBeVisible();
 });
 
+test('вступи без абзаців правил: перевірка, список перевірок, рольова гра, ситуація', async ({ page }) => {
+  // Нічого не запускаємо: перевірка й розмова з AI пишуть у базу
+  await page.goto('/lessons/tests?level=A1');
+  await expect(page.getByRole('link', { name: /^A1\.1 · / })).toHaveAttribute('href', '/assessment/a1-m01');
+  await expect(page.getByText('не офіційний сертифікат')).toBeVisible();
+  await expect(page.getByText(/Кожна перевірка міряє 4 навички/)).toBeHidden();
+  await page.getByText('Як рахуємо').click();
+  await expect(page.getByText(/Кожна перевірка міряє 4 навички/)).toBeVisible();
+
+  await page.goto('/assessment/a1-m01');
+  await expect(page.getByRole('heading', { level: 1, name: 'Перевірка модуля A1.1' })).toBeVisible();
+  await expect(page.getByText(/^\d+ завдан.* · ~\d+ хв$/)).toBeVisible();
+  // Перший раз, минулого разу чи вже пройдено — залежить від історії тестового акаунта
+  await expect(page.getByTestId('assessment-intro')).toHaveAttribute('data-kind', /^(first|retry|passed)$/);
+  await expect(page.getByText('Мета: 70 % загалом і хоча б 50 % у кожній навичці')).toBeVisible();
+  await expect(page.getByText('не офіційний сертифікат')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Почати|Пройти ще раз)$/ })).toBeVisible();
+  await expect(page.getByText('Правильні відповіді покажемо наприкінці.')).toBeHidden();
+  await page.getByText('Докладніше').click();
+  await expect(page.getByText('Правильні відповіді покажемо наприкінці.')).toBeVisible();
+
+  await page.goto('/assessment/a1-final');
+  await expect(page.getByRole('heading', { level: 2, name: 'Усі модулі рівня' })).toBeVisible();
+
+  await page.goto('/situations/basics');
+  const roleplay = page.getByRole('link', { name: /Рольова гра/ });
+  await expect(roleplay).toBeVisible();
+  await page.getByRole('tab', { name: /^Діалоги/ }).click();
+  await expect(roleplay).toBeVisible();
+  await roleplay.click();
+  await expect(page).toHaveURL(/\/situations\/basics\/roleplay$/);
+  await expect(page.getByText('Текстом або голосом · до 8 ваших реплік')).toBeVisible();
+  await expect(page.getByText(/Співрозмовника грає AI/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Почати розмову' })).toBeVisible();
+});
+
 test.describe('голос на iPhone', () => {
   test.use({
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/159.0 Mobile/15E148 Safari/604.1',

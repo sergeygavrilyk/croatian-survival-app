@@ -6,7 +6,7 @@ import ErrorState from '@/components/ui/ErrorState';
 import AssessmentListView, { type AssessmentListItem } from '@/components/AssessmentListView';
 import { levelStyle, levelsPresent } from '@/lib/levels';
 import {
-  displayOrder, kindTitle, levelStatus, levelTestSubtitle, midLastModule, pickAssessmentLevel, summarizeAttempts,
+  displayOrder, kindTitle, levelStatus, levelTestSubtitle, midLastModule, moduleTestTitle, pickAssessmentLevel, summarizeAttempts,
   type AttemptRow,
 } from '@/lib/assessment';
 
@@ -65,9 +65,9 @@ export default async function AssessmentsPage({ searchParams }: { searchParams: 
     return {
       slug: t.slug as string,
       kind: t.kind as string,
-      title: kindTitle(t.kind as string, t.cefr as string, mod?.order_index),
+      title: t.kind === 'module' ? moduleTestTitle(t.cefr as string, mod?.order_index, mod?.title_ua) : kindTitle(t.kind as string, t.cefr as string),
       moduleOrder: mod?.order_index ?? null,
-      subtitle: t.kind === 'module' ? mod?.title_ua ?? null : levelTestSubtitle(t.kind as string, level, moduleCount),
+      subtitle: levelTestSubtitle(t.kind as string, level, moduleCount),
       minutes: (t.estimated_minutes as number | null) ?? null,
       attempts: s?.attempts ?? 0,
       bestScore: s?.bestScore ?? null,

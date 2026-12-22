@@ -13,6 +13,7 @@ import AiBadge from '@/components/ui/AiBadge';
 import LevelBadge from '@/components/ui/LevelBadge';
 import AiPanel from '@/components/ui/AiPanel';
 import ProgressBar from '@/components/ui/ProgressBar';
+import Disclosure from '@/components/ui/Disclosure';
 import SessionDone from '@/components/ui/SessionDone';
 import StatTile from '@/components/ui/StatTile';
 import { isLevelAtMost, levelStyle } from '@/lib/levels';
@@ -234,17 +235,7 @@ export default function RoleplayChat({
               </p>
               <p className="mt-1 text-body-lg">{scenario.goalUa}</p>
             </div>
-            <ul className="flex flex-col gap-2 text-label font-normal text-ink-muted">
-              <li className="flex gap-2">
-                <span aria-hidden="true">🎙️</span>Відповідайте хорватською — текстом або голосом.
-              </li>
-              <li className="flex gap-2">
-                <span aria-hidden="true">✨</span>AI виправлятиме лише важливе: зміст, зрозумілість, граматику.
-              </li>
-              <li className="flex gap-2">
-                <span aria-hidden="true">🏁</span>До {MAX_USER_TURNS} ваших реплік, потім — підсумок і помилки для повторення.
-              </li>
-            </ul>
+            <p className="text-label font-normal text-ink-muted">Текстом або голосом · до {MAX_USER_TURNS} ваших реплік</p>
           </Card>
           {error && <ErrorBox text={error} />}
           <Button block onClick={() => void start()} loading={busy}>
@@ -252,6 +243,13 @@ export default function RoleplayChat({
             Почати розмову
           </Button>
           <p className="text-center text-caption text-ink-subtle">Співрозмовника грає AI: його репліки можуть містити неточності.</p>
+          <Disclosure className="rounded-card border border-line bg-surface px-4">
+            <ul className="flex list-disc flex-col gap-1 pl-5">
+              <li>Відповідайте хорватською.</li>
+              <li>AI виправляє лише важливе: зміст, зрозумілість, граматику.</li>
+              <li>Після розмови — підсумок, а помилки чекатимуть у «Помилках».</li>
+            </ul>
+          </Disclosure>
         </main>
       </div>
     );
