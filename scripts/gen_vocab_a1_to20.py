@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Нові слова в уроках A1 (до 20 на урок) · 2026-12-22. Пакет P: m01_m03 (A1.1–A1.3), m04_m07 (A1.4–A1.7), m08_m10 (A1.8–A1.10).
+Нові слова в уроках A1 (до 20 на урок) · 2026-12-22. Пакет P: m01_m03 (A1.1–A1.3), m04_m07 (A1.4–A1.7), m08_m10 (A1.8–A1.10), m11_m13 (A1.11–A1.13 і урок 85).
 
   python3 -B scripts/gen_vocab_a1_to20.py P            →  supabase/data_fixes/20261222_vocab_a1_to20_P.sql
                                                           scripts/dev/seed/seed_vocab_a1_to20_P.sql (наявні слова робочої бази — лише локально / CI)
@@ -9,7 +9,7 @@
 
 Дані — scripts/vocab_a1_to20_P_data.py; знімок робочої бази (лише читання) — scripts/vocab_a1_to20_P_snapshot.json.
 Слова — у кінець списку слів уроку. 1–4 вправи на слова — нові на місці старих того самого виду (старі — DEPRECATED);
-діалоги, решта вправ і їхня кількість (15) — без змін. SQL уже в main — не перезаписується.
+яку саме замінити — третє поле в EX (лема старої вправи; без нього — перша того самого виду); діалоги, решта вправ і їхня кількість (15) — без змін. SQL уже в main — не перезаписується.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ sys.path.insert(0, str(HERE))
 from full_lessons import STOP_UA, fold_ua, q, qj, shuffled, typable, uid  # noqa: E402
 from lexeme_checks import check_batch, check_example, labels_sql, merged_in_main, normalize  # noqa: E402
 
-PACKS = {'m01_m03': 'A1.1–A1.3', 'm04_m07': 'A1.4–A1.7', 'm08_m10': 'A1.8–A1.10'}
+PACKS = {'m01_m03': 'A1.1–A1.3', 'm04_m07': 'A1.4–A1.7', 'm08_m10': 'A1.8–A1.10', 'm11_m13': 'A1.11–A1.13 і 85'}
 PACK = sys.argv[1] if len(sys.argv) > 1 else ''
 if PACK not in PACKS:
     raise SystemExit(f'Вкажіть пакет: {", ".join(PACKS)}')
@@ -79,9 +79,11 @@ def exercises(n: int) -> list[dict]:
     words = [w for w, _ in L['words']] + added(n)
     left = list(L['exercises'])
     out = []
-    for kind, word in D.EX.get(n, []):
+    for kind, word, *instead in D.EX.get(n, []):
         etype, prefix = KIND[kind]
-        old = next(e for e in left if e['type'] == etype and e['question'].startswith(prefix))
+        old = next((e for e in left if e['type'] == etype and e['question'].startswith(prefix) and (not instead or e['lemma'] == instead[0])), None)
+        if old is None:
+            raise SystemExit(f'урок {n}: немає старої вправи {kind} {instead}')
         left.remove(old)
         ua, options = UA[word.lower()], None
         if etype == 'multiple_choice':
@@ -119,7 +121,7 @@ def validate() -> list[str]:
         errors += [f'{lemma}: {m}' for m in check_example(lemma, s, strict_lemma=True)]
     for n in sorted(set(D.NEW) | set(D.EXISTING)):
         k, total = len(added(n)), len(LESSONS[n]['words']) + len(added(n))
-        if total > TARGET:
+        if total > getattr(D, 'TARGETS', {}).get(n, TARGET):
             errors.append(f'урок {n}: {total} слів')
         exs = exercises(n)
         if not 1 <= len(exs) <= 4 or len(exs) > k:

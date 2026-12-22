@@ -105,11 +105,11 @@ select pg_temp.ok((select count(*) from pg_temp.w('123e68fa-291f-5ad6-8403-51db7
   and not exists (select 1 from pg_temp.w('123e68fa-291f-5ad6-8403-51db7020d641') w where w in ('tableta', 'lijek protiv bolova'))
   and (select count(*) from pg_temp.w('123e68fa-291f-5ad6-8403-51db7020d641') w where w in ('prije jela', 'dvaput dnevno')) = 2,
   'Д12, урок 70: без tableta, lijek protiv bolova — prije jela, dvaput dnevno (20 слів)');
-select pg_temp.ok((select count(*) from pg_temp.w('d9ef1de4-f4db-590e-bafd-474f84c8e03f')) = 15
+select pg_temp.ok((select count(*) from pg_temp.w('d9ef1de4-f4db-590e-bafd-474f84c8e03f')) = 20
   and not exists (select 1 from pg_temp.w('d9ef1de4-f4db-590e-bafd-474f84c8e03f') w where w in ('katedrala', 'zidine'))
   and (select count(*) from pg_temp.w('d9ef1de4-f4db-590e-bafd-474f84c8e03f') w where w in ('gotički', 'renesansni')) = 2,
-  'Д13, урок 94: без katedrala, zidine — gotički, renesansni (15 слів); katedrala, zidine лишаються в A0 «Старе місто»');
-select pg_temp.ok((select count(*) from pg_temp.w('11b565a4-1e2a-50d2-8d9d-c05e84371402')) = 16
+  'Д13, урок 94: без katedrala, zidine — gotički, renesansni (20 слів); katedrala, zidine лишаються в A0 «Старе місто»');
+select pg_temp.ok((select count(*) from pg_temp.w('11b565a4-1e2a-50d2-8d9d-c05e84371402')) = 20
   and not exists (select 1 from pg_temp.w('11b565a4-1e2a-50d2-8d9d-c05e84371402') w
                    where w in ('polagati', 'položiti', 'svjedodžba', 'uvjerenje', 'priznavanje'))
   and (select count(*) from pg_temp.w('11b565a4-1e2a-50d2-8d9d-c05e84371402') w
@@ -117,7 +117,7 @@ select pg_temp.ok((select count(*) from pg_temp.w('11b565a4-1e2a-50d2-8d9d-c05e8
   and pg_temp.n($q$select 1 from public.conversations where lesson_id = '11b565a4-1e2a-50d2-8d9d-c05e84371402' and status = 'PUBLISHED'
        and title_hr in ('U školi stranih jezika', 'Prvi sat')$q$) = 2
   and (select status from public.conversations where id = '8334cf71-db86-5617-87b7-e8a7d9921162') = 'DEPRECATED',
-  'Д2, урок 105: запис на курс і перше заняття — без іспиту й визнання; «Poslije ispita» → «Prvi sat» (16 слів)');
+  'Д2, урок 105: запис на курс і перше заняття — без іспиту й визнання; «Poslije ispita» → «Prvi sat» (20 слів)');
 select pg_temp.ok(pg_temp.n($q$select 1 from public.lesson_items li join public.lessons l on l.id = li.lesson_id and l.level_code = 'A1' and l.status = 'PUBLISHED'
    join public.lexemes x on x.id = li.item_id
   where li.item_type = 'lexeme' and lower(x.lemma) in ('bruto', 'neto', 'porez', 'doprinosi', 'platna lista', 'tableta', 'lijek protiv bolova',
