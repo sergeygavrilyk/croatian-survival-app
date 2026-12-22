@@ -119,6 +119,9 @@ class Course:
     errors: list = field(default_factory=list)
     # вправи на слова: кількість «що означає», «як хорватською», «напишіть» (для уроків на 20–25 слів — більше)
     vocab_counts: tuple = (2, 1, 2)
+    # діалоги за рівнем (без анотації типу — це не поля dataclass; підклас рівня перевизначає): кількість і реплік у кожному
+    SCENES = 2
+    TURNS = (4, 6)
 
     # ------------------------------------------------------------ переклади
     def lemma_of(self, word: str) -> str:
@@ -179,15 +182,15 @@ class Course:
         for word in words:
             if word.lower() not in self.lex:
                 self.errors.append(f'{w}: слова «{word}» немає ні в знімку бази, ні серед нових')
-        if len(L['scenes']) != 2:
-            self.errors.append(f'{w}: потрібні 2 діалоги')
+        if len(L['scenes']) != self.SCENES:
+            self.errors.append(f'{w}: діалогів {len(L["scenes"])} (має бути {self.SCENES})')
         texts = []
         for si, (s_ua, s_hr, turns) in enumerate(L['scenes'], 1):
             sw = f'{w}.scene{si}'
             self.check_ua(s_ua, sw)
             self.check_hr(s_hr, sw)
-            if not (4 <= len(turns) <= 6):
-                self.errors.append(f'{sw}: {len(turns)} реплік (має бути 4–6)')
+            if not (self.TURNS[0] <= len(turns) <= self.TURNS[1]):
+                self.errors.append(f'{sw}: {len(turns)} реплік (має бути {self.TURNS[0]}–{self.TURNS[1]})')
             for speaker, hr, ua in turns:
                 self.check_hr(speaker, sw + '.speaker')
                 self.check_hr(hr, sw + '.turn')
