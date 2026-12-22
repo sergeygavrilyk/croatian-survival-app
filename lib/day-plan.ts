@@ -15,6 +15,8 @@ export interface PlanLesson {
   title: string;
   moduleOrder: number;
   minutes: number;
+  /** Урок короткого модуля під мету, поза рівнем */
+  forGoal?: boolean;
 }
 
 export interface PlanPractice {
@@ -47,7 +49,7 @@ export interface DayPlanInput {
   reviewedToday: number;
   /** Уроки, пройдені сьогодні, за часом */
   completedToday: readonly PlanLesson[];
-  /** Наступні за програмою, по порядку */
+  /** Наступні, по порядку: програма й уроки під мету (upcomingLessons) */
   upcoming: readonly PlanLesson[];
   /** Урок за метою наперед — лише коли практика за метою закінчилась */
   ahead: PlanLesson | null;

@@ -19,6 +19,27 @@ export const GOAL_MODULES = {
   study: { A0: [2], A1: [12], A2: [2] },
 } satisfies Record<LearningGoal, LevelModules>;
 
+/**
+ * Короткий модуль під мету (`modules.track = 'extra'`): у рівень і перевірки не входить, тож у GOAL_MODULES його немає.
+ * «План на сьогодні» пропонує його людині з цією головною метою — по уроку після модулів рівня з `after`.
+ */
+export interface GoalTrack {
+  /** modules.order_index у рівні */
+  module: number;
+  /** Урок 1 — після першого модуля з переліку, урок 2 — після другого… */
+  after: readonly number[];
+}
+
+export const GOAL_TRACKS: Partial<Record<LearningGoal, Partial<Record<LevelCode, GoalTrack>>>> = {
+  work: { A0: { module: 12, after: [2, 3, 4, 5, 6] } },
+  study: { A0: { module: 13, after: [2, 3, 4, 5, 6] } },
+};
+
+/** Модуль під мету на цьому рівні; немає — null. */
+export function goalTrack(goal: LearningGoal | null, level: string): GoalTrack | null {
+  return (goal && GOAL_TRACKS[goal]?.[level as LevelCode]) ?? null;
+}
+
 /** Частка завдань середини / фіналу з модулів мети */
 export const GOAL_SHARE = 1 / 3;
 

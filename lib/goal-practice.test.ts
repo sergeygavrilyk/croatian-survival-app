@@ -14,6 +14,7 @@ import {
   phraseSets,
   pickPractice,
   practiceHref,
+  upcomingLessons,
   withMainGoal,
   type DialogueRow,
   type DialogueTurn,
@@ -132,6 +133,7 @@ test('матеріал практики: свій рівень — лише пр
 
 test('номер уроку з назви', () => {
   assert.equal(lessonNumber('Урок 12: Ким ви працюєте?'), 'урок 12');
+  assert.equal(lessonNumber('Робота 1: Хто є хто на роботі'), 'урок «Робота 1»');
   assert.equal(lessonNumber('Повторення'), 'Повторення');
 });
 
@@ -188,4 +190,48 @@ test('«Ситуації»: теми мети — першою групою, б�
   assert.equal(out[0].label, 'Для вашої мети · Робота');
   assert.deepEqual(groupsForGoal(groups, null), groups);
   assert.deepEqual(groupsForGoal(groups, 'study'), groups); // ситуацій мети ще немає
+});
+
+test('практика з модуля під мету: лише своєї мети й лише пройдені уроки, також після переходу на A1', () => {
+  const keys = (over: Partial<PracticeSource>) =>
+    buildPracticeItems(
+      source({
+        dialogues: [
+          dlg(1, 'A0', { track: 'extra', module_order: 12 }),
+          dlg(2, 'A0', { track: 'extra', module_order: 12 }),
+          dlg(3, 'A0', { track: 'extra', module_order: 13 }),
+          dlg(4, 'A0', { track: 'adult', module_order: 12 }),
+        ],
+        completedLessons: new Set(['L1', 'L3', 'L4']),
+        ...over,
+      }),
+    ).map((i) => i.key);
+  assert.deepEqual(keys({ level: 'A0' }), [`dlg_${ID(1)}`]);
+  assert.deepEqual(keys({ level: 'A1' }), [`dlg_${ID(1)}`]);
+  assert.deepEqual(keys({ level: 'A0', goal: 'study' }), [`dlg_${ID(3)}`]);
+  assert.deepEqual(keys({ level: 'A0', goal: 'travel' }), []);
+});
+
+test('уроки під мету: по одному після A0.2–A0.6; далеко в рівні — по черзі з програмою', () => {
+  const lessons = [1, 2, 3, 4, 5, 6, 7, 8].map((m) => L(`m${m}`, m));
+  const goalLessons = [3, 1, 2, 5, 4].map((n) => L(`w${n}`, 12, n));
+  const queue = (done: string[], over: Partial<Parameters<typeof upcomingLessons>[0]> = {}) =>
+    upcomingLessons({ goal: 'work', level: 'A0', lessons, goalLessons, completed: new Set(done), last: done.at(-1) ?? null, count: 2, ...over }).map((l) => l.id);
+
+  assert.deepEqual(queue([]), ['m1', 'm2']);
+  assert.deepEqual(queue(['m1', 'm2']), ['w1', 'm3']);
+  assert.deepEqual(queue(['m1', 'm2', 'w1']), ['m3', 'w2']);
+  // увесь курс по одному: урок під мету — одразу після свого модуля
+  const all: string[] = [];
+  for (let next = queue(all)[0]; next; next = queue(all)[0]) all.push(next);
+  assert.deepEqual(all, ['m1', 'm2', 'w1', 'm3', 'w2', 'm4', 'w3', 'm5', 'w4', 'm6', 'w5', 'm7', 'm8']);
+
+  // мету обрали, коли пройдено шість модулів: через один, а в кінці рівня — решта підряд
+  const late = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'];
+  assert.deepEqual(queue(late, { count: 9 }), ['w1', 'm7', 'w2', 'm8', 'w3', 'w4', 'w5']);
+
+  // інша мета, інший рівень або модуля ще немає в базі — лише програма
+  assert.deepEqual(queue(['m1', 'm2'], { goal: 'travel' }), ['m3', 'm4']);
+  assert.deepEqual(queue(['m1', 'm2'], { goal: null }), ['m3', 'm4']);
+  assert.deepEqual(queue(['m1', 'm2'], { goalLessons: [] }), ['m3', 'm4']);
 });

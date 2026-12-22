@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
 import { DEFAULT_TIME_ZONE, activityWeek, dayKey, learningStreak } from '@/lib/progress';
 import { buildDayPlan, type PlanLesson } from '@/lib/day-plan';
-import { aheadLesson, isGoal, mainGoal } from '@/lib/goal-practice';
+import { aheadLesson, isGoal, isGoalTrack, mainGoal, upcomingLessons } from '@/lib/goal-practice';
 import { pickTodayPractice, practiceHistory, readGoalContent } from '@/lib/goal-practice-repo-supabase';
 import { displayName, greetingFor, nextLesson, suggestAssessment, todayLevel, type TodayAssessment, type TodayLesson } from '@/lib/today';
 import { midLastModule } from '@/lib/assessment';
@@ -138,20 +138,24 @@ export default async function TodayPage() {
   ]);
 
   // Лише модулі рівня: «Поза рівнем» не пропонуємо, не рахуємо, і фінал на них не чекає (lib/module-track.ts)
-  const lessons: TodayLesson[] = ((lessonsRes.data ?? []) as LessonRow[]).flatMap((row) => {
+  // Виняток — модуль під головну мету: його уроки йдуть у план, але не в прогрес рівня
+  const lessons: TodayLesson[] = [];
+  const goalLessons: TodayLesson[] = [];
+  for (const row of (lessonsRes.data ?? []) as LessonRow[]) {
     const unit = one(row.units);
     const mod = one(unit?.modules ?? null);
-    if (!isCoreTrack(mod?.track)) return [];
-    return [{
+    const order = mod?.order_index ?? 0;
+    const list = isCoreTrack(mod?.track) ? lessons : isGoalTrack(goal, level, mod?.track, order) ? goalLessons : null;
+    list?.push({
       id: row.id,
       title_ua: row.title_ua,
       order_index: row.order_index ?? 0,
       unit_order: unit?.order_index ?? 0,
-      module_order: mod?.order_index ?? 0,
+      module_order: order,
       module_id: mod?.id ?? null,
       module_title: mod?.title_ua ?? null,
-    }];
-  });
+    });
+  }
   const minutesOf = new Map(((lessonsRes.data ?? []) as LessonRow[]).map((r) => [r.id, r.estimated_minutes ?? DEFAULT_LESSON_MINUTES]));
   const completed = new Set(((doneRes.data ?? []) as Array<{ lesson_id: string }>).map((r) => r.lesson_id));
   const next = nextLesson(lessons, completed);
@@ -177,29 +181,38 @@ export default async function TodayPage() {
     (readingsRes.data ?? []) as Array<{ text_id: string; completed_at: string | null }>,
     timeZone,
   );
-  const openModules = new Set(lessons.filter((l) => !completedBefore.has(l.id)).map((l) => l.module_order));
+  const planned = [...lessons, ...goalLessons];
+  const openModules = new Set(planned.filter((l) => !completedBefore.has(l.id)).map((l) => l.module_order));
   const practice = goal
     ? await pickTodayPractice(supabase, goalContent, {
         goal,
         level,
         completedLessons: completedBefore,
-        completedModules: new Set(lessons.map((l) => l.module_order).filter((m) => !openModules.has(m))),
+        completedModules: new Set(planned.map((l) => l.module_order).filter((m) => !openModules.has(m))),
         history,
         today,
       })
     : null;
 
+  const goalIds = new Set(goalLessons.map((l) => l.id));
   const planLesson = (l: TodayLesson): PlanLesson => ({
     id: l.id,
     title: l.title_ua,
     moduleOrder: l.module_order,
     minutes: minutesOf.get(l.id) ?? DEFAULT_LESSON_MINUTES,
+    forGoal: goalIds.has(l.id),
   });
+  const byId = new Map(planned.map((l) => [l.id, l]));
+  const last = doneRows
+    .filter((r) => r.completed_at && byId.has(r.lesson_id))
+    .reduce<(typeof doneRows)[number] | null>((a, r) => (a && a.completed_at! >= r.completed_at! ? a : r), null);
+  const upcoming = upcomingLessons({ goal, level, lessons, goalLessons, completed, last: last?.lesson_id ?? null, count: 2 });
   // Наперед — лише коли практики справді немає, а не коли її не вдалося прочитати
+  const goalLessonNext = upcoming.length > 0 && goalIds.has(upcoming[0].id);
   const ahead =
-    goal && practice && !practice.failed && !practice.practice ? aheadLesson(goal, level, lessons, completed, next.lesson) : null;
-  const byId = new Map(lessons.map((l) => [l.id, l]));
-  const nextAfter = next.lesson ? nextLesson(lessons, new Set([...completed, next.lesson.id])).lesson : null;
+    goal && practice && !practice.failed && !practice.practice && !goalLessonNext
+      ? aheadLesson(goal, level, lessons, completed, next.lesson)
+      : null;
   const yesterday = dayKey(new Date(now.getTime() - 24 * 60 * 60 * 1000), timeZone);
   const dueCount = Math.max(0, (dueRes.count ?? 0) - hiddenDue);
   const plan = buildDayPlan({
@@ -210,7 +223,7 @@ export default async function TodayPage() {
       .filter((r) => isToday(r.completed_at) && byId.has(r.lesson_id))
       .sort((a, b) => (a.completed_at ?? '').localeCompare(b.completed_at ?? ''))
       .map((r) => planLesson(byId.get(r.lesson_id)!)),
-    upcoming: [next.lesson, nextAfter].filter((l) => l !== null).map(planLesson),
+    upcoming: upcoming.map(planLesson),
     ahead: ahead && planLesson(ahead),
     practice: practice?.practice ?? null,
     practiceDone: practice?.done ?? false,

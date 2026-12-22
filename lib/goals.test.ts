@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GOAL_MODULES, GOAL_SHARE, goalModules } from './goals.ts';
+import { GOAL_MODULES, GOAL_SHARE, GOAL_TRACKS, goalModules, goalTrack } from './goals.ts';
 import { LEARNING_GOALS } from './onboarding.ts';
 
 test('мети: кожна мета з онбордингу має мапу модулів, номери в межах рівня', () => {
@@ -37,4 +37,18 @@ test('мети: модулі A2 v2 (2026-11-15) — за темою модуля
   assert.deepEqual(goalModules(['travel'], 'A2'), [1, 11]);
   assert.deepEqual(goalModules(['documents', 'daily_life'], 'A2'), [6, 7, 8, 9, 12]);
   assert.deepEqual(goalModules(['social'], 'A2'), [4, 10, 13]);
+});
+
+test('модулі під мету: поза перевірками рівня, відкриваються за зростанням', () => {
+  assert.equal(goalTrack('work', 'A0')?.module, 12);
+  assert.equal(goalTrack('study', 'A0')?.module, 13);
+  assert.equal(goalTrack('work', 'A1'), null);
+  assert.equal(goalTrack('travel', 'A0'), null);
+  assert.equal(goalTrack(null, 'A0'), null);
+  for (const [goal, levels] of Object.entries(GOAL_TRACKS)) {
+    for (const [level, t] of Object.entries(levels)) {
+      assert.ok(!goalModules([goal], level).includes(t.module), `${goal} ${level}: у перевірки рівня не потрапляє`);
+      assert.deepEqual([...t.after], [...t.after].sort((a, b) => a - b), `${goal} ${level}`);
+    }
+  }
 });

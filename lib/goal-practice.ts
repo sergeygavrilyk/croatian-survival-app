@@ -5,9 +5,9 @@
  * й нижчих, тексти пройдених модулів. Коли й що практикували — події `review_completed` із source = 'goal'.
  */
 import { countUk } from './format.ts';
-import { goalModules } from './goals.ts';
+import { goalModules, goalTrack } from './goals.ts';
 import { LEVEL_CODES } from './levels.ts';
-import { isCoreTrack } from './module-track.ts';
+import { isCoreTrack, moduleTrack } from './module-track.ts';
 import type { LearningGoal } from './onboarding.ts';
 
 /** Мета → ситуації (`conversations`, `phrases`, `reading_texts`). «Навчання» — ще й діалоги модулів мети. */
@@ -235,8 +235,11 @@ export function buildPracticeItems(src: PracticeSource): PracticeItem[] {
 
   for (const d of src.dialogues) {
     const l = d.lesson;
-    if (!known(d.level) || (l && !isCoreTrack(l.track))) continue;
-    if (l && levelIndex(d.level) === own && !src.completedLessons.has(l.id)) continue;
+    if (!known(d.level)) continue;
+    const core = !l || isCoreTrack(l.track);
+    if (l && !core && !isGoalTrack(src.goal, d.level, l.track, l.module_order)) continue;
+    // Модуль під мету могли й не проходити, тож і на нижчому рівні — лише пройдене
+    if (l && (levelIndex(d.level) === own || !core) && !src.completedLessons.has(l.id)) continue;
     items.push({
       key: `dlg_${d.id}`,
       kind: 'dialogue',
@@ -274,10 +277,68 @@ export function buildPracticeItems(src: PracticeSource): PracticeItem[] {
   return items;
 }
 
-/** «Урок 12: Ким ви працюєте?» → «урок 12». */
+/** «Урок 12: Ким ви працюєте?» → «урок 12»; урок під мету «Робота 1: Хто є хто» → «урок «Робота 1»». */
 export function lessonNumber(title: string): string {
   const n = /^Урок\s+(\d+)/i.exec(title)?.[1];
-  return n ? `урок ${n}` : title;
+  if (n) return `урок ${n}`;
+  const own = /^(\p{L}+\s+\d+):/u.exec(title)?.[1];
+  return own ? `урок «${own}»` : title;
+}
+
+// ---------------------------------------------------------------- короткий модуль під мету (поза рівнем)
+/** Чи це модуль під цю мету: лише `extra` і лише з номером із GOAL_TRACKS. */
+export function isGoalTrack(goal: LearningGoal | null, level: string | null, track: unknown, moduleOrder: number): boolean {
+  return moduleTrack(track) === 'extra' && goalTrack(goal, level ?? '')?.module === moduleOrder;
+}
+
+const byProgram = (a: GoalLesson, b: GoalLesson): number =>
+  a.module_order - b.module_order || a.unit_order - b.unit_order || a.order_index - b.order_index;
+
+/** Перший непройдений урок модуля під мету, якщо його модуль рівня вже пройдено; інакше — null. */
+function openGoalLesson<T extends GoalLesson>(
+  after: readonly number[],
+  lessons: readonly T[],
+  goalLessons: readonly T[],
+  completed: ReadonlySet<string>,
+): T | null {
+  const ordered = [...goalLessons].sort(byProgram);
+  const at = ordered.findIndex((l) => !completed.has(l.id));
+  const gate = after[Math.min(at, after.length - 1)];
+  const before = lessons.filter((l) => l.module_order === gate);
+  return at >= 0 && before.length > 0 && before.every((l) => completed.has(l.id)) ? ordered[at] : null;
+}
+
+/**
+ * Наступні уроки для плану: програма, а щойно відкрився урок під мету — спершу він. Хто вже далеко в рівні,
+ * відкриває кілька одразу: тоді по черзі з програмою, а не блоком (`last` — урок, пройдений останнім).
+ */
+export function upcomingLessons<T extends GoalLesson>(input: {
+  goal: LearningGoal | null;
+  level: string;
+  /** Уроки рівня */
+  lessons: readonly T[];
+  /** Уроки модуля під мету */
+  goalLessons: readonly T[];
+  completed: ReadonlySet<string>;
+  last: string | null;
+  count: number;
+}): T[] {
+  const program = [...input.lessons].sort(byProgram);
+  const track = goalTrack(input.goal, input.level);
+  const goalIds = new Set(input.goalLessons.map((l) => l.id));
+  const done = new Set(input.completed);
+  let last = input.last;
+  const out: T[] = [];
+  while (out.length < input.count) {
+    const next = program.find((l) => !done.has(l.id)) ?? null;
+    const own = track && openGoalLesson(track.after, input.lessons, input.goalLessons, done);
+    const pick = own && !(next && last !== null && goalIds.has(last)) ? own : next;
+    if (!pick) break;
+    out.push(pick);
+    done.add(pick.id);
+    last = pick.id;
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- урок за метою наперед
