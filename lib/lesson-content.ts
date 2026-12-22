@@ -5,6 +5,7 @@
  */
 import { examplesFrom, lessonPitfalls, type TypicalError } from './interference.ts';
 import { labelChips, readLabels, type LexemeLabels } from './lexeme-labels.ts';
+import { parseNativeAudio, type NativeAudioLink } from './native-audio.ts';
 import { recognitionLexemeIds, withoutProductionFor } from './recognition.ts';
 
 export interface LessonWord {
@@ -80,6 +81,8 @@ export interface LessonContent {
   exercises: LessonExerciseRow[];
   /** Типові помилки українців для теми граматики й слів уроку (§19); показуємо на етапі «Граматика» */
   pitfalls?: TypicalError[];
+  /** «Послухати носія» — записи місцевих мовців на зовнішньому сайті; лише в уроках, де вони є */
+  nativeAudio?: NativeAudioLink[];
 }
 
 /** Рядки бази, з яких збирається урок (кожен запит — у page.tsx). */
@@ -119,6 +122,8 @@ export interface LessonRows {
   }>;
   /** linguistic_errors (сирі: examples — jsonb) */
   errors: ReadonlyArray<Omit<TypicalError, 'examples'> & { examples: unknown }>;
+  /** lessons.external_links (M35, сирий jsonb); необов'язково: немає колонки чи збій — урок без картки */
+  externalLinks?: unknown;
 }
 
 export type LessonItemIds = { lexemeIds: string[]; exerciseIds: string[]; grammarIds: string[] };
@@ -221,7 +226,9 @@ export function buildLessonContent(rows: LessonRows): LessonContent {
     2,
   );
 
-  return { lesson, words, dialogues, grammar, exercises, pitfalls };
+  const nativeAudio = parseNativeAudio(rows.externalLinks);
+
+  return { lesson, words, dialogues, grammar, exercises, pitfalls, ...(nativeAudio.length > 0 ? { nativeAudio } : {}) };
 }
 
 /** Чи схожа офлайн-копія на вміст уроку (стара копія іншого формату — відкидаємо, а не ламаємо урок). */
@@ -238,6 +245,7 @@ export function isLessonContent(v: unknown): v is LessonContent {
     Array.isArray(c.dialogues) &&
     Array.isArray(c.grammar) &&
     Array.isArray(c.exercises) &&
-    (c.pitfalls === undefined || Array.isArray(c.pitfalls))
+    (c.pitfalls === undefined || Array.isArray(c.pitfalls)) &&
+    (c.nativeAudio === undefined || Array.isArray(c.nativeAudio))
   );
 }
