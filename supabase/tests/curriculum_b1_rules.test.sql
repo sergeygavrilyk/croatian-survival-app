@@ -61,22 +61,30 @@ create or replace function pg_temp.rules() returns text language sql as $$
 
 select pg_temp.ok(pg_temp.rules() = '', 'пробний урок за правилами — без порушень: ' || pg_temp.rules());
 
-savepoint s;
-delete from public.conversations where id = 'b1000000-0000-4000-8000-000000000103';
-select pg_temp.ok(pg_temp.rules() = 'діалогів не 3', 'два діалоги — порушення');
-rollback to s;
-delete from public.conversation_turns where conversation_id = 'b1000000-0000-4000-8000-000000000101' and order_index = 8;
-select pg_temp.ok(pg_temp.rules() = 'реплік не 8–10', 'сім реплік — порушення');
-rollback to s;
-update public.conversations set situation = null where id = 'b1000000-0000-4000-8000-000000000102';
-select pg_temp.ok(pg_temp.rules() = 'діалог без коду ситуації', 'діалог без ситуації — порушення');
-rollback to s;
-delete from public.lesson_items where lesson_id = 'b1000000-0000-4000-8000-000000000003' and item_type = 'lexeme' and order_index > 4;
-select pg_temp.ok(pg_temp.rules() like '%слів не 20–25%' and pg_temp.rules() like '%словосполучень менше 5%', 'чотири слова — порушення обох правил про слова');
-rollback to s;
-delete from public.lesson_items where lesson_id = 'b1000000-0000-4000-8000-000000000003' and order_index = 101;
-select pg_temp.ok(pg_temp.rules() = 'обов''язкових вправ не 15', '14 вправ — порушення');
-rollback to s;
+-- Зламати пробний урок командою q, прочитати порушення, скасувати зміну (підблок з exception — без savepoint: його не дозволяє «Apply SQL»)
+create or replace function pg_temp.broken(q text) returns text language plpgsql as $$
+declare r text;
+begin
+  begin
+    execute q;
+    r := pg_temp.rules();
+    raise exception 'undo' using errcode = 'P0B1X';
+  exception when sqlstate 'P0B1X' then null;
+  end;
+  return r;
+end $$;
+
+select pg_temp.ok(pg_temp.broken($q$delete from public.conversations where id = 'b1000000-0000-4000-8000-000000000103'$q$) = 'діалогів не 3',
+  'два діалоги — порушення');
+select pg_temp.ok(pg_temp.broken($q$delete from public.conversation_turns where conversation_id = 'b1000000-0000-4000-8000-000000000101' and order_index = 8$q$)
+  = 'реплік не 8–10', 'сім реплік — порушення');
+select pg_temp.ok(pg_temp.broken($q$update public.conversations set situation = null where id = 'b1000000-0000-4000-8000-000000000102'$q$)
+  = 'діалог без коду ситуації', 'діалог без ситуації — порушення');
+select pg_temp.ok(r like '%слів не 20–25%' and r like '%словосполучень менше 5%', 'чотири слова — порушення обох правил про слова')
+  from pg_temp.broken($q$delete from public.lesson_items where lesson_id = 'b1000000-0000-4000-8000-000000000003' and item_type = 'lexeme' and order_index > 4$q$) r;
+select pg_temp.ok(pg_temp.broken($q$delete from public.lesson_items where lesson_id = 'b1000000-0000-4000-8000-000000000003' and order_index = 101$q$)
+  = 'обов''язкових вправ не 15', '14 вправ — порушення');
+select pg_temp.ok(pg_temp.rules() = '', 'після проб пробний урок знову без порушень');
 
 select 'ALL TESTS PASSED' as result;
 rollback;
