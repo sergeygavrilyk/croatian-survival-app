@@ -17,7 +17,7 @@ export interface RoleplayScenario {
   goalUa: string;
 }
 
-/** Сценарії для 15 ситуацій (§52). Тексти українською — наш контент; хорватську генерує AI під рівень. */
+/** Сценарії для всіх ситуацій з lib/situations.ts (§52). Тексти українською — наш контент; хорватську генерує AI під рівень. */
 export const SCENARIOS: Record<string, RoleplayScenario> = {
   basics: { situation: 'basics', aiRoleHr: 'susjed', aiRoleUa: 'сусід', settingUa: 'Ви вперше зустріли сусіда біля під\'їзду.', goalUa: 'Привітайтеся, назвіть себе, скажіть, звідки ви, і попрощайтеся.' },
   shopping: { situation: 'shopping', aiRoleHr: 'prodavačica', aiRoleUa: 'продавчиня', settingUa: 'Ви в продуктовому магазині або на ринку.', goalUa: 'Купіть 1 кг яблук і хліб, дізнайтеся ціну й розрахуйтеся.' },
@@ -34,6 +34,13 @@ export const SCENARIOS: Record<string, RoleplayScenario> = {
   it_work: { situation: 'it_work', aiRoleHr: 'voditelj tima', aiRoleUa: 'керівник команди', settingUa: 'Щоденний мітинг ІТ-команди.', goalUa: 'Розкажіть, що зробили вчора, що робите сьогодні і чи є блокери.' },
   travel: { situation: 'travel', aiRoleHr: 'recepcionar', aiRoleUa: 'адміністратор готелю', settingUa: 'Ви приїхали в готель у Задарі.', goalUa: 'Поселіться в номер, спитайте про сніданок і паркування.' },
   small_talk: { situation: 'small_talk', aiRoleHr: 'susjeda', aiRoleUa: 'сусідка', settingUa: 'Ви зустріли сусідку в ліфті.', goalUa: 'Підтримайте коротку розмову про погоду і вихідні.' },
+  opinions: { situation: 'opinions', aiRoleHr: 'kolegica Darja', aiRoleUa: 'колега Дар\'я', settingUa: 'Обідня перерва. Дар\'я пропонує перейти на чотириденний робочий тиждень.', goalUa: 'Висловте думку з двома аргументами, частково погодьтеся з Дар\'єю й підсумуйте, до чого ви дійшли.' },
+  education: { situation: 'education', aiRoleHr: 'kolegica iz Hrvatske', aiRoleUa: 'колега-хорватка', settingUa: 'Хорватська колега розпитує вас про школу в Україні.', goalUa: 'Порівняйте школу в Україні й Хорватії: назвіть одну спільну рису й дві відмінності, поставте одне запитання.' },
+  media: { situation: 'media', aiRoleHr: 'prijatelj', aiRoleUa: 'друг', settingUa: 'Ви щойно прочитали новину на порталі: у місті відкривають нову трамвайну лінію.', goalUa: 'Перекажіть новину, скажіть, звідки ви про це знаєте і що про це думаєте.' },
+  culture: { situation: 'culture', aiRoleHr: 'susjed iz Zadra', aiRoleUa: 'сусід із Задара', settingUa: 'Сусід запросив вас на каву й питає про українські звичаї.', goalUa: 'Розкажіть про одну українську традицію й розпитайте про схожу хорватську.' },
+  society: { situation: 'society', aiRoleHr: 'stariji susjed', aiRoleUa: 'старший сусід', settingUa: 'Сусід вважає, що молоді краще виїхати за кордон.', goalUa: 'Ввічливо заперечте, наведіть два приклади й вислухайте думку сусіда.' },
+  environment: { situation: 'environment', aiRoleHr: 'predstavnica stanara', aiRoleUa: 'представниця мешканців', settingUa: 'Збори мешканців вашого будинку.', goalUa: 'Запропонуйте, як зменшити кількість сміття й рахунки за енергію, і домовтеся про перший крок.' },
+  helping: { situation: 'helping', aiRoleHr: 'službenica u uredu', aiRoleUa: 'службовиця в установі', settingUa: 'Ви прийшли в установу разом із землячкою, яка ще не говорить хорватською.', goalUa: 'Поясніть, що потрібно землячці, дізнайтеся, які документи принести, і перепитайте незрозуміле.' },
 };
 
 export function getScenario(situation: string): RoleplayScenario | null {

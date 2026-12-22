@@ -151,6 +151,9 @@ class CourseA2(Course):
     """Як курс A1 v3 (вправи на слова — спершу однозначні для «як хорватською» / «напишіть»), але одна «прослухайте і складіть»
     замінена на «прослухайте діалог чи оголошення» (рішення власника 2026-11-12)."""
 
+    TURNS = (6, 8)      # не менше 6 реплік (2026-11-15, пакет gen_a2_v2_dialogues_fix.py)
+    SHORT_FROM = SHORT_FROM
+
     STOP_A2 = STOP_UA | {'про', 'за', 'по', 'із', 'зі', 'без', 'при', 'після', 'перед', 'або', 'і', 'й', 'та', 'а', 'не', 'щоб', 'через',
                          'під', 'над', 'між', 'кого', 'кому', 'чого', 'когось', 'комусь', 'щось', 'себе', 'собі', 'свій', 'своє'}
 
@@ -244,7 +247,7 @@ class CourseA2(Course):
             self.errors.append(f'{w}: менше двох цілей')
         if L['situation'] not in self.situations:
             self.errors.append(f'{w}: невідома ситуація {L["situation"]!r}')
-        if L['grammar'] not in D.GRAMMAR:
+        if L['grammar'] not in self.grammar_keys:
             self.errors.append(f'{w}: невідома граматика {L["grammar"]!r}')
         words = L['words']
         lo, hi = self.words_range
@@ -255,15 +258,15 @@ class CourseA2(Course):
         for word in words:
             if word.lower() not in self.lex:
                 self.errors.append(f'{w}: слова «{word}» немає ні в знімку бази, ні серед нових')
-        if len(L['scenes']) != 2:
-            self.errors.append(f'{w}: потрібні 2 діалоги')
+        if len(L['scenes']) != self.SCENES:
+            self.errors.append(f'{w}: діалогів {len(L["scenes"])} (має бути {self.SCENES})')
         texts = []
         for si, (s_ua, s_hr, turns) in enumerate(L['scenes'], 1):
             sw = f'{w}.scene{si}'
             self.check_ua(s_ua, sw)
             self.check_hr(s_hr, sw)
-            if not (6 <= len(turns) <= 8):  # не менше 6 реплік (2026-11-15, пакет gen_a2_v2_dialogues_fix.py)
-                self.errors.append(f'{sw}: {len(turns)} реплік (має бути 6–8)')
+            if not (self.TURNS[0] <= len(turns) <= self.TURNS[1]):
+                self.errors.append(f'{sw}: {len(turns)} реплік (має бути {self.TURNS[0]}–{self.TURNS[1]})')
             for speaker, hr, ua in turns:
                 self.check_hr(speaker, sw + '.speaker')
                 self.check_hr(hr, sw + '.turn')
@@ -290,7 +293,7 @@ class CourseA2(Course):
         for ua, hr in L['speak']:
             self.check_ua(ua, w + '.speak')
             self.check_hr(hr, w + '.speak')
-        self.errors += [f'{w}.listening: {e}' for e in check_listening(listening_task(L), key[0])]
+        self.errors += [f'{w}.listening: {e}' for e in check_listening(listening_task(L), key[0], self.SHORT_FROM, self.level)]
 
 
 def listening_task(L: dict) -> dict:
@@ -309,7 +312,7 @@ def listening_answer(t: dict) -> str:
     return '; '.join(qq['options'][qq['correct']] if 'options' in qq else qq['answer_text'] for qq in t['questions'])
 
 
-def check_listening(t: dict, module: int) -> list[str]:
+def check_listening(t: dict, module: int, short_from: int = SHORT_FROM, level: str = LEVEL) -> list[str]:
     e = []
     if t['kind'] not in LISTEN_Q:
         e.append(f'невідомий вид {t["kind"]}')
@@ -341,10 +344,10 @@ def check_listening(t: dict, module: int) -> list[str]:
         elif not qq['answer_text'].strip():
             e.append(f'порожня коротка відповідь: {qq["q_ua"]}')
     shorts = sum('answer_text' in qq for qq in t['questions'])
-    if module >= SHORT_FROM and shorts != 1:
-        e.append(f'з A2.{SHORT_FROM} одне запитання — коротка відповідь (зараз {shorts})')
-    if module < SHORT_FROM and shorts:
-        e.append(f'коротка відповідь — лише з A2.{SHORT_FROM}')
+    if module >= short_from and shorts != 1:
+        e.append(f'з {level}.{short_from} одне запитання — коротка відповідь (зараз {shorts})')
+    if module < short_from and shorts:
+        e.append(f'коротка відповідь — лише з {level}.{short_from}')
     if len(correct) >= 2 and len(set(correct)) < 2:
         e.append('правильна відповідь завжди на тому самому місці')
     return e

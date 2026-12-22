@@ -6,10 +6,13 @@ import {
   SITUATIONS,
   SITUATION_GROUPS,
   groupSituations,
+  isKnownSituation,
   levelFilterOptions,
   matchesLevel,
   situationCounts,
+  situationInfo,
   sortedLevels,
+  summarizeSituations,
 } from './situations.ts';
 
 test('Групи: кожна відома ситуація — рівно в одній групі', () => {
@@ -61,4 +64,13 @@ test('Фільтр за рівнем: «Усі» = сума за рівнями,
   assert.equal(all.count, 11);
   assert.deepEqual(byLevel.map((o) => o.count), [1, 5, 5]);
   assert.equal(byLevel.reduce((n, o) => n + o.count, 0), all.count);
+});
+
+test('Коди ситуацій B1: відомі, з назвою; без контенту на екрані їх немає', () => {
+  for (const code of ['opinions', 'education', 'media', 'culture', 'society', 'environment', 'helping']) {
+    assert.ok(isKnownSituation(code), code);
+    assert.notEqual(situationInfo(code).label, code);
+  }
+  const shown = summarizeSituations([{ situation: 'work', cefr: 'A1' }], [{ situation: 'opinions', level: 'B1' }]);
+  assert.deepEqual(shown.map((s) => s.code), ['work', 'opinions']);
 });
