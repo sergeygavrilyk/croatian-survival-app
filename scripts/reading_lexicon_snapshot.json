@@ -1,5 +1,5 @@
 {
-"_note": "Слова уроків A0–A1 (лема як у базі, переклад, найнижчий рівень уроку), знімок робочої бази 2026-10-15; 2026-10-19 — оновлено під уроки A0 за темою (curriculum_a0_v4, модулі A0.1–A0.10; 2026-10-20 — A0.10): нові слова уроків додано, рівні перераховано; рівень null — слова вже немає в уроках (воно лишається у словнику застосунку, але не рахується знайомим). Потрібен gen_reading.py: словничок тексту й частка знайомих слів. Даних користувачів немає. 2026-10-26 — оновлено під програму A1 v3 (модулі A1.1–A1.13: нові слова уроків додано, рівні перераховано; сполучники ali, ili, jer — A1: їх вивчають у темі «Сполучники»; dokaz, prijevod — A1: вони у виразах уроку 104 dokaz o smještaju, ovjereni prijevod). 2026-11-04 — базові слова за аудитом A0 + A1 (20261104_core_words_grammar.sql: dobar, vidjeti, ali, jer… + svaki, vrlo): рівень — урок, куди їх додано; переклади — як у пакеті. 2026-11-04 (vocab_cleanup): − obaveza, + htio bih, htjela bih, ja bih, biste li mogli.",
+"_note": "Слова уроків A0–A1 (лема як у базі, переклад, найнижчий рівень уроку), знімок робочої бази 2026-10-15; 2026-10-19 — оновлено під уроки A0 за темою (curriculum_a0_v4, модулі A0.1–A0.10; 2026-10-20 — A0.10): нові слова уроків додано, рівні перераховано; рівень null — слова вже немає в уроках (воно лишається у словнику застосунку, але не рахується знайомим). Потрібен gen_reading.py: словничок тексту й частка знайомих слів. Даних користувачів немає. 2026-10-26 — оновлено під програму A1 v3 (модулі A1.1–A1.13: нові слова уроків додано, рівні перераховано; сполучники ali, ili, jer — A1: їх вивчають у темі «Сполучники»; dokaz, prijevod — A1: вони у виразах уроку 104 dokaz o smještaju, ovjereni prijevod). 2026-11-04 — базові слова за аудитом A0 + A1 (20261104_core_words_grammar.sql: dobar, vidjeti, ali, jer… + svaki, vrlo): рівень — урок, куди їх додано; переклади — як у пакеті. 2026-11-04 (vocab_cleanup): − obaveza, + htio bih, htjela bih, ja bih, biste li mogli. 2026-12-22 — «A1 — слова до 20»: додано нові слова уроків A1 (vocab_a1_to20_*_data.py), рівень A1.",
 "lexemes": {
 "a ti": [
 "a ti",
@@ -14,6 +14,11 @@
 "adapter": [
 "adapter",
 "адаптер, перехідник",
+"A1"
+],
+"adaptirano mlijeko": [
+"adaptirano mlijeko",
+"дитяча молочна суміш",
 "A1"
 ],
 "adresa": [
@@ -51,6 +56,11 @@
 "агентство нерухомості",
 "A1"
 ],
+"agencija za zapošljavanje": [
+"agencija za zapošljavanje",
+"агентство з працевлаштування",
+"A1"
+],
 "akcija": [
 "akcija",
 "акція; спеціальна пропозиція",
@@ -71,9 +81,19 @@
 "акваріум",
 "A1"
 ],
+"alarm": [
+"alarm",
+"сигналізація",
+"A1"
+],
 "alat": [
 "alat",
 "інструмент",
+"A1"
+],
+"alergen": [
+"alergen",
+"алерген",
 "A1"
 ],
 "alergija": [
@@ -126,6 +146,11 @@
 "кавовий автомат, кавоварка",
 "A1"
 ],
+"aparatić za zube": [
+"aparatić za zube",
+"брекети",
+"A1"
+],
 "apartman": [
 "apartman",
 "апартаменти / квартира",
@@ -134,6 +159,26 @@
 "aplikacija": [
 "aplikacija",
 "додаток (app)",
+"A1"
+],
+"arhitekt": [
+"arhitekt",
+"архітектор",
+"A1"
+],
+"arhitektura": [
+"arhitektura",
+"архітектура",
+"A1"
+],
+"artikl": [
+"artikl",
+"товар (окрема позиція)",
+"A1"
+],
+"astma": [
+"astma",
+"астма",
 "A1"
 ],
 "australija": [
@@ -171,6 +216,11 @@
 "автомат (паркомат, автомат з продажу)",
 "A1"
 ],
+"autopraonica": [
+"autopraonica",
+"автомийка",
+"A1"
+],
 "avion": [
 "avion",
 "літак",
@@ -186,10 +236,20 @@
 "оновлення",
 "A1"
 ],
+"badem": [
+"badem",
+"мигдаль",
+"A1"
+],
 "badnjak": [
 "Badnjak",
 "Святвечір (24 грудня)",
 "A0"
+],
+"bageta": [
+"bageta",
+"багет",
+"A1"
 ],
 "bajka": [
 "bajka",
@@ -204,6 +264,11 @@
 "bakalar": [
 "bakalar",
 "бакалар (сушена тріска)",
+"A1"
+],
+"bakterija": [
+"bakterija",
+"бактерія",
 "A1"
 ],
 "balet": [
@@ -234,7 +299,12 @@
 "bankovni račun": [
 "bankovni račun",
 "банківський рахунок",
-null
+"A1"
+],
+"bar": [
+"bar",
+"бар; кафе",
+"A1"
 ],
 "barem": [
 "barem",
@@ -254,6 +324,11 @@ null
 "baterijska svjetiljka": [
 "baterijska svjetiljka",
 "ліхтарик",
+"A1"
+],
+"baviti se": [
+"baviti se",
+"займатися",
 "A1"
 ],
 "bazen": [
@@ -309,6 +384,11 @@ null
 "bez glutena": [
 "bez glutena",
 "без глютену",
+"A1"
+],
+"bez laktoze": [
+"bez laktoze",
+"без лактози",
 "A1"
 ],
 "bez recepta": [
@@ -396,6 +476,11 @@ null
 "будь-що",
 "A1"
 ],
+"biser": [
+"biser",
+"перлина",
+"A1"
+],
 "biste li mogli": [
 "biste li mogli",
 "чи не могли б ви…",
@@ -409,6 +494,16 @@ null
 "bivši": [
 "bivši",
 "колишній",
+"A1"
+],
+"bježati": [
+"bježati",
+"тікати",
+"A1"
+],
+"blag": [
+"blag",
+"легкий (про хворобу)",
 "A1"
 ],
 "blagajna": [
@@ -434,6 +529,11 @@ null
 "blagovaonski stol": [
 "blagovaonski stol",
 "обідній стіл",
+"A1"
+],
+"blatobran": [
+"blatobran",
+"крило (велосипеда, авто)",
 "A1"
 ],
 "blitva": [
@@ -486,6 +586,11 @@ null
 "колір",
 "A0"
 ],
+"bojanka": [
+"bojanka",
+"розмальовка",
+"A1"
+],
 "bojice": [
 "bojice",
 "кольорові олівці",
@@ -509,6 +614,11 @@ null
 "bol": [
 "bol",
 "біль",
+"A1"
+],
+"bolan": [
+"bolan",
+"болючий",
 "A1"
 ],
 "bolestan": [
@@ -626,6 +736,11 @@ null
 "брати (множина від brat)",
 "A0"
 ],
+"bračni krevet": [
+"bračni krevet",
+"двоспальне ліжко",
+"A1"
+],
 "bračno stanje": [
 "bračno stanje",
 "сімейний стан",
@@ -639,6 +754,11 @@ null
 "brdo": [
 "brdo",
 "пагорб",
+"A1"
+],
+"brdski bicikl": [
+"brdski bicikl",
+"гірський велосипед",
 "A1"
 ],
 "breskva": [
@@ -696,6 +816,16 @@ null
 "номер телефону",
 "A0"
 ],
+"broj za hitne slučajeve": [
+"broj za hitne slučajeve",
+"номер екстреної служби",
+"A1"
+],
+"brojalica": [
+"brojalica",
+"лічилка",
+"A1"
+],
 "brojati": [
 "brojati",
 "рахувати",
@@ -710,6 +840,11 @@ null
 "brojka",
 "цифра",
 "A0"
+],
+"bronhitis": [
+"bronhitis",
+"бронхіт",
+"A1"
 ],
 "broš": [
 "broš",
@@ -761,6 +896,11 @@ null
 "нирка",
 "A1"
 ],
+"budan": [
+"budan",
+"який не спить",
+"A1"
+],
 "budilica": [
 "budilica",
 "будильник",
@@ -806,6 +946,11 @@ null
 "галасливий",
 "A0"
 ],
+"bušač": [
+"bušač",
+"діркопробивач",
+"A1"
+],
 "bušilica": [
 "bušilica",
 "дриль",
@@ -814,6 +959,11 @@ null
 "bušiti": [
 "bušiti",
 "свердлити",
+"A1"
+],
+"car": [
+"car",
+"імператор",
 "A1"
 ],
 "carina": [
@@ -886,6 +1036,21 @@ null
 "щеплення",
 "A1"
 ],
+"cijev": [
+"cijev",
+"труба",
+"A1"
+],
+"cijeđena naranča": [
+"cijeđena naranča",
+"свіжовичавлений апельсиновий сік",
+"A1"
+],
+"cikla": [
+"cikla",
+"буряк (столовий)",
+"A1"
+],
 "cilj": [
 "cilj",
 "ціль",
@@ -896,10 +1061,20 @@ null
 "сусідка по квартирі",
 "A1"
 ],
+"cipelarnik": [
+"cipelarnik",
+"взуттєва шафка",
+"A1"
+],
 "cipele": [
 "cipele",
 "взуття / туфлі",
 "A0"
+],
+"cjedilo": [
+"cjedilo",
+"друшляк, сито",
+"A1"
 ],
 "cjenkati se": [
 "cjenkati se",
@@ -941,6 +1116,11 @@ null
 "малювати",
 "A1"
 ],
+"crtež": [
+"crtež",
+"малюнок",
+"A1"
+],
 "crtić": [
 "crtić",
 "мультфільм",
@@ -950,6 +1130,11 @@ null
 "crven",
 "червоний",
 "A0"
+],
+"crvenilo": [
+"crvenilo",
+"почервоніння",
+"A1"
 ],
 "cura": [
 "cura",
@@ -966,9 +1151,19 @@ null
 "текти; протікати",
 "A1"
 ],
+"cvijet": [
+"cvijet",
+"квітка",
+"A1"
+],
 "cvjetnica": [
 "Cvjetnica",
 "Квітна (Вербна) неділя",
+"A1"
+],
+"cvjećarnica": [
+"cvjećarnica",
+"квітковий магазин",
 "A1"
 ],
 "da": [
@@ -1096,10 +1291,25 @@ null
 "гладшати; набирати вагу",
 "A1"
 ],
+"defekt": [
+"defekt",
+"дефект",
+"A1"
+],
 "deka": [
 "deka",
 "десять грамів (у кількостях: deset deka = 100 г)",
 "A0"
+],
+"dekagram": [
+"dekagram",
+"десять грамів",
+"A1"
+],
+"deklaracija": [
+"deklaracija",
+"етикетка зі складом товару",
+"A1"
 ],
 "desert": [
 "desert",
@@ -1206,6 +1416,11 @@ null
 "дим",
 "A1"
 ],
+"dimnjak": [
+"dimnjak",
+"димар",
+"A1"
+],
 "dinja": [
 "dinja",
 "диня",
@@ -1221,10 +1436,20 @@ null
 "прямий рейс",
 "A1"
 ],
+"direktor": [
+"direktor",
+"директор",
+"A1"
+],
 "disati": [
 "disati",
 "дихати",
 "A0"
+],
+"disciplina": [
+"disciplina",
+"дисципліна",
+"A1"
 ],
 "divlja svinja": [
 "divlja svinja",
@@ -1256,6 +1481,11 @@ null
 "дідусь",
 "A0"
 ],
+"djed božićnjak": [
+"Djed Božićnjak",
+"різдвяний дід, Санта-Клаус",
+"A1"
+],
 "djevojka": [
 "djevojka",
 "дівчина",
@@ -1276,6 +1506,11 @@ null
 "дитячий візочок",
 "A1"
 ],
+"dječja stolica": [
+"dječja stolica",
+"дитячий стілець",
+"A1"
+],
 "dlaka": [
 "dlaka",
 "шерсть",
@@ -1294,6 +1529,11 @@ null
 "dnevni meni": [
 "dnevni meni",
 "денне меню",
+"A1"
+],
+"dnevni raspored": [
+"dnevni raspored",
+"денний розклад",
 "A1"
 ],
 "dnevni sastanak": [
@@ -1411,6 +1651,11 @@ null
 "немовля",
 "A1"
 ],
+"dojiti": [
+"dojiti",
+"годувати груддю",
+"A1"
+],
 "dok": [
 "dok",
 "поки; доки",
@@ -1491,6 +1736,11 @@ null
 "господар",
 "A0"
 ],
+"domet": [
+"domet",
+"зона дії (сигналу)",
+"A1"
+],
 "domjenak": [
 "domjenak",
 "невелика вечірка, прийом (на роботі)",
@@ -1500,6 +1750,11 @@ null
 "domovina",
 "батьківщина",
 "A0"
+],
+"domovnica": [
+"domovnica",
+"свідоцтво про громадянство",
+"A1"
 ],
 "donijeti": [
 "donijeti",
@@ -1545,6 +1800,11 @@ null
 "doručkovati",
 "снідати",
 "A0"
+],
+"dosada": [
+"dosada",
+"нудьга",
+"A1"
 ],
 "dosadan": [
 "dosadan",
@@ -1646,6 +1906,11 @@ null
 "дресирувати",
 "A1"
 ],
+"drhtati": [
+"drhtati",
+"тремтіти",
+"A1"
+],
 "drijemati": [
 "drijemati",
 "дрімати",
@@ -1691,10 +1956,30 @@ null
 "дрова",
 "A1"
 ],
+"drvo": [
+"drvo",
+"дерево",
+"A1"
+],
+"drvored": [
+"drvored",
+"ряд дерев (уздовж вулиці)",
+"A1"
+],
+"držati se": [
+"držati se",
+"триматися",
+"A1"
+],
 "država": [
 "država",
 "держава / країна",
 "A0"
+],
+"državljanin": [
+"državljanin",
+"громадянин",
+"A1"
 ],
 "državljanstvo": [
 "državljanstvo",
@@ -1704,6 +1989,11 @@ null
 "državni praznik": [
 "državni praznik",
 "державне свято",
+"A1"
+],
+"dubok": [
+"dubok",
+"глибокий",
 "A1"
 ],
 "duboki tanjur": [
@@ -1721,10 +2011,20 @@ null
 "довгий",
 "A0"
 ],
+"duga": [
+"duga",
+"веселка",
+"A1"
+],
 "dugo": [
 "dugo",
 "довго",
 null
+],
+"dugovanje": [
+"dugovanje",
+"заборгованість",
+"A1"
 ],
 "duljina": [
 "duljina",
@@ -1831,6 +2131,21 @@ null
 "електронна пошта",
 "A0"
 ],
+"e-čitač": [
+"e-čitač",
+"електронна книжка (пристрій)",
+"A1"
+],
+"ekološki": [
+"ekološki",
+"екологічний",
+"A1"
+],
+"ekonomska klasa": [
+"ekonomska klasa",
+"економклас",
+"A1"
+],
 "ekran": [
 "ekran",
 "екран; дисплей",
@@ -1856,15 +2171,35 @@ null
 "електричний",
 "A1"
 ],
+"elektronika": [
+"elektronika",
+"електроніка",
+"A1"
+],
 "elektronički potpis": [
 "elektronički potpis",
 "електронний підпис",
+"A1"
+],
+"emotikon": [
+"emotikon",
+"смайлик",
+"A1"
+],
+"energija": [
+"energija",
+"енергія",
 "A1"
 ],
 "engleski": [
 "engleski",
 "англійська (мова)",
 "A0"
+],
+"espresso": [
+"espresso",
+"еспресо",
+"A1"
 ],
 "etiketa": [
 "etiketa",
@@ -1884,6 +2219,11 @@ null
 "evakuacija": [
 "evakuacija",
 "евакуація",
+"A1"
+],
+"evidencija": [
+"evidencija",
+"облік",
 "A1"
 ],
 "evo": [
@@ -1936,10 +2276,20 @@ null
 "фломастери",
 "A1"
 ],
+"folklor": [
+"folklor",
+"фольклор",
+"A1"
+],
 "fontana": [
 "fontana",
 "фонтан",
 "A0"
+],
+"formalno": [
+"formalno",
+"офіційно",
+"A1"
 ],
 "forum": [
 "forum",
@@ -1950,6 +2300,11 @@ null
 "fotelja",
 "м'яке крісло",
 "A0"
+],
+"fotoaparat": [
+"fotoaparat",
+"фотоапарат",
+"A1"
 ],
 "fotografija": [
 "fotografija",
@@ -2041,6 +2396,11 @@ null
 "де ви живете",
 "A0"
 ],
+"gel za kosu": [
+"gel za kosu",
+"гель для волосся",
+"A1"
+],
 "gel za tuširanje": [
 "gel za tuširanje",
 "гель для душу",
@@ -2059,6 +2419,11 @@ null
 "gips": [
 "gips",
 "гіпс",
+"A1"
+],
+"gitara": [
+"gitara",
+"гітара",
 "A1"
 ],
 "gladan": [
@@ -2086,6 +2451,11 @@ null
 "гучність",
 "A1"
 ],
+"glasovna poruka": [
+"glasovna poruka",
+"голосове повідомлення",
+"A1"
+],
 "glava": [
 "glava",
 "голова",
@@ -2109,12 +2479,22 @@ null
 "glazba": [
 "glazba",
 "музика",
-null
+"A1"
+],
+"glazbenik": [
+"glazbenik",
+"музикант",
+"A1"
 ],
 "glačalo": [
 "glačalo",
 "праска",
 "A0"
+],
+"gledatelj": [
+"gledatelj",
+"глядач",
+"A1"
 ],
 "gledati": [
 "gledati",
@@ -2126,9 +2506,19 @@ null
 "дивитися в очі",
 "A1"
 ],
+"gljiva": [
+"gljiva",
+"гриб",
+"A1"
+],
 "glumac": [
 "glumac",
 "актор",
+"A1"
+],
+"glup": [
+"glup",
+"дурний",
 "A1"
 ],
 "gluten": [
@@ -2216,6 +2606,11 @@ null
 "гість / відвідувач",
 "A0"
 ],
+"gostionica": [
+"gostionica",
+"корчма",
+"A1"
+],
 "gostoljubiv": [
 "gostoljubiv",
 "гостинний",
@@ -2281,6 +2676,11 @@ null
 "навчальний матеріал",
 "A1"
 ],
+"gradska uprava": [
+"gradska uprava",
+"міська адміністрація",
+"A1"
+],
 "gradska vrata": [
 "gradska vrata",
 "міські ворота",
@@ -2295,6 +2695,11 @@ null
 "gram",
 "грам",
 "A0"
+],
+"grana": [
+"grana",
+"гілка",
+"A1"
 ],
 "granica": [
 "granica",
@@ -2316,6 +2721,11 @@ null
 "дряпати",
 "A1"
 ],
+"grgljati": [
+"grgljati",
+"полоскати горло",
+"A1"
+],
 "grijalica": [
 "grijalica",
 "обігрівач",
@@ -2325,6 +2735,11 @@ null
 "grijanje",
 "опалення",
 "A0"
+],
+"grijati": [
+"grijati",
+"гріти, обігрівати",
+"A1"
 ],
 "griješiti": [
 "griješiti",
@@ -2379,6 +2794,16 @@ null
 "grupa": [
 "grupa",
 "група",
+"A1"
+],
+"grč": [
+"grč",
+"судома; спазм",
+"A1"
+],
+"gulaš": [
+"gulaš",
+"гуляш",
 "A1"
 ],
 "guma": [
@@ -2496,6 +2921,11 @@ null
 "хобі / улюблена справа",
 "A1"
 ],
+"hobotnica": [
+"hobotnica",
+"восьминіг",
+"A1"
+],
 "hod": [
 "hod",
 "ходьба",
@@ -2535,6 +2965,11 @@ null
 "hraniti",
 "годувати",
 "A0"
+],
+"hrenovka": [
+"hrenovka",
+"сосиска (варена)",
+"A1"
 ],
 "hrkati": [
 "hrkati",
@@ -2631,6 +3066,21 @@ null
 "IBAN (номер банківського рахунку)",
 "A1"
 ],
+"ideja": [
+"ideja",
+"ідея",
+"A1"
+],
+"igdje": [
+"igdje",
+"де-небудь",
+"A1"
+],
+"igla": [
+"igla",
+"голка",
+"A1"
+],
 "igralište": [
 "igralište",
 "дитячий майданчик",
@@ -2645,6 +3095,11 @@ null
 "igrati se",
 "гратися",
 "A0"
+],
+"igraća konzola": [
+"igraća konzola",
+"ігрова приставка",
+"A1"
 ],
 "igrač": [
 "igrač",
@@ -2686,6 +3141,11 @@ null
 "іменини",
 "A1"
 ],
+"imenik": [
+"imenik",
+"телефонна книга, контакти",
+"A1"
+],
 "inače": [
 "inače",
 "інакше; в інших випадках",
@@ -2696,9 +3156,24 @@ null
 "інфекція",
 "A1"
 ],
+"influencer": [
+"influencer",
+"інфлюенсер, блогер",
+"A1"
+],
 "injekcija": [
 "injekcija",
 "укол",
+"A1"
+],
+"inozemstvo": [
+"inozemstvo",
+"закордон",
+"A1"
+],
+"instalacija": [
+"instalacija",
+"інсталяція",
 "A1"
 ],
 "instalirati": [
@@ -2714,6 +3189,11 @@ null
 "intenzivni tečaj": [
 "intenzivni tečaj",
 "інтенсивний курс",
+"A1"
+],
+"interfon": [
+"interfon",
+"домофон",
 "A1"
 ],
 "internet": [
@@ -2736,6 +3216,11 @@ null
 "інженер",
 "A0"
 ],
+"ionako": [
+"ionako",
+"і так, і без того",
+"A1"
+],
 "ipak": [
 "ipak",
 "все-таки, все одно",
@@ -2749,6 +3234,16 @@ null
 "iseliti se": [
 "iseliti se",
 "виїхати (з житла)",
+"A1"
+],
+"iskaznica": [
+"iskaznica",
+"посвідчення",
+"A1"
+],
+"isključenje": [
+"isključenje",
+"відключення",
 "A1"
 ],
 "isključiti": [
@@ -2790,6 +3285,16 @@ null
 "ispod",
 "під",
 "A0"
+],
+"ispod nule": [
+"ispod nule",
+"нижче нуля",
+"A1"
+],
+"isprati": [
+"isprati",
+"прополоскати",
+"A1"
 ],
 "ispravan": [
 "ispravan",
@@ -2851,6 +3356,11 @@ null
 "схід",
 "A0"
 ],
+"istovariti": [
+"istovariti",
+"вивантажити",
+"A1"
+],
 "istra": [
 "Istra",
 "Істрія",
@@ -2860,6 +3370,11 @@ null
 "Italija",
 "Італія",
 "A0"
+],
+"itko": [
+"itko",
+"хто-небудь",
+"A1"
 ],
 "iz": [
 "iz",
@@ -2884,6 +3399,11 @@ null
 "izbor": [
 "izbor",
 "вибір",
+"A1"
+],
+"izdržljiv": [
+"izdržljiv",
+"витривалий, зносостійкий",
 "A1"
 ],
 "izgledati": [
@@ -2924,6 +3444,11 @@ null
 "izlaz za ukrcaj": [
 "izlaz za ukrcaj",
 "вихід на посадку",
+"A1"
+],
+"izlazak": [
+"izlazak",
+"вихід (кудись увечері: у кафе, клуб)",
 "A1"
 ],
 "izlaziti": [
@@ -3006,6 +3531,11 @@ null
 "виносити",
 "A1"
 ],
+"iznutra": [
+"iznutra",
+"зсередини",
+"A1"
+],
 "izolacija": [
 "izolacija",
 "утеплення, ізоляція",
@@ -3021,9 +3551,19 @@ null
 "роззутися",
 "A1"
 ],
+"izvadak": [
+"izvadak",
+"витяг (з реєстру)",
+"A1"
+],
 "izvaditi": [
 "izvaditi",
 "видалити (зуб); вийняти",
+"A1"
+],
+"izvana": [
+"izvana",
+"ззовні",
 "A1"
 ],
 "izvesti psa": [
@@ -3066,6 +3606,11 @@ null
 "піти на каву (зустрітися з кимось)",
 "A1"
 ],
+"išta": [
+"išta",
+"що-небудь",
+"A1"
+],
 "ja": [
 "ja",
 "я",
@@ -3086,6 +3631,11 @@ null
 "полуниця",
 "A0"
 ],
+"jahta": [
+"jahta",
+"яхта",
+"A1"
+],
 "jaje": [
 "jaje",
 "яйце",
@@ -3094,6 +3644,11 @@ null
 "jaje na oko": [
 "jaje na oko",
 "глазунья",
+"A1"
+],
+"jaka strana": [
+"jaka strana",
+"сильна сторона",
 "A1"
 ],
 "jakna": [
@@ -3216,6 +3771,11 @@ null
 "квиток в один бік",
 "A1"
 ],
+"jednosoban": [
+"jednosoban",
+"однокімнатний",
+"A1"
+],
 "jeftin": [
 "jeftin",
 "дешевий",
@@ -3280,6 +3840,26 @@ null
 "jezik",
 "мова",
 "A0"
+],
+"jezična barijera": [
+"jezična barijera",
+"мовний бар’єр",
+"A1"
+],
+"ječam": [
+"ječam",
+"ячмінь; перлова крупа",
+"A1"
+],
+"jež": [
+"jež",
+"їжак",
+"A1"
+],
+"joga": [
+"joga",
+"йога",
+"A1"
 ],
 "jogurt": [
 "jogurt",
@@ -3349,6 +3929,11 @@ null
 "kabel": [
 "kabel",
 "кабель",
+"A1"
+],
+"kabelska televizija": [
+"kabelska televizija",
+"кабельне телебачення",
 "A1"
 ],
 "kabina": [
@@ -3456,6 +4041,11 @@ null
 "калькулятор",
 "A0"
 ],
+"kalorija": [
+"kalorija",
+"калорія",
+"A1"
+],
 "kamata": [
 "kamata",
 "відсоток (банківський)",
@@ -3481,6 +4071,16 @@ null
 "камера",
 "A0"
 ],
+"kamin": [
+"kamin",
+"камін",
+"A1"
+],
+"kamion": [
+"kamion",
+"вантажівка",
+"A1"
+],
 "kamo": [
 "kamo",
 "куди",
@@ -3491,9 +4091,24 @@ null
 "кемпінг",
 "A1"
 ],
+"kamper": [
+"kamper",
+"кемпер, автодім",
+"A1"
+],
 "kampirati": [
 "kampirati",
 "жити в кемпінгу, кемпінгувати",
+"A1"
+],
+"kanalizacija": [
+"kanalizacija",
+"каналізація",
+"A1"
+],
+"kandidat": [
+"kandidat",
+"кандидат",
 "A1"
 ],
 "kanjon": [
@@ -3541,9 +4156,19 @@ null
 "пальто",
 "A0"
 ],
+"kapučino": [
+"kapučino",
+"капучино",
+"A1"
+],
 "karijes": [
 "karijes",
 "карієс",
+"A1"
+],
+"kariran": [
+"kariran",
+"картатий",
 "A1"
 ],
 "karta": [
@@ -3565,6 +4190,11 @@ null
 "kartica",
 "банківська картка",
 "A0"
+],
+"kartica vjernosti": [
+"kartica vjernosti",
+"картка постійного клієнта",
+"A1"
 ],
 "karticom ili gotovinom": [
 "karticom ili gotovinom",
@@ -3626,9 +4256,19 @@ null
 "кава",
 "A0"
 ],
+"kava bez kofeina": [
+"kava bez kofeina",
+"кава без кофеїну",
+"A1"
+],
 "kava za van": [
 "kava za van",
 "Кава з собою.",
+"A1"
+],
+"kavana": [
+"kavana",
+"кав'ярня",
 "A1"
 ],
 "kavez": [
@@ -3671,6 +4311,11 @@ null
 "печиво",
 "A1"
 ],
+"kelj": [
+"kelj",
+"савойська капуста",
+"A1"
+],
 "kemijska": [
 "kemijska",
 "кулькова ручка",
@@ -3705,6 +4350,11 @@ null
 "kilometar",
 "кілометр",
 "A0"
+],
+"kilovatsat": [
+"kilovatsat",
+"кіловат-година",
+"A1"
 ],
 "kino": [
 "kino",
@@ -3756,6 +4406,11 @@ null
 "клапа (далматинський чоловічий спів)",
 "A1"
 ],
+"klavir": [
+"klavir",
+"фортепіано",
+"A1"
+],
 "klijent": [
 "klijent",
 "клієнт",
@@ -3789,6 +4444,11 @@ null
 "knjiga": [
 "knjiga",
 "книга",
+"A1"
+],
+"knjižara": [
+"knjižara",
+"книгарня",
 "A1"
 ],
 "knjižnica": [
@@ -3966,6 +4626,16 @@ null
 "мікроавтобус; бус",
 "A1"
 ],
+"kombinezon": [
+"kombinezon",
+"комбінезон",
+"A1"
+],
+"komedija": [
+"komedija",
+"комедія",
+"A1"
+],
 "komentar": [
 "komentar",
 "коментар",
@@ -3981,6 +4651,11 @@ null
 "комод",
 "A1"
 ],
+"komplikacija": [
+"komplikacija",
+"ускладнення",
+"A1"
+],
 "komunikativan": [
 "komunikativan",
 "комунікабельний",
@@ -3994,6 +4669,11 @@ null
 "koncert": [
 "koncert",
 "концерт",
+"A1"
+],
+"kondicija": [
+"kondicija",
+"фізична форма",
 "A1"
 ],
 "kondukter": [
@@ -4106,6 +4786,11 @@ null
 "кістка",
 "A1"
 ],
+"kostur": [
+"kostur",
+"скелет",
+"A1"
+],
 "kotač": [
 "kotač",
 "колесо",
@@ -4114,6 +4799,11 @@ null
 "kotlet": [
 "kotlet",
 "котлета на кістці, відбивна",
+"A1"
+],
+"kotlovina": [
+"kotlovina",
+"котловина (м’ясо з овочами на великій пательні)",
 "A1"
 ],
 "kovanica": [
@@ -4186,6 +4876,16 @@ null
 "наприкінці тижня",
 "A1"
 ],
+"krajolik": [
+"krajolik",
+"краєвид",
+"A1"
+],
+"kralj": [
+"kralj",
+"король",
+"A1"
+],
 "kralježnica": [
 "kralježnica",
 "хребет",
@@ -4215,6 +4915,11 @@ null
 "krađa",
 "крадіжка",
 "A0"
+],
+"kreativan": [
+"kreativan",
+"креативний",
+"A1"
 ],
 "kredit": [
 "kredit",
@@ -4256,6 +4961,11 @@ null
 "ліжко",
 "A0"
 ],
+"krevet na kat": [
+"krevet na kat",
+"двоярусне ліжко",
+"A1"
+],
 "kriv": [
 "kriv",
 "неправильний / винний",
@@ -4265,6 +4975,11 @@ null
 "krivi broj",
 "не той номер (помилково набраний)",
 "A0"
+],
+"krizma": [
+"krizma",
+"конфірмація (миропомазання)",
+"A1"
 ],
 "kroasan": [
 "kroasan",
@@ -4289,6 +5004,11 @@ null
 "krpa": [
 "krpa",
 "ганчірка",
+"A1"
+],
+"krstarenje": [
+"krstarenje",
+"круїз",
 "A1"
 ],
 "kruh": [
@@ -4326,9 +5046,24 @@ null
 "кровоточити",
 "A1"
 ],
+"krvna grupa": [
+"krvna grupa",
+"група крові",
+"A1"
+],
+"krvna žila": [
+"krvna žila",
+"кровоносна судина",
+"A1"
+],
 "kuda": [
 "kuda",
 "куди, якою дорогою",
+"A1"
+],
+"kuglanje": [
+"kuglanje",
+"боулінг",
 "A1"
 ],
 "kuglica": [
@@ -4351,6 +5086,11 @@ null
 "кухар",
 "A0"
 ],
+"kuharica": [
+"kuharica",
+"кухарка / книга рецептів",
+"A1"
+],
 "kuhati": [
 "kuhati",
 "варити / готувати їжу",
@@ -4366,6 +5106,11 @@ null
 "кухня",
 "A0"
 ],
+"kukuruzne pahuljice": [
+"kukuruzne pahuljice",
+"кукурудзяні пластівці",
+"A1"
+],
 "kula": [
 "kula",
 "фортечна вежа",
@@ -4374,6 +5119,11 @@ null
 "kulen": [
 "kulen",
 "кулен (гостра славонська ковбаса)",
+"A1"
+],
+"kultura": [
+"kultura",
+"культура",
 "A1"
 ],
 "kum": [
@@ -4411,6 +5161,11 @@ null
 "купатися",
 "A1"
 ],
+"kupaće gaće": [
+"kupaće gaće",
+"плавки",
+"A1"
+],
 "kupaći kostim": [
 "kupaći kostim",
 "купальник",
@@ -4430,6 +5185,11 @@ null
 "kupiti",
 "купити",
 "A0"
+],
+"kupnja": [
+"kupnja",
+"покупка",
+"A1"
 ],
 "kupovina": [
 "kupovina",
@@ -4461,10 +5221,25 @@ null
 "ланч-бокс",
 "A1"
 ],
+"kutlača": [
+"kutlača",
+"ополоник",
+"A1"
+],
+"kutnjak": [
+"kutnjak",
+"кутній зуб",
+"A1"
+],
 "kuća": [
 "kuća",
 "будинок; дім",
 "A0"
+],
+"kućanski aparat": [
+"kućanski aparat",
+"побутовий прилад",
+"A1"
 ],
 "kućanski poslovi": [
 "kućanski poslovi",
@@ -4481,6 +5256,11 @@ null
 "домашній улюбленець",
 "A0"
 ],
+"kućni posjet": [
+"kućni posjet",
+"візит лікаря додому",
+"A1"
+],
 "kućni red": [
 "kućni red",
 "правила будинку",
@@ -4490,6 +5270,16 @@ null
 "kvadrat",
 "квадратний метр (розмовно); квадрат",
 "A0"
+],
+"kvaka": [
+"kvaka",
+"дверна ручка",
+"A1"
+],
+"kvalifikacija": [
+"kvalifikacija",
+"кваліфікація",
+"A1"
 ],
 "kvaliteta": [
 "kvaliteta",
@@ -4510,6 +5300,11 @@ null
 "kvart",
 "район (міста)",
 "A0"
+],
+"kvasac": [
+"kvasac",
+"дріжджі",
+"A1"
 ],
 "kvačilo": [
 "kvačilo",
@@ -4545,6 +5340,11 @@ null
 "lajati",
 "гавкати",
 "A0"
+],
+"lajkati": [
+"lajkati",
+"лайкнути, ставити лайк",
+"A1"
 ],
 "lak": [
 "lak",
@@ -4601,10 +5401,20 @@ null
 "ноутбук",
 "A1"
 ],
+"lazanje": [
+"lazanje",
+"лазанья",
+"A1"
+],
 "led": [
 "led",
 "лід",
 "A0"
+],
+"lekcija": [
+"lekcija",
+"урок",
+"A1"
 ],
 "let": [
 "let",
@@ -4721,6 +5531,11 @@ null
 "бляшанка, (металева) банка",
 "A0"
 ],
+"limit": [
+"limit",
+"ліміт",
+"A1"
+],
 "limun": [
 "limun",
 "лимон",
@@ -4735,6 +5550,11 @@ null
 "linija",
 "лінія / маршрут",
 "A0"
+],
+"linjati se": [
+"linjati se",
+"линяти (про шерсть)",
+"A1"
 ],
 "link": [
 "link",
@@ -4791,6 +5611,11 @@ null
 "скотч, клейка стрічка",
 "A1"
 ],
+"ljepljivi papirić": [
+"ljepljivi papirić",
+"стікер",
+"A1"
+],
 "ljestve": [
 "ljestve",
 "драбина",
@@ -4811,10 +5636,20 @@ null
 "літо",
 "A0"
 ],
+"lješnjak": [
+"lješnjak",
+"фундук",
+"A1"
+],
 "ljubav": [
 "ljubav",
 "любов",
 "A0"
+],
+"ljubav na prvi pogled": [
+"ljubav na prvi pogled",
+"кохання з першого погляду",
+"A1"
 ],
 "ljubazan": [
 "ljubazan",
@@ -4851,6 +5686,21 @@ null
 "злий, сердитий; гострий (про їжу)",
 "A0"
 ],
+"ljutnja": [
+"ljutnja",
+"гнів / злість",
+"A1"
+],
+"lokalan": [
+"lokalan",
+"місцевий",
+"A1"
+],
+"lokomotiva": [
+"lokomotiva",
+"локомотив",
+"A1"
+],
 "lokot": [
 "lokot",
 "замок (навісний; для велосипеда)",
@@ -4874,6 +5724,16 @@ null
 "lopta": [
 "lopta",
 "м'яч",
+"A1"
+],
+"losos": [
+"losos",
+"лосось",
+"A1"
+],
+"lovorov list": [
+"lovorov list",
+"лавровий лист",
 "A1"
 ],
 "lozinka": [
@@ -4901,6 +5761,11 @@ null
 "не в гуморі, у поганому настрої",
 "A1"
 ],
+"lubanja": [
+"lubanja",
+"череп",
+"A1"
+],
 "lubenica": [
 "lubenica",
 "кавун",
@@ -4914,7 +5779,12 @@ null
 "luka": [
 "luka",
 "порт",
-null
+"A1"
+],
+"lupati": [
+"lupati",
+"грюкати, стукати",
+"A1"
 ],
 "madrac": [
 "madrac",
@@ -4934,6 +5804,11 @@ null
 "magnetska rezonancija": [
 "magnetska rezonancija",
 "МРТ (магнітно-резонансна томографія)",
+"A1"
+],
+"mahovina": [
+"mahovina",
+"мох",
 "A1"
 ],
 "mahune": [
@@ -4966,10 +5841,25 @@ null
 "День матері",
 "A0"
 ],
+"makijato": [
+"makijato",
+"макіато (кава з краплею молока)",
+"A1"
+],
+"makovnjača": [
+"makovnjača",
+"маковий рулет",
+"A1"
+],
 "mali": [
 "mali",
 "малий",
 "A0"
+],
+"malina": [
+"malina",
+"малина",
+"A1"
 ],
 "malo": [
 "malo",
@@ -5001,14 +5891,29 @@ null
 "мараскіно (вишневий лікер)",
 "A1"
 ],
+"marelica": [
+"marelica",
+"абрикос",
+"A1"
+],
 "marenda": [
 "marenda",
 "перекус / пізній сніданок",
 "A1"
 ],
+"margarin": [
+"margarin",
+"маргарин",
+"A1"
+],
 "marka": [
 "marka",
 "поштова марка / бренд",
+"A1"
+],
+"marker": [
+"marker",
+"маркер",
 "A1"
 ],
 "maskara": [
@@ -5086,10 +5991,30 @@ null
 "мед",
 "A0"
 ],
+"medalja": [
+"medalja",
+"медаль",
+"A1"
+],
+"medeni mjesec": [
+"medeni mjesec",
+"медовий місяць",
+"A1"
+],
+"medenjak": [
+"medenjak",
+"медове печиво, медяник",
+"A1"
+],
 "medicinska sestra": [
 "medicinska sestra",
 "медична сестра",
 "A0"
+],
+"mediteranska klima": [
+"mediteranska klima",
+"середземноморський клімат",
+"A1"
 ],
 "medvjed": [
 "medvjed",
@@ -5166,6 +6091,11 @@ null
 "ми",
 "A0"
 ],
+"migrena": [
+"migrena",
+"мігрень",
+"A1"
+],
 "mijenjati": [
 "mijenjati",
 "міняти; змінювати",
@@ -5195,6 +6125,11 @@ null
 "milijun",
 "мільйон",
 "A0"
+],
+"mimohod": [
+"mimohod",
+"парад, урочистий марш",
+"A1"
 ],
 "mineralna voda": [
 "mineralna voda",
@@ -5234,7 +6169,7 @@ null
 "misa": [
 "misa",
 "меса (церковна служба)",
-null
+"A1"
 ],
 "misliti": [
 "misliti",
@@ -5259,6 +6194,16 @@ null
 "mjaukati": [
 "mjaukati",
 "нявкати",
+"A1"
+],
+"mjehur": [
+"mjehur",
+"сечовий міхур",
+"A1"
+],
+"mjehurasta folija": [
+"mjehurasta folija",
+"плівка з бульбашками",
 "A1"
 ],
 "mjenjač": [
@@ -5341,6 +6286,11 @@ null
 "молочні продукти",
 "A1"
 ],
+"mliječni zub": [
+"mliječni zub",
+"молочний зуб",
+"A1"
+],
 "mljeveno meso": [
 "mljeveno meso",
 "фарш",
@@ -5365,6 +6315,11 @@ null
 "mobitel",
 "мобільний телефон",
 "A0"
+],
+"moda": [
+"moda",
+"мода",
+"A1"
 ],
 "model": [
 "model",
@@ -5391,6 +6346,11 @@ null
 "мій",
 "A0"
 ],
+"mokar": [
+"mokar",
+"мокрий",
+"A1"
+],
 "molim": [
 "molim",
 "Прошу / Будь ласка / Що (ви сказали)?",
@@ -5409,6 +6369,11 @@ null
 "momčad": [
 "momčad",
 "команда (спортивна)",
+"A1"
+],
+"monitor": [
+"monitor",
+"монітор",
 "A1"
 ],
 "montirati": [
@@ -5481,6 +6446,21 @@ null
 "можете повторити",
 "A0"
 ],
+"mramor": [
+"mramor",
+"мармур",
+"A1"
+],
+"mraz": [
+"mraz",
+"мороз",
+"A1"
+],
+"mreža": [
+"mreža",
+"мережа",
+"A1"
+],
 "mrkva": [
 "mrkva",
 "морква",
@@ -5515,6 +6495,11 @@ null
 "MUP",
 "МВС / Міністерство внутрішніх справ",
 "A0"
+],
+"musli": [
+"musli",
+"мюслі",
+"A1"
 ],
 "muzej": [
 "muzej",
@@ -5564,6 +6549,11 @@ null
 "na kraju": [
 "na kraju",
 "наприкінці; зрештою",
+"A1"
+],
+"na primjer": [
+"na primjer",
+"наприклад",
 "A1"
 ],
 "na pruge": [
@@ -5636,6 +6626,11 @@ null
 "надолужити, компенсувати",
 "A1"
 ],
+"nadolje": [
+"nadolje",
+"вниз",
+"A1"
+],
 "nadoplatiti": [
 "nadoplatiti",
 "поповнити (картку, рахунок)",
@@ -5644,6 +6639,11 @@ null
 "nadređeni": [
 "nadređeni",
 "керівник, безпосередній начальник",
+"A1"
+],
+"nagore": [
+"nagore",
+"вгору",
 "A1"
 ],
 "najam": [
@@ -5721,6 +6721,16 @@ null
 "намазка (для хліба)",
 null
 ],
+"namazati": [
+"namazati",
+"намазати",
+"A1"
+],
+"namjestiti krevet": [
+"namjestiti krevet",
+"застелити ліжко",
+"A1"
+],
 "namještaj": [
 "namještaj",
 "меблі",
@@ -5740,6 +6750,16 @@ null
 "naočale",
 "окуляри",
 "A0"
+],
+"napamet": [
+"napamet",
+"напам'ять",
+"A1"
+],
+"napisati": [
+"napisati",
+"написати",
+"A1"
 ],
 "naplata parkiranja": [
 "naplata parkiranja",
@@ -5796,6 +6816,11 @@ null
 "помаранчевий",
 "A0"
 ],
+"narasti": [
+"narasti",
+"вирости (стати вищим)",
+"A1"
+],
 "naravno": [
 "naravno",
 "звісно / звичайно",
@@ -5849,6 +6874,11 @@ null
 "nasjeckati": [
 "nasjeckati",
 "посікти, дрібно нарізати",
+"A1"
+],
+"naslon": [
+"naslon",
+"спинка (сидіння)",
 "A1"
 ],
 "naslonjač": [
@@ -6001,6 +7031,11 @@ null
 "я не знаю",
 "A0"
 ],
+"nebo": [
+"nebo",
+"небо",
+"A1"
+],
 "nedaleko": [
 "nedaleko",
 "недалеко",
@@ -6031,6 +7066,16 @@ null
 "недолік; нестача",
 "A1"
 ],
+"neformalno": [
+"neformalno",
+"неофіційно",
+"A1"
+],
+"negativan": [
+"negativan",
+"негативний",
+"A1"
+],
 "negdje": [
 "negdje",
 "десь",
@@ -6051,10 +7096,20 @@ null
 "якось",
 "A1"
 ],
+"nekamo": [
+"nekamo",
+"кудись",
+"A1"
+],
 "nekoliko": [
 "nekoliko",
 "кілька",
 "A0"
+],
+"nekorišten": [
+"nekorišten",
+"невикористаний, не вживаний",
+"A1"
 ],
 "nekretnina": [
 "nekretnina",
@@ -6076,9 +7131,24 @@ null
 "у мене немає часу",
 "A1"
 ],
+"nenamješten": [
+"nenamješten",
+"без меблів",
+"A1"
+],
+"neobičan": [
+"neobičan",
+"незвичайний",
+"A1"
+],
 "neograničen": [
 "neograničen",
 "необмежений, безлімітний",
+"A1"
+],
+"neovisnost": [
+"neovisnost",
+"незалежність",
 "A1"
 ],
 "neparan broj": [
@@ -6106,6 +7176,11 @@ null
 "неповний робочий день",
 "A1"
 ],
+"nepušački dio": [
+"nepušački dio",
+"зал для некурців",
+"A1"
+],
 "neradni dan": [
 "neradni dan",
 "неробочий день",
@@ -6124,6 +7199,11 @@ null
 "nesanica": [
 "nesanica",
 "безсоння",
+"A1"
+],
+"nesretan": [
+"nesretan",
+"нещасливий",
 "A1"
 ],
 "nesreća": [
@@ -6166,6 +7246,11 @@ null
 "безробітний",
 "A0"
 ],
+"nezaposlenost": [
+"nezaposlenost",
+"безробіття",
+"A1"
+],
 "nećak": [
 "nećak",
 "племінник",
@@ -6196,6 +7281,11 @@ null
 "ніколи",
 "A1"
 ],
+"nikamo": [
+"nikamo",
+"нікуди",
+"A1"
+],
 "nisam razumio": [
 "nisam razumio",
 "я не зрозумів (жін.: nisam razumjela)",
@@ -6215,6 +7305,11 @@ null
 "nizak",
 "низький",
 "A0"
+],
+"ničiji": [
+"ničiji",
+"нічий",
+"A1"
 ],
 "ništa": [
 "ništa",
@@ -6246,10 +7341,20 @@ null
 "її",
 "A0"
 ],
+"nježan": [
+"nježan",
+"ніжний",
+"A1"
+],
 "njihov": [
 "njihov",
 "їхній",
 "A0"
+],
+"njuška": [
+"njuška",
+"морда, ніс (тварини)",
+"A1"
 ],
 "noga": [
 "noga",
@@ -6301,6 +7406,11 @@ null
 "новобудова",
 "A1"
 ],
+"novorođenče": [
+"novorođenče",
+"новонароджена дитина",
+"A1"
+],
 "novčanica": [
 "novčanica",
 "банкнота",
@@ -6321,6 +7431,11 @@ null
 "ночівля",
 "A0"
 ],
+"noćna lampa": [
+"noćna lampa",
+"нічна лампа",
+"A1"
+],
 "noćna linija": [
 "noćna linija",
 "нічний маршрут",
@@ -6329,6 +7444,11 @@ null
 "noćna mora": [
 "noćna mora",
 "нічний кошмар",
+"A1"
+],
+"noćna tarifa": [
+"noćna tarifa",
+"нічний тариф",
 "A1"
 ],
 "noćni": [
@@ -6496,6 +7616,11 @@ null
 "оцет",
 "A1"
 ],
+"ocijeniti": [
+"ocijeniti",
+"оцінити",
+"A1"
+],
 "ocjena": [
 "ocjena",
 "оцінка",
@@ -6525,6 +7650,16 @@ null
 "odakle ste",
 "звідки ви",
 "A0"
+],
+"odande": [
+"odande",
+"звідти",
+"A1"
+],
+"odavde": [
+"odavde",
+"звідси",
+"A1"
 ],
 "odbiti": [
 "odbiti",
@@ -6641,6 +7776,11 @@ null
 "відпочилий",
 "A1"
 ],
+"odmoriti se": [
+"odmoriti se",
+"відпочити",
+"A1"
+],
 "odmorište": [
 "odmorište",
 "зона відпочинку (на трасі)",
@@ -6681,6 +7821,11 @@ null
 "відбивна; стейк",
 "A1"
 ],
+"održavanje": [
+"održavanje",
+"обслуговування, утримання (будинку)",
+"A1"
+],
 "odsjesti": [
 "odsjesti",
 "зупинитися (в готелі, у когось)",
@@ -6700,6 +7845,11 @@ null
 "oduzeti",
 "відняти",
 "A0"
+],
+"oduševljen": [
+"oduševljen",
+"у захваті",
+"A1"
 ],
 "odvesti": [
 "odvesti",
@@ -6729,6 +7879,11 @@ null
 "odvući": [
 "odvući",
 "відбуксирувати, евакуювати (авто)",
+"A1"
+],
+"odzdraviti": [
+"odzdraviti",
+"відповісти на вітання",
 "A1"
 ],
 "oglas": [
@@ -6796,6 +7951,11 @@ null
 "кінцева зупинка",
 "A1"
 ],
+"okulist": [
+"okulist",
+"окуліст, очний лікар",
+"A1"
+],
 "okupiti se": [
 "okupiti se",
 "зібратися (разом)",
@@ -6826,6 +7986,11 @@ null
 "улюблений",
 "A0"
 ],
+"omlet": [
+"omlet",
+"омлет",
+"A1"
+],
 "omot za knjige": [
 "omot za knjige",
 "обкладинка для книжок",
@@ -6851,6 +8016,11 @@ null
 "той",
 "A0"
 ],
+"onamo": [
+"onamo",
+"туди",
+"A1"
+],
 "onda": [
 "onda",
 "тоді",
@@ -6870,6 +8040,11 @@ null
 "oni",
 "вони",
 "A0"
+],
+"online": [
+"online",
+"онлайн",
+"A1"
 ],
 "ono": [
 "ono",
@@ -6926,6 +8101,11 @@ null
 "помити",
 null
 ],
+"opremljen": [
+"opremljen",
+"обладнаний",
+"A1"
+],
 "oprosti": [
 "oprosti",
 "вибач (на «ти»)",
@@ -6936,6 +8116,11 @@ null
 "Вибачте / Перепрошую.",
 "A0"
 ],
+"optimist": [
+"optimist",
+"оптиміст",
+"A1"
+],
 "opustiti se": [
 "opustiti se",
 "розслабитися",
@@ -6944,6 +8129,11 @@ null
 "opušten": [
 "opušten",
 "розслаблений",
+"A1"
+],
+"opća bolnica": [
+"opća bolnica",
+"загальна лікарня",
 "A1"
 ],
 "općina": [
@@ -6961,14 +8151,34 @@ null
 "горіх",
 "A1"
 ],
+"orahnjača": [
+"orahnjača",
+"горіховий рулет",
+"A1"
+],
 "orao": [
 "orao",
 "орел",
 "A1"
 ],
+"orašasti plodovi": [
+"orašasti plodovi",
+"горіхи (усі види)",
+"A1"
+],
 "ordinacija": [
 "ordinacija",
 "кабінет лікаря",
+"A1"
+],
+"organ": [
+"organ",
+"орган (тіла)",
+"A1"
+],
+"organiziran": [
+"organiziran",
+"організований",
 "A1"
 ],
 "originalno pakiranje": [
@@ -6984,6 +8194,11 @@ null
 "ormarić": [
 "ormarić",
 "шафка",
+"A1"
+],
+"ortodont": [
+"ortodont",
+"ортодонт",
 "A1"
 ],
 "osam": [
@@ -7086,6 +8301,16 @@ null
 "особисто",
 "A0"
 ],
+"osobnost": [
+"osobnost",
+"особистість",
+"A1"
+],
+"ospice": [
+"ospice",
+"кір",
+"A1"
+],
 "ostatak": [
 "ostatak",
 "решта (гроші); залишок",
@@ -7094,6 +8319,11 @@ null
 "ostati": [
 "ostati",
 "залишитися",
+"A1"
+],
+"ostati kod kuće": [
+"ostati kod kuće",
+"залишитися вдома",
 "A1"
 ],
 "ostaviti": [
@@ -7111,10 +8341,25 @@ null
 "здійснити, реалізувати",
 "A1"
 ],
+"osušiti se": [
+"osušiti se",
+"висохнути; обсушитися",
+"A1"
+],
+"osvježiti se": [
+"osvježiti se",
+"освіжитися",
+"A1"
+],
 "otac": [
 "otac",
 "батько",
 "A0"
+],
+"oteklina": [
+"oteklina",
+"набряк, припухлість",
+"A1"
 ],
 "otečen": [
 "otečen",
@@ -7160,6 +8405,11 @@ null
 "otključati",
 "відімкнути",
 "A0"
+],
+"otmjen": [
+"otmjen",
+"вишуканий",
+"A1"
 ],
 "otok": [
 "otok",
@@ -7281,6 +8531,16 @@ null
 "травма",
 "A1"
 ],
+"oznaka": [
+"oznaka",
+"позначка; тег",
+"A1"
+],
+"označiti": [
+"označiti",
+"позначити",
+"A1"
+],
 "očistiti": [
 "očistiti",
 "почистити; випатрати (рибу)",
@@ -7289,6 +8549,11 @@ null
 "očitanje": [
 "očitanje",
 "показання (лічильника)",
+"A1"
+],
+"očito": [
+"očito",
+"очевидно",
 "A1"
 ],
 "oštećen": [
@@ -7320,6 +8585,11 @@ null
 "pada kiša",
 "іде дощ",
 "A0"
+],
+"padati": [
+"padati",
+"падати",
+"A1"
 ],
 "pahuljice": [
 "pahuljice",
@@ -7355,6 +8625,16 @@ null
 "palača",
 "палац",
 "A0"
+],
+"palačinka": [
+"palačinka",
+"млинець",
+"A1"
+],
+"palenta": [
+"palenta",
+"полента (кукурудзяна каша)",
+"A1"
 ],
 "pametan": [
 "pametan",
@@ -7481,6 +8761,11 @@ null
 "пастилка, льодяник (від горла)",
 "A1"
 ],
+"pastrva": [
+"pastrva",
+"форель",
+"A1"
+],
 "patentni zatvarač": [
 "patentni zatvarač",
 "застібка-блискавка",
@@ -7510,6 +8795,11 @@ null
 "pazi",
 "обережно",
 "A0"
+],
+"paziti": [
+"paziti",
+"стежити; бути обережним",
+"A1"
 ],
 "paški sir": [
 "paški sir",
@@ -7559,6 +8849,11 @@ null
 "peka": [
 "peka",
 "пека (страва під залізною кришкою на жару)",
+"A1"
+],
+"pekar": [
+"pekar",
+"пекар",
 "A1"
 ],
 "pekara": [
@@ -7691,10 +8986,20 @@ null
 "пікнік",
 "A1"
 ],
+"pila": [
+"pila",
+"пилка",
+"A1"
+],
 "piletina": [
 "piletina",
 "курятина",
 "A0"
+],
+"pileća juha": [
+"pileća juha",
+"курячий суп",
+"A1"
 ],
 "pileća prsa": [
 "pileća prsa",
@@ -7709,6 +9014,11 @@ null
 "pire": [
 "pire",
 "пюре",
+"A1"
+],
+"pirjati": [
+"pirjati",
+"тушкувати",
 "A1"
 ],
 "pisanica": [
@@ -7756,10 +9066,25 @@ null
 "пиво",
 "A0"
 ],
+"pizza": [
+"pizza",
+"піца",
+"A1"
+],
+"pizzerija": [
+"pizzerija",
+"піцерія",
+"A1"
+],
 "piće": [
 "piće",
 "напій",
 "A0"
+],
+"pjesma": [
+"pjesma",
+"пісня / вірш",
+"A1"
 ],
 "pjevati": [
 "pjevati",
@@ -7776,9 +9101,19 @@ null
 "пішохід",
 "A0"
 ],
+"pješačiti": [
+"pješačiti",
+"ходити пішки",
+"A1"
+],
 "pješačka zona": [
 "pješačka zona",
 "пішохідна зона",
+"A1"
+],
+"pješački most": [
+"pješački most",
+"пішохідний міст",
 "A1"
 ],
 "pješački prijelaz": [
@@ -7794,6 +9129,11 @@ null
 "pješčana plaža": [
 "pješčana plaža",
 "піщаний пляж",
+"A1"
+],
+"pješčanik": [
+"pješčanik",
+"пісочниця",
 "A1"
 ],
 "pladanj": [
@@ -7831,6 +9171,11 @@ null
 "ходити в гори (у походи)",
 "A1"
 ],
+"planinarske cipele": [
+"planinarske cipele",
+"гірські черевики",
+"A1"
+],
 "planinarski dom": [
 "planinarski dom",
 "гірський притулок",
@@ -7839,6 +9184,16 @@ null
 "planirati": [
 "planirati",
 "планувати",
+"A1"
+],
+"plastelin": [
+"plastelin",
+"пластилін",
+"A1"
+],
+"platforma": [
+"platforma",
+"платформа",
 "A1"
 ],
 "platiti": [
@@ -7860,6 +9215,11 @@ null
 "plaća",
 "заробітна плата",
 "A0"
+],
+"plaćanje": [
+"plaćanje",
+"оплата / платіж",
+"A1"
 ],
 "plaćanje karticom": [
 "plaćanje karticom",
@@ -7891,6 +9251,11 @@ null
 "танцювати",
 "A1"
 ],
+"plesač": [
+"plesač",
+"танцюрист",
+"A1"
+],
 "plesti": [
 "plesti",
 "в'язати",
@@ -7905,6 +9270,11 @@ null
 "plin",
 "газ",
 "A0"
+],
+"plitak": [
+"plitak",
+"мілкий",
+"A1"
 ],
 "plitki tanjur": [
 "plitki tanjur",
@@ -8021,6 +9391,21 @@ null
 "вид (з вікна)",
 "A0"
 ],
+"pogled na more": [
+"pogled na more",
+"вид на море",
+"A1"
+],
+"pogoršati se": [
+"pogoršati se",
+"погіршитися",
+"A1"
+],
+"pogotovo": [
+"pogotovo",
+"особливо, тим паче",
+"A1"
+],
 "pogreška": [
 "pogreška",
 "помилка",
@@ -8131,6 +9516,11 @@ null
 "відправлятися",
 "A1"
 ],
+"polazište": [
+"polazište",
+"пункт відправлення",
+"A1"
+],
 "polaznik": [
 "polaznik",
 "слухач (курсу)",
@@ -8166,6 +9556,16 @@ null
 "зліт (літака)",
 "A1"
 ],
+"polje": [
+"polje",
+"поле",
+"A1"
+],
+"poljoprivrednik": [
+"poljoprivrednik",
+"фермер, аграрій",
+"A1"
+],
 "poljska": [
 "Poljska",
 "Польща",
@@ -8179,6 +9579,11 @@ null
 "poljubac": [
 "poljubac",
 "поцілунок",
+"A1"
+],
+"poljubiti": [
+"poljubiti",
+"поцілувати",
 "A1"
 ],
 "polnoćka": [
@@ -8301,6 +9706,11 @@ null
 "поперчити",
 "A1"
 ],
+"popeti se": [
+"popeti se",
+"піднятися, вилізти (вгору)",
+"A1"
+],
 "popis": [
 "popis",
 "список",
@@ -8366,6 +9776,11 @@ null
 "податок",
 "A1"
 ],
+"poriluk": [
+"poriluk",
+"цибуля-порей",
+"A1"
+],
 "poruka": [
 "poruka",
 "повідомлення",
@@ -8375,6 +9790,11 @@ null
 "posao",
 "робота / справа",
 "A0"
+],
+"posebna prilika": [
+"posebna prilika",
+"особлива нагода",
+"A1"
 ],
 "posebno": [
 "posebno",
@@ -8394,6 +9814,11 @@ null
 "posjeći se": [
 "posjeći se",
 "порізатися",
+"A1"
+],
+"poskliznuti se": [
+"poskliznuti se",
+"посковзнутися",
 "A1"
 ],
 "poskok": [
@@ -8419,6 +9844,26 @@ null
 "poslodavac": [
 "poslodavac",
 "роботодавець",
+"A1"
+],
+"poslovni partner": [
+"poslovni partner",
+"діловий партнер",
+"A1"
+],
+"poslovni ručak": [
+"poslovni ručak",
+"діловий обід",
+"A1"
+],
+"poslovni sastanak": [
+"poslovni sastanak",
+"ділова зустріч",
+"A1"
+],
+"poslovnica": [
+"poslovnica",
+"відділення (банку)",
 "A1"
 ],
 "poslušan": [
@@ -8486,6 +9931,11 @@ null
 "мансарда",
 "A1"
 ],
+"potok": [
+"potok",
+"струмок",
+"A1"
+],
 "potpis": [
 "potpis",
 "підпис",
@@ -8510,6 +9960,11 @@ null
 "potvrda",
 "довідка / підтвердження",
 "A0"
+],
+"potvrda o uplati": [
+"potvrda o uplati",
+"підтвердження оплати",
+"A1"
 ],
 "potvrda u dva koraka": [
 "potvrda u dva koraka",
@@ -8536,6 +9991,11 @@ null
 "історія",
 "A0"
 ],
+"povišena temperatura": [
+"povišena temperatura",
+"підвищена температура",
+"A1"
+],
 "povodac": [
 "povodac",
 "повідець",
@@ -8550,6 +10010,11 @@ null
 "povrat novca",
 "повернення грошей",
 "A0"
+],
+"povratak": [
+"povratak",
+"повернення (додому)",
+"A1"
 ],
 "povratna karta": [
 "povratna karta",
@@ -8591,6 +10056,11 @@ null
 "привітати",
 "A0"
 ],
+"pozitivan": [
+"pozitivan",
+"позитивний",
+"A1"
+],
 "poziv": [
 "poziv",
 "дзвінок / запрошення",
@@ -8604,6 +10074,11 @@ null
 "pozivnica": [
 "pozivnica",
 "запрошення",
+"A1"
+],
+"pozliti": [
+"pozliti",
+"стати зле (про самопочуття)",
 "A1"
 ],
 "poznanik": [
@@ -8681,6 +10156,16 @@ null
 "поштова скринька",
 "A0"
 ],
+"poštar": [
+"poštar",
+"поштар",
+"A1"
+],
+"poštarina": [
+"poštarina",
+"плата за пересилання",
+"A1"
+],
 "poštovani": [
 "poštovani",
 "шановний (у листі, зверненні)",
@@ -8699,6 +10184,16 @@ null
 "požuriti se": [
 "požuriti se",
 "поквапитися",
+"A1"
+],
+"praksa": [
+"praksa",
+"практика",
+"A1"
+],
+"praktičan": [
+"praktičan",
+"практичний",
 "A1"
 ],
 "prati": [
@@ -8741,6 +10236,11 @@ null
 "правило",
 "A1"
 ],
+"pravo": [
+"pravo",
+"право / правда",
+"A1"
+],
 "prazan": [
 "prazan",
 "порожній",
@@ -8761,14 +10261,29 @@ null
 "День праці (1 травня)",
 "A1"
 ],
+"praznovjerje": [
+"praznovjerje",
+"забобон",
+"A1"
+],
 "praćenje pošiljke": [
 "praćenje pošiljke",
 "відстеження посилки",
 "A1"
 ],
+"prašak": [
+"prašak",
+"порошок",
+"A1"
+],
 "prašina": [
 "prašina",
 "пил",
+"A1"
+],
+"prebaciti": [
+"prebaciti",
+"переказати (гроші)",
 "A1"
 ],
 "prebivalište": [
@@ -8826,6 +10341,11 @@ null
 "вистава",
 "A1"
 ],
+"predstaviti": [
+"predstaviti",
+"представити (когось)",
+"A1"
+],
 "predstaviti se": [
 "predstaviti se",
 "представитися",
@@ -8859,6 +10379,16 @@ null
 "prehlađen": [
 "prehlađen",
 "застуджений",
+"A1"
+],
+"prekid": [
+"prekid",
+"розрив (стосунків)",
+"A1"
+],
+"prekidač": [
+"prekidač",
+"вимикач",
 "A1"
 ],
 "prekinuti": [
@@ -8931,6 +10461,11 @@ null
 "рекомендувати",
 "A0"
 ],
+"prepoznavanje lica": [
+"prepoznavanje lica",
+"розпізнавання обличчя",
+"A1"
+],
 "preseliti se": [
 "preseliti se",
 "переїхати (на нове місце)",
@@ -8954,6 +10489,21 @@ null
 "preslika": [
 "preslika",
 "копія (ксерокопія)",
+"A1"
+],
+"prespavati": [
+"prespavati",
+"переночувати",
+"A1"
+],
+"prestati": [
+"prestati",
+"припинити, перестати",
+"A1"
+],
+"prestrojiti se": [
+"prestrojiti se",
+"перелаштуватися (в інший ряд)",
 "A1"
 ],
 "presvući": [
@@ -9006,6 +10556,11 @@ null
 "надто; забагато",
 "A0"
 ],
+"prevoditelj": [
+"prevoditelj",
+"перекладач",
+"A1"
+],
 "prezentacija": [
 "prezentacija",
 "презентація",
@@ -9016,9 +10571,19 @@ null
 "прізвище",
 "A0"
 ],
+"prečac": [
+"prečac",
+"коротша дорога, навпростець",
+"A1"
+],
 "pribor za jelo": [
 "pribor za jelo",
 "столові прибори",
+"A1"
+],
+"prigradski vlak": [
+"prigradski vlak",
+"приміський поїзд",
 "A1"
 ],
 "prihvatiti": [
@@ -9035,6 +10600,16 @@ null
 "prijateljica",
 "подруга",
 "A0"
+],
+"prijateljski": [
+"prijateljski",
+"дружній",
+"A1"
+],
+"prijateljstvo": [
+"prijateljstvo",
+"дружба",
+"A1"
 ],
 "prijava": [
 "prijava",
@@ -9061,6 +10636,11 @@ null
 "перед, раніше",
 "A0"
 ],
+"prijelom": [
+"prijelom",
+"перелом",
+"A1"
+],
 "prijenos broja": [
 "prijenos broja",
 "перенесення номера (до іншого оператора)",
@@ -9079,6 +10659,11 @@ null
 "prijevoz": [
 "prijevoz",
 "транспорт; перевезення",
+"A1"
+],
+"prijevoznik": [
+"prijevoznik",
+"перевізник",
 "A1"
 ],
 "prijeći": [
@@ -9116,6 +10701,21 @@ null
 "належати",
 "A0"
 ],
+"pripravnik": [
+"pripravnik",
+"стажер, практикант",
+"A1"
+],
+"pripremiti se": [
+"pripremiti se",
+"підготуватися",
+"A1"
+],
+"priredba": [
+"priredba",
+"дитячий виступ, ранок (у садку, школі)",
+"A1"
+],
 "priroda": [
 "priroda",
 "природа",
@@ -9125,6 +10725,11 @@ null
 "pristajati",
 "пасувати, личити; підходити за розміром",
 "A0"
+],
+"pristati": [
+"pristati",
+"дати згоду",
+"A1"
 ],
 "pristojan": [
 "pristojan",
@@ -9139,6 +10744,16 @@ null
 "pristup": [
 "pristup",
 "доступ",
+"A1"
+],
+"pristupni kod": [
+"pristupni kod",
+"код доступу",
+"A1"
+],
+"pritisnuti": [
+"pritisnuti",
+"натиснути",
 "A1"
 ],
 "privatan": [
@@ -9191,6 +10806,16 @@ null
 "почекати",
 "A1"
 ],
+"pričest": [
+"pričest",
+"причастя",
+"A1"
+],
+"pričljiv": [
+"pričljiv",
+"балакучий",
+"A1"
+],
 "pričuva": [
 "pričuva",
 "внесок на утримання будинку",
@@ -9229,6 +10854,11 @@ null
 "probušen": [
 "probušen",
 "проколотий",
+"A1"
+],
+"procesija": [
+"procesija",
+"хресна хода",
 "A1"
 ],
 "prodati": [
@@ -9271,6 +10901,11 @@ null
 "продовжити (термін, документ)",
 "A0"
 ],
+"produžni kabel": [
+"produžni kabel",
+"подовжувач",
+"A1"
+],
 "profesor": [
 "profesor",
 "викладач / вчитель",
@@ -9286,6 +10921,11 @@ null
 "профіль",
 "A1"
 ],
+"program": [
+"program",
+"програма",
+"A1"
+],
 "programer": [
 "programer",
 "програміст",
@@ -9296,14 +10936,39 @@ null
 "проковтнути",
 "A1"
 ],
+"prohladno": [
+"prohladno",
+"прохолодно",
+"A1"
+],
+"prohodati": [
+"prohodati",
+"почати ходити (про дитину)",
+"A1"
+],
 "proizvod": [
 "proizvod",
 "продукт / товар",
 "A1"
 ],
+"proizvođač": [
+"proizvođač",
+"виробник",
+"A1"
+],
+"projekt": [
+"projekt",
+"проєкт",
+"A1"
+],
 "prokuhati": [
 "prokuhati",
 "прокип’ятити; прокипіти",
+"A1"
+],
+"prolaznik": [
+"prolaznik",
+"перехожий",
 "A1"
 ],
 "proljev": [
@@ -9339,6 +11004,11 @@ null
 "promijeniti": [
 "promijeniti",
 "змінити",
+"A1"
+],
+"promukao": [
+"promukao",
+"захриплий",
 "A1"
 ],
 "propisati": [
@@ -9379,6 +11049,11 @@ null
 "proslijediti": [
 "proslijediti",
 "переслати",
+"A1"
+],
+"prostran": [
+"prostran",
+"просторий",
 "A1"
 ],
 "protiv bolova": [
@@ -9451,6 +11126,11 @@ null
 "жилет, безрукавка",
 "A1"
 ],
+"prsluk za spašavanje": [
+"prsluk za spašavanje",
+"рятувальний жилет",
+"A1"
+],
 "prst": [
 "prst",
 "палець",
@@ -9459,6 +11139,11 @@ null
 "prsten": [
 "prsten",
 "каблучка",
+"A1"
+],
+"prstohvat": [
+"prstohvat",
+"щіпка (солі)",
 "A1"
 ],
 "prtljaga": [
@@ -9476,10 +11161,25 @@ null
 "багажник",
 "A1"
 ],
+"pruga": [
+"pruga",
+"залізнична лінія",
+"A1"
+],
+"prva pomoć": [
+"prva pomoć",
+"перша допомога",
+"A1"
+],
 "prvi": [
 "prvi",
 "перший",
 "A0"
+],
+"prvi put": [
+"prvi put",
+"уперше",
+"A1"
 ],
 "prvi razred": [
 "prvi razred",
@@ -9536,6 +11236,11 @@ null
 "тесть",
 "A0"
 ],
+"puni pansion": [
+"puni pansion",
+"повний пансіон",
+"A1"
+],
 "punica": [
 "punica",
 "теща",
@@ -9550,6 +11255,11 @@ null
 "punjač",
 "зарядний пристрій",
 "A0"
+],
+"punjena paprika": [
+"punjena paprika",
+"фарширований перець",
+"A1"
 ],
 "puno": [
 "puno",
@@ -9586,6 +11296,11 @@ null
 "помножити на; разів",
 "A0"
 ],
+"putna isprava": [
+"putna isprava",
+"проїзний документ",
+"A1"
+],
 "putnik": [
 "putnik",
 "пасажир / мандрівник",
@@ -9596,10 +11311,15 @@ null
 "туристичне страхування",
 "A1"
 ],
+"putokaz": [
+"putokaz",
+"дорожній вказівник",
+"A1"
+],
 "putovanje": [
 "putovanje",
 "подорож",
-null
+"A1"
 ],
 "putovati": [
 "putovati",
@@ -9610,6 +11330,16 @@ null
 "putovnica",
 "закордонний паспорт",
 "A0"
+],
+"puzati": [
+"puzati",
+"повзати",
+"A1"
+],
+"pučka fešta": [
+"pučka fešta",
+"народне гуляння",
+"A1"
 ],
 "pušenje": [
 "pušenje",
@@ -9791,6 +11521,11 @@ null
 "огляд визначних місць, екскурсія",
 "A1"
 ],
+"razglednica": [
+"razglednica",
+"листівка (з видом міста, моря)",
+"A1"
+],
 "razgovarati": [
 "razgovarati",
 "розмовляти",
@@ -9824,6 +11559,11 @@ null
 "razlog": [
 "razlog",
 "причина; привід",
+"A1"
+],
+"razmak": [
+"razmak",
+"дистанція, відстань (між авто)",
 "A1"
 ],
 "razočaran": [
@@ -9886,6 +11626,16 @@ null
 "бухгалтер",
 "A1"
 ],
+"raženi kruh": [
+"raženi kruh",
+"житній хліб",
+"A1"
+],
+"rebro": [
+"rebro",
+"ребро",
+"A1"
+],
 "recenzija": [
 "recenzija",
 "відгук (про товар); рецензія",
@@ -9931,9 +11681,19 @@ null
 "регулярно",
 "A1"
 ],
+"regal": [
+"regal",
+"стелаж",
+"A1"
+],
 "regenerator": [
 "regenerator",
 "бальзам-ополіскувач для волосся",
+"A1"
+],
+"regija": [
+"regija",
+"регіон",
 "A1"
 ],
 "registracija": [
@@ -9944,6 +11704,11 @@ null
 "registrator": [
 "registrator",
 "реєстратор (папка для документів)",
+"A1"
+],
+"registrirati se": [
+"registrirati se",
+"створити акаунт, зареєструватися",
 "A1"
 ],
 "regres": [
@@ -9966,6 +11731,11 @@ null
 "рентген",
 "A1"
 ],
+"renoviran": [
+"renoviran",
+"після ремонту, оновлений",
+"A1"
+],
 "rep": [
 "rep",
 "хвіст",
@@ -9980,6 +11750,11 @@ null
 "restoran",
 "ресторан",
 "A0"
+],
+"restoran brze hrane": [
+"restoran brze hrane",
+"ресторан швидкого харчування",
+"A1"
 ],
 "rezanci": [
 "rezanci",
@@ -10031,6 +11806,11 @@ null
 "сказати",
 "A0"
 ],
+"rečenica": [
+"rečenica",
+"речення",
+"A1"
+],
 "režije": [
 "režije",
 "комунальні послуги / рахунки",
@@ -10040,6 +11820,11 @@ null
 "riba",
 "риба",
 "A0"
+],
+"ribar": [
+"ribar",
+"рибалка",
+"A1"
 ],
 "ribarnica": [
 "ribarnica",
@@ -10086,6 +11871,11 @@ null
 "рис",
 "A0"
 ],
+"rižoto": [
+"rižoto",
+"різото",
+"A1"
+],
 "rječnik": [
 "rječnik",
 "словник",
@@ -10095,6 +11885,21 @@ null
 "rješenje",
 "офіційне рішення",
 "A0"
+],
+"roba": [
+"roba",
+"товар",
+"A1"
+],
+"robna kuća": [
+"robna kuća",
+"універмаг",
+"A1"
+],
+"roda": [
+"roda",
+"лелека",
+"A1"
 ],
 "rodbina": [
 "rodbina",
@@ -10114,6 +11919,11 @@ null
 "roditeljski sastanak": [
 "roditeljski sastanak",
 "батьківські збори",
+"A1"
+],
+"roditi se": [
+"roditi se",
+"народитися",
 "A1"
 ],
 "rodni grad": [
@@ -10149,6 +11959,11 @@ null
 "rok za povrat": [
 "rok za povrat",
 "термін повернення (товару)",
+"A1"
+],
+"rokovnik": [
+"rokovnik",
+"щоденник (для планів і зустрічей)",
 "A1"
 ],
 "romantičan": [
@@ -10226,6 +12041,11 @@ null
 "рукавички",
 "A1"
 ],
+"rukohvat": [
+"rukohvat",
+"поручень",
+"A1"
+],
 "rukomet": [
 "rukomet",
 "гандбол",
@@ -10291,6 +12111,11 @@ null
 "губна помада",
 "A1"
 ],
+"ruža": [
+"ruža",
+"троянда",
+"A1"
+],
 "ružan": [
 "ružan",
 "негарний / бридкий",
@@ -10314,6 +12139,11 @@ null
 "sajam": [
 "sajam",
 "ярмарок",
+"A1"
+],
+"sajla": [
+"sajla",
+"трос (гальма)",
 "A1"
 ],
 "sala za sastanke": [
@@ -10345,6 +12175,11 @@ null
 "samo",
 "тільки / лише",
 "A0"
+],
+"samoposluga": [
+"samoposluga",
+"магазин самообслуговування",
+"A1"
 ],
 "samoposlužna blagajna": [
 "samoposlužna blagajna",
@@ -10496,9 +12331,19 @@ null
 "сендвіч",
 "A0"
 ],
+"servirati": [
+"servirati",
+"подавати (страву на стіл)",
+"A1"
+],
 "servis": [
 "servis",
 "сервіс; майстерня",
+"A1"
+],
+"servisni centar": [
+"servisni centar",
+"сервісний центр",
 "A1"
 ],
 "sestra": [
@@ -10510,6 +12355,11 @@ null
 "sestrična",
 "двоюрідна сестра",
 "A0"
+],
+"sezam": [
+"sezam",
+"кунжут",
+"A1"
 ],
 "sezona": [
 "sezona",
@@ -10531,6 +12381,11 @@ null
 "безпечний / впевнений",
 "A1"
 ],
+"sigurnosna kopija": [
+"sigurnosna kopija",
+"резервна копія",
+"A1"
+],
 "sigurnosno pitanje": [
 "sigurnosno pitanje",
 "контрольне (секретне) питання",
@@ -10545,6 +12400,16 @@ null
 "siječanj",
 "січень",
 "A0"
+],
+"silaziti": [
+"silaziti",
+"виходити (з транспорту); спускатися",
+"A1"
+],
+"silvestrovo": [
+"Silvestrovo",
+"новорічний вечір (31 грудня)",
+"A1"
 ],
 "sim kartica": [
 "SIM kartica",
@@ -10601,6 +12466,11 @@ null
 "сироп від кашлю",
 "A1"
 ],
+"sistematski pregled": [
+"sistematski pregled",
+"профілактичний медогляд",
+"A1"
+],
 "sit": [
 "sit",
 "ситий",
@@ -10615,6 +12485,11 @@ null
 "siv",
 "сірий",
 "A0"
+],
+"sići": [
+"sići",
+"вийти (з транспорту); спуститися",
+"A1"
 ],
 "sjedalo": [
 "sjedalo",
@@ -10639,7 +12514,7 @@ null
 "sjesti": [
 "sjesti",
 "сісти",
-null
+"A1"
 ],
 "sjetiti se": [
 "sjetiti se",
@@ -10664,6 +12539,16 @@ null
 "skenirati": [
 "skenirati",
 "сканувати",
+"A1"
+],
+"skica": [
+"skica",
+"чернетка; ескіз",
+"A1"
+],
+"skijanje": [
+"skijanje",
+"катання на лижах",
 "A1"
 ],
 "skladištar": [
@@ -10736,6 +12621,11 @@ null
 "дорого",
 "A0"
 ],
+"slaba strana": [
+"slaba strana",
+"слабка сторона",
+"A1"
+],
 "slabo": [
 "slabo",
 "слабо; погано",
@@ -10765,6 +12655,11 @@ null
 "slan",
 "солоний",
 "A0"
+],
+"slanina": [
+"slanina",
+"бекон; сало",
+"A1"
 ],
 "slap": [
 "slap",
@@ -10796,9 +12691,24 @@ null
 "святкування",
 null
 ],
+"slavljenik": [
+"slavljenik",
+"іменинник",
+"A1"
+],
 "slavonija": [
 "Slavonija",
 "Славонія",
+"A1"
+],
+"slijepa kopija": [
+"slijepa kopija",
+"прихована копія (листа)",
+"A1"
+],
+"slijepa ulica": [
+"slijepa ulica",
+"тупик",
 "A1"
 ],
 "slijetanje": [
@@ -10976,6 +12886,11 @@ null
 "інжир",
 "A1"
 ],
+"smrdjeti": [
+"smrdjeti",
+"смердіти",
+"A1"
+],
 "smrznut": [
 "smrznut",
 "заморожений",
@@ -10984,6 +12899,11 @@ null
 "smrznuti se": [
 "smrznuti se",
 "замерзнути",
+"A1"
+],
+"sms": [
+"SMS",
+"есемеска",
 "A1"
 ],
 "snaha": [
@@ -11021,6 +12941,11 @@ null
 "покоївка",
 "A1"
 ],
+"soja": [
+"soja",
+"соя",
+"A1"
+],
 "sok": [
 "sok",
 "сік",
@@ -11036,6 +12961,11 @@ null
 "сіль",
 "A1"
 ],
+"sortirati": [
+"sortirati",
+"сортувати",
+"A1"
+],
 "sova": [
 "sova",
 "сова",
@@ -11046,14 +12976,34 @@ null
 "скріпка",
 "A1"
 ],
+"spajanje obitelji": [
+"spajanje obitelji",
+"возз’єднання сім’ї",
+"A1"
+],
+"sparno": [
+"sparno",
+"парко, задушливо",
+"A1"
+],
 "spasiti": [
 "spasiti",
 "врятувати",
 "A1"
 ],
+"spavanje": [
+"spavanje",
+"сон, спання",
+"A1"
+],
 "spavati": [
 "spavati",
 "спати",
+"A1"
+],
+"spavaća kola": [
+"spavaća kola",
+"спальний вагон",
 "A1"
 ],
 "spavaća soba": [
@@ -11196,6 +13146,11 @@ null
 "середня школа",
 "A1"
 ],
+"srednji vijek": [
+"srednji vijek",
+"середньовіччя",
+"A1"
+],
 "srednjovjekovni": [
 "srednjovjekovni",
 "середньовічний",
@@ -11241,6 +13196,11 @@ null
 "успіхів; щасти",
 "A0"
 ],
+"sreća": [
+"sreća",
+"щастя / удача",
+"A1"
+],
 "srijeda": [
 "srijeda",
 "середа",
@@ -11249,6 +13209,11 @@ null
 "srna": [
 "srna",
 "козуля",
+"A1"
+],
+"srodna duša": [
+"srodna duša",
+"споріднена душа",
 "A1"
 ],
 "srpanj": [
@@ -11354,6 +13319,11 @@ null
 "staromodan": [
 "staromodan",
 "старомодний",
+"A1"
+],
+"startna cijena": [
+"startna cijena",
+"початкова ціна (в таксі)",
 "A1"
 ],
 "stati": [
@@ -11501,6 +13471,11 @@ null
 "тітка (дружина брата батька)",
 "A0"
 ],
+"strm": [
+"strm",
+"крутий (про схил)",
+"A1"
+],
 "strop": [
 "strop",
 "стеля",
@@ -11636,6 +13611,11 @@ null
 "сусідство; сусіди",
 "A1"
 ],
+"susretljiv": [
+"susretljiv",
+"привітний, готовий допомогти",
+"A1"
+],
 "sustav": [
 "sustav",
 "система",
@@ -11654,6 +13634,11 @@ null
 "suvlasnik": [
 "suvlasnik",
 "співвласник",
+"A1"
+],
+"suza": [
+"suza",
+"сльоза",
 "A1"
 ],
 "suđe": [
@@ -11731,6 +13716,11 @@ null
 "всього найкращого",
 "A0"
 ],
+"svejedno": [
+"svejedno",
+"однаково / все одно",
+"A1"
+],
 "svekar": [
 "svekar",
 "свекор",
@@ -11764,6 +13754,11 @@ null
 "svečan": [
 "svečan",
 "святковий, урочистий",
+"A1"
+],
+"svečanost": [
+"svečanost",
+"урочистість",
 "A1"
 ],
 "svi": [
@@ -11831,10 +13826,25 @@ null
 "свідок",
 "A0"
 ],
+"svjetionik": [
+"svjetionik",
+"маяк",
+"A1"
+],
 "svjetlo": [
 "svjetlo",
 "світло / фара",
 "A0"
+],
+"svjetska baština": [
+"svjetska baština",
+"світова спадщина",
+"A1"
+],
+"svjećica": [
+"svjećica",
+"свічечка (на торт)",
+"A1"
 ],
 "svjež": [
 "svjež",
@@ -11864,6 +13874,16 @@ null
 "svratiti": [
 "svratiti",
 "заскочити, зайти ненадовго",
+"A1"
+],
+"svrbjeti": [
+"svrbjeti",
+"свербіти",
+"A1"
+],
+"svrha boravka": [
+"svrha boravka",
+"мета перебування",
 "A1"
 ],
 "svugdje": [
@@ -11915,6 +13935,11 @@ null
 "taksi",
 "таксі",
 "A0"
+],
+"taksi stajalište": [
+"taksi stajalište",
+"стоянка таксі",
+"A1"
 ],
 "taksimetar": [
 "taksimetar",
@@ -11991,6 +14016,11 @@ null
 "скляна банка (для меду, варення)",
 "A1"
 ],
+"tegoba": [
+"tegoba",
+"скарга (на здоров’я)",
+"A1"
+],
 "tehničar": [
 "tehničar",
 "технік",
@@ -12016,10 +14046,25 @@ null
 "телефон",
 "A0"
 ],
+"telefonirati": [
+"telefonirati",
+"розмовляти по телефону",
+"A1"
+],
+"teletina": [
+"teletina",
+"телятина",
+"A1"
+],
 "televizor": [
 "televizor",
 "телевізор",
 "A0"
+],
+"temeljac": [
+"temeljac",
+"бульйон (основа для супу)",
+"A1"
 ],
 "temperatura": [
 "temperatura",
@@ -12061,6 +14106,11 @@ null
 "тераса",
 "A0"
 ],
+"teret": [
+"teret",
+"вантаж; тягар",
+"A1"
+],
 "teretana": [
 "teretana",
 "тренажерний зал",
@@ -12074,6 +14124,11 @@ null
 "terminal": [
 "terminal",
 "термінал",
+"A1"
+],
+"termos": [
+"termos",
+"термос",
 "A1"
 ],
 "termostat": [
@@ -12181,6 +14236,11 @@ null
 "клавіатура",
 "A1"
 ],
+"tirkizan": [
+"tirkizan",
+"бірюзовий",
+"A1"
+],
 "tiskanim slovima": [
 "tiskanim slovima",
 "друкованими літерами",
@@ -12254,11 +14314,16 @@ null
 "toaletni papir": [
 "toaletni papir",
 "туалетний папір",
-null
+"A1"
 ],
 "tobogan": [
 "tobogan",
 "гірка (дитяча)",
+"A1"
+],
+"toner": [
+"toner",
+"тонер (для принтера)",
 "A1"
 ],
 "topao": [
@@ -12331,6 +14396,11 @@ null
 "точно, правильно",
 "A0"
 ],
+"točnost": [
+"točnost",
+"пунктуальність; точність",
+"A1"
+],
 "tradicija": [
 "tradicija",
 "традиція",
@@ -12390,6 +14460,16 @@ null
 "travanj",
 "квітень",
 "A0"
+],
+"travarica": [
+"travarica",
+"настоянка на травах",
+"A1"
+],
+"tračnice": [
+"tračnice",
+"рейки",
+"A1"
 ],
 "tražilica": [
 "tražilica",
@@ -12461,6 +14541,11 @@ null
 "площа",
 "A0"
 ],
+"trgovac": [
+"trgovac",
+"торговець",
+"A1"
+],
 "trgovački centar": [
 "trgovački centar",
 "торговий центр",
@@ -12506,6 +14591,16 @@ null
 "трикімнатна квартира",
 "A1"
 ],
+"trošiti": [
+"trošiti",
+"витрачати",
+"A1"
+],
+"truditi se": [
+"truditi se",
+"старатися",
+"A1"
+],
 "trčati": [
 "trčati",
 "бігати",
@@ -12515,6 +14610,16 @@ null
 "tržnica",
 "ринок / базар",
 "A0"
+],
+"tuga": [
+"tuga",
+"сум",
+"A1"
+],
+"tulum": [
+"tulum",
+"гучна вечірка, тусовка",
+"A1"
 ],
 "turist": [
 "turist",
@@ -12591,6 +14696,11 @@ null
 "правий (бути правим)",
 "A1"
 ],
+"u principu": [
+"u principu",
+"в принципі",
+"A1"
+],
 "u proljeće": [
 "u proljeće",
 "навесні",
@@ -12604,6 +14714,11 @@ null
 "ubaciti karticu": [
 "ubaciti karticu",
 "вставити картку",
+"A1"
+],
+"ublažiti": [
+"ublažiti",
+"полегшити (біль)",
 "A1"
 ],
 "udaljenost": [
@@ -12731,6 +14846,16 @@ null
 "увімкнути",
 "A1"
 ],
+"uklopiti se": [
+"uklopiti se",
+"влитися (в колектив, спільноту)",
+"A1"
+],
+"ukočen": [
+"ukočen",
+"затерплий, скутий (про шию, спину)",
+"A1"
+],
 "ukrajina": [
 "Ukrajina",
 "Україна",
@@ -12796,6 +14921,16 @@ null
 "входити, заходити",
 "A1"
 ],
+"ulazna kartica": [
+"ulazna kartica",
+"картка-перепустка",
+"A1"
+],
+"ulazna pošta": [
+"ulazna pošta",
+"вхідні (папка з листами)",
+"A1"
+],
 "ulaznica": [
 "ulaznica",
 "вхідний квиток",
@@ -12814,6 +14949,11 @@ null
 "ulje": [
 "ulje",
 "олія",
+"A1"
+],
+"ulje za motor": [
+"ulje za motor",
+"моторна олива",
 "A1"
 ],
 "ultrazvuk": [
@@ -12846,6 +14986,11 @@ null
 "мистецтво",
 "A1"
 ],
+"umnjak": [
+"umnjak",
+"зуб мудрості",
+"A1"
+],
 "umor": [
 "umor",
 "втома",
@@ -12855,6 +15000,16 @@ null
 "umoran",
 "втомлений",
 "A0"
+],
+"umoriti se": [
+"umoriti se",
+"втомитися",
+"A1"
+],
+"umutiti": [
+"umutiti",
+"збити (яйця, вершки)",
+"A1"
 ],
 "unajmiti": [
 "unajmiti",
@@ -12971,9 +15126,19 @@ null
 "попередження",
 "A1"
 ],
+"upozoriti": [
+"upozoriti",
+"попередити, застерегти",
+"A1"
+],
 "upravitelj zgrade": [
 "upravitelj zgrade",
 "управитель будинку",
+"A1"
+],
+"upravljač": [
+"upravljač",
+"кермо (велосипеда, самоката)",
 "A1"
 ],
 "upravna pristojba": [
@@ -12991,6 +15156,11 @@ null
 "інструкції",
 "A1"
 ],
+"uputiti": [
+"uputiti",
+"спрямувати; направити",
+"A1"
+],
 "uputnica": [
 "uputnica",
 "направлення",
@@ -13000,6 +15170,11 @@ null
 "ured",
 "офіс / кабінет",
 "A0"
+],
+"uredski pribor": [
+"uredski pribor",
+"канцелярське приладдя",
+"A1"
 ],
 "usamljen": [
 "usamljen",
@@ -13020,6 +15195,11 @@ null
 "useliti se",
 "в'їхати (в житло)",
 "A0"
+],
+"useljenje": [
+"useljenje",
+"заселення, в’їзд",
+"A1"
 ],
 "useljiv": [
 "useljiv",
@@ -13051,6 +15231,11 @@ null
 "Великодній понеділок",
 "A1"
 ],
+"usluga": [
+"usluga",
+"послуга",
+"A1"
+],
 "uspavati": [
 "uspavati",
 "приспати; вкласти спати",
@@ -13064,6 +15249,11 @@ null
 "uspjeti": [
 "uspjeti",
 "вдатися, досягти успіху; встигнути",
+"A1"
+],
+"uspon": [
+"uspon",
+"підйом (на гору)",
 "A1"
 ],
 "usporediti": [
@@ -13106,6 +15296,11 @@ null
 "вівторок",
 "A0"
 ],
+"utovariti": [
+"utovariti",
+"завантажити (речі в машину)",
+"A1"
+],
 "uvala": [
 "uvala",
 "бухта",
@@ -13124,6 +15319,11 @@ null
 "uvjet": [
 "uvjet",
 "умова",
+"A1"
+],
+"uvozni": [
+"uvozni",
+"імпортний",
 "A1"
 ],
 "uz": [
@@ -13171,6 +15371,11 @@ null
 "зразок сечі",
 "A1"
 ],
+"uzvanik": [
+"uzvanik",
+"запрошений гість",
+"A1"
+],
 "ući": [
 "ući",
 "увійти",
@@ -13211,10 +15416,20 @@ null
 "вчити (ся)",
 "A0"
 ],
+"učvrstiti": [
+"učvrstiti",
+"закріпити",
+"A1"
+],
 "užina": [
 "užina",
 "перекус",
 "A0"
+],
+"užurban": [
+"užurban",
+"заклопотаний, який поспішає",
+"A1"
 ],
 "vaditi krv": [
 "vaditi krv",
@@ -13266,6 +15481,11 @@ null
 "рагу (густа страва з овочів)",
 "A1"
 ],
+"vata": [
+"vata",
+"вата",
+"A1"
+],
 "vatrogasac": [
 "vatrogasac",
 "пожежник",
@@ -13275,6 +15495,11 @@ null
 "vatromet",
 "феєрверк",
 "A0"
+],
+"vaučer": [
+"vaučer",
+"ваучер",
+"A1"
 ],
 "vaš": [
 "vaš",
@@ -13291,6 +15516,16 @@ null
 "чинний; дійсний",
 "A1"
 ],
+"vedar": [
+"vedar",
+"життєрадісний",
+"A1"
+],
+"vedro": [
+"vedro",
+"ясно, безхмарно",
+"A1"
+],
 "vegan": [
 "vegan",
 "веган",
@@ -13300,6 +15535,11 @@ null
 "vegetarijanac",
 "вегетаріанець",
 "A0"
+],
+"vegetarijanski": [
+"vegetarijanski",
+"вегетаріанський",
+"A1"
 ],
 "veleposlanstvo": [
 "veleposlanstvo",
@@ -13336,6 +15576,11 @@ null
 "лютий",
 "A0"
 ],
+"ventil": [
+"ventil",
+"вентиль",
+"A1"
+],
 "ventilator": [
 "ventilator",
 "вентилятор",
@@ -13345,6 +15590,11 @@ null
 "veseo",
 "веселий",
 "A0"
+],
+"vesta": [
+"vesta",
+"кофта (на ґудзиках)",
+"A1"
 ],
 "veterinar": [
 "veterinar",
@@ -13461,9 +15711,19 @@ null
 "вино",
 "A0"
 ],
+"vinograd": [
+"vinograd",
+"виноградник",
+"A1"
+],
 "vinska karta": [
 "vinska karta",
 "винна карта",
+"A1"
+],
+"violina": [
+"violina",
+"скрипка",
 "A1"
 ],
 "virus": [
@@ -13481,6 +15741,16 @@ null
 "вітамін",
 "A1"
 ],
+"vitrina": [
+"vitrina",
+"скляна шафа, сервант",
+"A1"
+],
+"viza": [
+"viza",
+"віза",
+"A1"
+],
 "više": [
 "više",
 "більше",
@@ -13489,6 +15759,11 @@ null
 "više ne": [
 "više ne",
 "більше не; уже ні",
+"A1"
+],
+"višnja": [
+"višnja",
+"вишня",
 "A1"
 ],
 "vjenčanje": [
@@ -13500,6 +15775,16 @@ null
 "vjenčati se",
 "одружитися, повінчатися (про пару)",
 "A0"
+],
+"vjeran": [
+"vjeran",
+"вірний",
+"A1"
+],
+"vjerojatno": [
+"vjerojatno",
+"вірогідно",
+"A1"
 ],
 "vjerovati": [
 "vjerovati",
@@ -13606,6 +15891,16 @@ null
 "зливний бачок",
 "A1"
 ],
+"vodovod": [
+"vodovod",
+"водопровід",
+"A1"
+],
+"volan": [
+"volan",
+"кермо",
+"A1"
+],
 "voljeti": [
 "voljeti",
 "любити, подобатися",
@@ -13625,6 +15920,11 @@ null
 "vozačka dozvola",
 "водійське посвідчення",
 "A0"
+],
+"vozilo": [
+"vozilo",
+"транспортний засіб",
+"A1"
 ],
 "voziti": [
 "voziti",
@@ -13675,6 +15975,11 @@ null
 "vremenska prognoza",
 "прогноз погоди",
 "A0"
+],
+"vreća za spavanje": [
+"vreća za spavanje",
+"спальний мішок",
+"A1"
 ],
 "vrećica": [
 "vrećica",
@@ -13731,6 +16036,11 @@ null
 "дитячий садок",
 "A0"
 ],
+"vrtlar": [
+"vrtlar",
+"садівник",
+"A1"
+],
 "vrtlarenje": [
 "vrtlarenje",
 "садівництво, робота в саду",
@@ -13759,6 +16069,11 @@ null
 "vrč": [
 "vrč",
 "глечик",
+"A1"
+],
+"vršnjak": [
+"vršnjak",
+"ровесник",
 "A1"
 ],
 "vuk": [
@@ -13866,6 +16181,11 @@ null
 "розігріти; нагріти",
 "A1"
 ],
+"zagrliti": [
+"zagrliti",
+"обійняти",
+"A1"
+],
 "zagrljaj": [
 "zagrljaj",
 "обійми",
@@ -13880,6 +16200,11 @@ null
 "zahtjev",
 "запит / заявка",
 "A0"
+],
+"zahvaliti": [
+"zahvaliti",
+"подякувати",
+"A1"
 ],
 "zajednica": [
 "zajednica",
@@ -13911,10 +16236,20 @@ null
 "запізнитися",
 "A0"
 ],
+"zakazati": [
+"zakazati",
+"призначити (час, зустріч)",
+"A1"
+],
 "zaključati": [
 "zaključati",
 "замкнути",
 "A0"
+],
+"zakopčati": [
+"zakopčati",
+"застебнути",
+"A1"
 ],
 "zakuhati": [
 "zakuhati",
@@ -13924,6 +16259,11 @@ null
 "zalazak sunca": [
 "zalazak sunca",
 "захід сонця",
+"A1"
+],
+"zalijepiti": [
+"zalijepiti",
+"приклеїти; склеїти",
 "A1"
 ],
 "zalijevati": [
@@ -13949,6 +16289,11 @@ null
 "zamjena": [
 "zamjena",
 "заміна; обмін (товару)",
+"A1"
+],
+"zamoliti": [
+"zamoliti",
+"попросити",
 "A1"
 ],
 "zamotati": [
@@ -13981,6 +16326,16 @@ null
 "захід",
 "A0"
 ],
+"zapakirati": [
+"zapakirati",
+"запакувати (у коробки)",
+"A1"
+],
+"zapamtiti": [
+"zapamtiti",
+"запам’ятати",
+"A1"
+],
 "zapisati": [
 "zapisati",
 "записати",
@@ -13990,6 +16345,16 @@ null
 "zapisnik",
 "протокол",
 "A0"
+],
+"zaposlen": [
+"zaposlen",
+"зайнятий (на роботі) / працевлаштований",
+"A1"
+],
+"zaposlenik": [
+"zaposlenik",
+"працівник / співробітник",
+"A1"
 ],
 "zaposliti se": [
 "zaposliti se",
@@ -14086,6 +16451,11 @@ null
 "зайнято",
 "A1"
 ],
+"zavičaj": [
+"zavičaj",
+"рідний край",
+"A1"
+],
 "zavjesa": [
 "zavjesa",
 "завіса, штора",
@@ -14131,14 +16501,34 @@ null
 "приправлений, гострий (зі спеціями)",
 "A1"
 ],
+"zaštita": [
+"zaštita",
+"захист",
+"A1"
+],
 "zaštita na radu": [
 "zaštita na radu",
 "охорона праці",
 "A1"
 ],
+"zaštitna kaciga": [
+"zaštitna kaciga",
+"захисна каска",
+"A1"
+],
 "zaštitna oprema": [
 "zaštitna oprema",
 "захисне спорядження",
+"A1"
+],
+"zaštitne naočale": [
+"zaštitne naočale",
+"захисні окуляри",
+"A1"
+],
+"zaštitnik grada": [
+"zaštitnik grada",
+"святий покровитель міста",
 "A1"
 ],
 "zaštitno staklo": [
@@ -14160,6 +16550,11 @@ null
 "zbrojiti",
 "додати (числа)",
 "A0"
+],
+"zbunjen": [
+"zbunjen",
+"розгублений",
+"A1"
 ],
 "zdjela": [
 "zdjela",
@@ -14286,6 +16681,11 @@ null
 "озноб",
 "A1"
 ],
+"zimovanje": [
+"zimovanje",
+"зимовий відпочинок",
+"A1"
+],
 "zimske gume": [
 "zimske gume",
 "зимові шини",
@@ -14321,6 +16721,11 @@ null
 "визначна пам'ятка",
 "A0"
 ],
+"znanje": [
+"znanje",
+"знання",
+"A1"
+],
 "znati": [
 "znati",
 "знати",
@@ -14329,6 +16734,11 @@ null
 "znatiželjan": [
 "znatiželjan",
 "допитливий",
+"A1"
+],
+"znoj": [
+"znoj",
+"піт",
 "A1"
 ],
 "znojiti se": [
@@ -14376,6 +16786,11 @@ null
 "аеропорт",
 "A0"
 ],
+"zračnica": [
+"zračnica",
+"камера (колеса)",
+"A1"
+],
 "zreo": [
 "zreo",
 "зрілий",
@@ -14389,6 +16804,11 @@ null
 "zubar": [
 "zubar",
 "стоматолог",
+"A1"
+],
+"zubni kamenac": [
+"zubni kamenac",
+"зубний камінь",
 "A1"
 ],
 "zubobolja": [
@@ -14501,6 +16921,11 @@ null
 "молоток",
 "A1"
 ],
+"čeljust": [
+"čeljust",
+"щелепа",
+"A1"
+],
 "čepić": [
 "čepić",
 "свічка (ліки)",
@@ -14536,6 +16961,11 @@ null
 "чотириста",
 "A0"
 ],
+"četka za kosu": [
+"četka za kosu",
+"щітка для волосся",
+"A1"
+],
 "četkati": [
 "četkati",
 "вичісувати (щіткою)",
@@ -14555,6 +16985,11 @@ null
 "četrnaest",
 "чотирнадцять",
 "A0"
+],
+"četverosoban": [
+"četverosoban",
+"чотирикімнатний",
+"A1"
 ],
 "četvrt": [
 "četvrt",
@@ -14611,6 +17046,11 @@ null
 "чим ви займаєтеся?",
 "A0"
 ],
+"činiti se": [
+"činiti se",
+"здаватися (мати вигляд)",
+"A1"
+],
 "čist": [
 "čist",
 "чистий",
@@ -14626,9 +17066,19 @@ null
 "прибирати / чистити",
 "A1"
 ],
+"čistoća": [
+"čistoća",
+"чистота",
+"A1"
+],
 "čitati": [
 "čitati",
 "читати",
+"A1"
+],
+"čitljivo": [
+"čitljivo",
+"розбірливо",
 "A1"
 ],
 "čizme": [
@@ -14694,6 +17144,11 @@ null
 "šampon": [
 "šampon",
 "шампунь",
+"A1"
+],
+"šank": [
+"šank",
+"барна стійка",
 "A1"
 ],
 "šapa": [
@@ -14796,6 +17251,11 @@ null
 "шити",
 "A1"
 ],
+"šišmiš": [
+"šišmiš",
+"кажан",
+"A1"
+],
 "škampi": [
 "škampi",
 "скампі (лангустини), креветки",
@@ -14810,6 +17270,11 @@ null
 "škola",
 "школа",
 "A0"
+],
+"školjka": [
+"školjka",
+"мушля; молюск",
+"A1"
 ],
 "školska torba": [
 "školska torba",
@@ -14846,6 +17311,11 @@ null
 "фарбуватися, робити макіяж",
 "A1"
 ],
+"šmrcati": [
+"šmrcati",
+"шмигати носом",
+"A1"
+],
 "šogor": [
 "šogor",
 "шурин, дівер; чоловік сестри",
@@ -14864,6 +17334,16 @@ null
 "špilja": [
 "špilja",
 "печера",
+"A1"
+],
+"špinat": [
+"špinat",
+"шпинат",
+"A1"
+],
+"štaka": [
+"štaka",
+"милиця",
 "A1"
 ],
 "štand": [
@@ -14936,10 +17416,25 @@ null
 "ліс",
 "A1"
 ],
+"šumeća tableta": [
+"šumeća tableta",
+"шипуча таблетка",
+"A1"
+],
 "šunka": [
 "šunka",
 "шинка",
 "A0"
+],
+"šutljiv": [
+"šutljiv",
+"мовчазний",
+"A1"
+],
+"žaba": [
+"žaba",
+"жаба",
+"A1"
 ],
 "žao mi je": [
 "žao mi je",
@@ -14960,6 +17455,11 @@ null
 "želim ti",
 "бажаю тобі",
 "A0"
+],
+"želja": [
+"želja",
+"бажання",
+"A1"
 ],
 "željeti": [
 "željeti",
@@ -14985,6 +17485,16 @@ null
 "ženski",
 "жіночий",
 "A0"
+],
+"žgaravica": [
+"žgaravica",
+"печія",
+"A1"
+],
+"žig": [
+"žig",
+"поштовий штемпель",
+"A1"
 ],
 "žitarice": [
 "žitarice",
@@ -15021,6 +17531,11 @@ null
 "резюме",
 "A1"
 ],
+"žičara": [
+"žičara",
+"канатна дорога",
+"A1"
+],
 "žlica": [
 "žlica",
 "ложка",
@@ -15040,6 +17555,11 @@ null
 "žut",
 "жовтий",
 "A0"
+],
+"žvakati": [
+"žvakati",
+"жувати",
+"A1"
 ]
 }
 }
