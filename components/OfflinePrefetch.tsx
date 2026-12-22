@@ -21,16 +21,19 @@ export default function OfflinePrefetch({
   lessonId,
   includeCurrent = false,
   situations = false,
+  practice = null,
   source,
 }: {
   lessonId?: string | null;
   includeCurrent?: boolean;
   situations?: boolean;
+  /** Практика під мету на сьогодні */
+  practice?: string | null;
   source: 'lesson' | 'today';
 }) {
   useEffect(() => {
-    if (!lessonId && !situations) return;
-    const key = planKey(source, lessonId, situations);
+    if (!lessonId && !situations && !practice) return;
+    const key = planKey(source, lessonId, situations, practice);
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       if (cancelled || running.has(key) || !canPrefetchNow()) return;
@@ -39,7 +42,7 @@ export default function OfflinePrefetch({
       if (!isPlanDue(record, key, Date.now())) return;
       running.add(key);
       try {
-        const { urls } = await getOfflinePlan({ lessonId, includeCurrent, situations });
+        const { urls } = await getOfflinePlan({ lessonId, includeCurrent, situations, practice });
         if (urls.length === 0) return;
         const result = await prefetchPages(urls);
         if (result.failed === 0) writeRecord(storage, rememberPlan(record, key, Date.now()));
@@ -56,7 +59,7 @@ export default function OfflinePrefetch({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [lessonId, includeCurrent, situations, source]);
+  }, [lessonId, includeCurrent, situations, practice, source]);
 
   return null;
 }

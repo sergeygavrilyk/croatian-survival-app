@@ -101,3 +101,10 @@ test('план не повторюється частіше ніж раз на 1
   assert.equal(Object.keys(many).length, 50, 'лишаємо 50 найновіших');
   assert.ok('k79' in many && !('k0' in many));
 });
+
+test('практика під мету на сьогодні — теж наперед; ключ плану — свій для кожної', () => {
+  assert.deepEqual(planUrls({ practice: 'phr_work_A0_0' }), ['/practice?item=phr_work_A0_0']);
+  assert.deepEqual(planUrls({ practice: '../profile' }), []);
+  assert.notEqual(planKey('today', null, true, 'phr_work_A0_0'), planKey('today', null, true));
+  assert.equal(planKey('today', null, true, null), planKey('today', null, true));
+});

@@ -53,6 +53,8 @@ export const EVENT_NAMES = [
   'native_audio_opened',
   // службова: «Продовжити» — урок відкрито з місця, де людина зупинилася (lib/lesson-place.ts); не навчальна подія
   'lesson_resumed',
+  // службова: людина обрала головну мету (онбординг або «Сьогодні»); не навчальна подія
+  'main_goal_chosen',
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];
@@ -88,6 +90,10 @@ export interface EventProps {
   phrase_id?: string;
   /** Онбординг і тест рівня */
   goals?: string;
+  /** Головна мета (main_goal_chosen, практика під мету) */
+  goal?: string;
+  /** Практика під мету: ключ діалогу, набору фраз чи тексту (lib/goal-practice.ts) */
+  practice?: string;
   daily_goal_minutes?: number;
   self_level?: string;
   estimated_level?: string;

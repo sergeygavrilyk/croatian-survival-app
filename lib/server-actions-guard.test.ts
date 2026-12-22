@@ -14,6 +14,7 @@ const ACTIONS: Record<string, string[]> = {
   'assessment.ts': ['moveToLevel', 'submitAssessment'],
   'chat.ts': ['saveChatMessage', 'startConversation'],
   'dictionary.ts': ['saveDictionaryWord'],
+  'goals.ts': ['setMainGoal'],
   'interference.ts': ['answerTypicalError'],
   'mascot.ts': ['setMascot'],
   'mistakes.ts': ['rateMistake'],

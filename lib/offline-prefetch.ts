@@ -10,6 +10,8 @@
  * Тут — логіка без браузера й бази (тести: lib/offline-prefetch.test.ts).
  */
 
+import { parsePracticeKey, practiceHref } from './goal-practice.ts';
+
 /** Заголовок запиту «зберегти сторінку наперед». Сервер ситуації за ним віддає сторінку лише з фразами. */
 export const PREFETCH_HEADER = 'X-Offline-Prefetch';
 export const PREFETCH_HEADER_VALUE = 'page';
@@ -65,13 +67,16 @@ export interface OfflinePlanInput {
   textIds?: readonly string[];
   /** Коди ситуацій з фразами; null — ситуації не потрібні */
   situationCodes?: readonly string[] | null;
+  /** Практика під мету на сьогодні (ключ з lib/goal-practice.ts) */
+  practice?: string | null;
 }
 
 /** Адреси сторінок для збереження: уроки, тексти, потім список ситуацій і кожна ситуація. Без повторів і сміття. */
-export function planUrls({ lessonIds = [], textIds = [], situationCodes = null }: OfflinePlanInput): string[] {
+export function planUrls({ lessonIds = [], textIds = [], situationCodes = null, practice = null }: OfflinePlanInput): string[] {
   const urls: string[] = [];
   for (const id of lessonIds) if (UUID_RE.test(id)) urls.push(`/lesson/${id}`);
   for (const id of textIds.slice(0, MODULE_TEXTS)) if (UUID_RE.test(id)) urls.push(`/reading/${id}`);
+  if (practice && parsePracticeKey(practice)) urls.push(practiceHref(practice));
   if (situationCodes) {
     urls.push('/situations');
     for (const code of [...new Set(situationCodes)].sort()) if (/^[a-z][a-z_]{1,39}$/.test(code)) urls.push(`/situations/${code}`);
@@ -85,8 +90,8 @@ export function shouldPrefetch({ online, saveData, hasController }: { online: bo
 }
 
 /** Ключ плану: звідки і для якого уроку (план «Сьогодні» з ситуаціями — окремий). */
-export function planKey(source: string, lessonId: string | null | undefined, situations: boolean): string {
-  return `${source}:${lessonId ?? '-'}:${situations ? 's' : ''}`;
+export function planKey(source: string, lessonId: string | null | undefined, situations: boolean, practice?: string | null): string {
+  return `${source}:${lessonId ?? '-'}:${situations ? 's' : ''}${practice ? `:${practice}` : ''}`;
 }
 
 export type PlanRecord = Record<string, number>;

@@ -32,7 +32,7 @@ export async function proxy(request: NextRequest) {
   const user = await getSessionUser(supabase);
 
   // Список шляхів, які потребують авторизації
-  const protectedPaths = ['/lessons', '/lesson', '/trainer', '/assessment'];
+  const protectedPaths = ['/lessons', '/lesson', '/trainer', '/assessment', '/practice'];
   const isProtected = protectedPaths.some((path) => request.nextUrl.pathname.startsWith(path));
 
   if (isProtected && !user) {

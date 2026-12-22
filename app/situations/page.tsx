@@ -2,6 +2,8 @@ import { MessagesSquare } from 'lucide-react';
 import { createClient } from '@/utils/supabase/server';
 import { groupSituations, situationCounts, summarizeSituations } from '@/lib/situations';
 import { getScenario } from '@/lib/roleplay';
+import { getSessionUser } from '@/lib/session-user';
+import { groupsForGoal, mainGoal } from '@/lib/goal-practice';
 import { levelStyle } from '@/lib/levels';
 import ScenarioCard from '@/components/ui/ScenarioCard';
 import AiBadge from '@/components/ui/AiBadge';
@@ -20,12 +22,16 @@ export const metadata = { title: 'Ситуації · Croatian Survival App' };
  */
 export default async function SituationsPage() {
   const supabase = await createClient();
-  const [phrasesRes, dialoguesRes] = await Promise.all([
+  const user = await getSessionUser(supabase); // гість бачить ситуації без розділу мети
+  const [phrasesRes, dialoguesRes, profileRes] = await Promise.all([
     supabase.from('phrases').select('situation, cefr').eq('status', 'PUBLISHED'),
     supabase.from('conversations').select('situation, level').eq('status', 'PUBLISHED').not('situation', 'is', null),
+    user ? supabase.from('profiles').select('learning_goals').eq('id', user.id).maybeSingle() : null,
   ]);
   const failed = Boolean(phrasesRes.error || dialoguesRes.error);
   const situations = failed ? [] : summarizeSituations(phrasesRes.data ?? [], dialoguesRes.data ?? []);
+  const goal = mainGoal(profileRes?.data?.learning_goals as string[] | null | undefined);
+  const groups = groupsForGoal(groupSituations(situations), goal);
 
   return (
     <div className="min-h-screen pb-28">
@@ -45,7 +51,7 @@ export default async function SituationsPage() {
         />
       ) : (
         <div className="mx-auto flex max-w-2xl animate-fade-in-up flex-col gap-6 px-5">
-          {groupSituations(situations).map((g) => (
+          {groups.map((g) => (
             <section key={g.key} className="flex flex-col gap-2" aria-labelledby={`situations-${g.key}`}>
               <h2 id={`situations-${g.key}`} className="text-label text-ink-muted">
                 {g.label}

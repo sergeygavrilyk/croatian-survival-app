@@ -213,9 +213,10 @@ export default function ProfileView({
               <p className="text-label font-normal text-ink-muted">Мета</p>
               {profile && profile.goals.length > 0 ? (
                 <ul className="mt-2 flex flex-wrap gap-2">
-                  {profile.goals.map((g) => (
+                  {profile.goals.map((g, i) => (
                     <li key={g} className="rounded-full bg-surface-muted px-3 py-1 text-label">
                       {LEARNING_GOALS.find((x) => x.key === g)?.label ?? g}
+                      {i === 0 && profile.goals.length > 1 && <span className="font-normal text-ink-muted"> · головна</span>}
                     </li>
                   ))}
                 </ul>

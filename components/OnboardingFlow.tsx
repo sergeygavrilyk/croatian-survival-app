@@ -25,8 +25,9 @@ import {
   type PlacementReviewItem,
 } from '@/app/actions/onboarding';
 
-type Step = 'goals' | 'daily' | 'level' | 'test-intro' | 'test' | 'result';
-const MAIN_STEPS: Step[] = ['goals', 'daily', 'level'];
+type Step = 'goals' | 'main' | 'daily' | 'level' | 'test-intro' | 'test' | 'result';
+/** «Що зараз найважливіше?» — лише коли цілей кілька */
+const mainSteps = (goals: number): Step[] => (goals > 1 ? ['goals', 'main', 'daily', 'level'] : ['goals', 'daily', 'level']);
 
 const CONFIDENCE_TEXT: Record<Confidence, string> = {
   high: 'Оцінка досить надійна.',
@@ -43,7 +44,7 @@ interface PlacementOutcome {
 }
 
 /**
- * Онбординг: мета → щоденна ціль → самооцінка → тест рівня (за бажанням) → результат.
+ * Онбординг: мета → головна мета (коли їх кілька) → щоденна ціль → самооцінка → тест рівня (за бажанням) → результат.
  * Радісний стиль (DESIGN_SYSTEM §3.4, 2026-10-20): 👋 вітає на першому кроці, знаки цілей як у «Ситуаціях»,
  * рівні — у своїх кольорах, результат тесту — у кольорі рівня з конфеті.
  */
@@ -59,6 +60,9 @@ export default function OnboardingFlow({
   const router = useRouter();
   const [step, setStep] = useState<Step>('goals');
   const [goals, setGoals] = useState<string[]>(initialGoals);
+  // Головна мета: у профілі вона перша. Новим людям нічого не підказуємо — нехай оберуть самі
+  const [mainGoal, setMainGoal] = useState<string | null>(isRepeat ? (initialGoals[0] ?? null) : null);
+  const main = goals.length === 1 ? goals[0] : goals.includes(mainGoal ?? '') ? mainGoal : null;
   const [dailyGoal, setDailyGoal] = useState<number | null>(initialDailyGoal);
   const [selfKey, setSelfKey] = useState<string | null>(null);
   const [mascot, setMascot] = useState<MascotKind | null>(null);
@@ -92,6 +96,7 @@ export default function OnboardingFlow({
       selfLevel: selfKey ?? undefined,
       viaPlacement,
       mascot,
+      mainGoal: main,
     });
     if (res.ok) {
       storeMascot(window.localStorage, mascot);
@@ -161,10 +166,12 @@ export default function OnboardingFlow({
   };
 
   // ---------------------------------------------------------------- шапка
-  const mainIndex = MAIN_STEPS.indexOf(step);
+  const steps = mainSteps(goals.length);
+  const mainIndex = steps.indexOf(step);
   const back = () => {
     setError(null);
-    if (step === 'daily') setStep('goals');
+    if (step === 'main') setStep('goals');
+    else if (step === 'daily') setStep(goals.length > 1 ? 'main' : 'goals');
     else if (step === 'level') setStep('daily');
     else if (step === 'test-intro') setStep('level');
     else if (step === 'test') setStep('test-intro'); // перервати тест
@@ -187,7 +194,7 @@ export default function OnboardingFlow({
           ) : undefined
         }
       >
-        {mainIndex >= 0 && <ProgressBar value={mainIndex + 1} max={MAIN_STEPS.length} label="Крок налаштування" />}
+        {mainIndex >= 0 && <ProgressBar value={mainIndex + 1} max={steps.length} label="Крок налаштування" />}
         {step === 'test' && test && (
           <ProgressBar value={qIndex} max={test.questions.length} label="Прогрес тесту" />
         )}
@@ -203,7 +210,7 @@ export default function OnboardingFlow({
         {step === 'goals' && (
           <>
             {!isRepeat && <Welcome mascot={mascot} onMascot={setMascot} />}
-            <StepTitle title="Для чого вам хорватська?" hint="Можна обрати кілька — підберемо ситуації і слова." />
+            <StepTitle title="Для чого вам хорватська?" hint="Можна обрати кілька — від цілей залежить план на день." />
             <div className="flex flex-col gap-2" role="group" aria-label="Мета навчання">
               {LEARNING_GOALS.map((g) => (
                 <ChoiceButton
@@ -217,7 +224,21 @@ export default function OnboardingFlow({
                 />
               ))}
             </div>
-            <Button block disabled={goals.length === 0} onClick={() => setStep('daily')}>
+            <Button block disabled={goals.length === 0} onClick={() => setStep(goals.length > 1 ? 'main' : 'daily')}>
+              Далі
+            </Button>
+          </>
+        )}
+
+        {step === 'main' && (
+          <>
+            <StepTitle title="Що зараз найважливіше?" hint="З цього почнемо практику. Решту цілей не забудемо, а головну можна змінити будь-коли." />
+            <div className="flex flex-col gap-2" role="radiogroup" aria-label="Головна мета">
+              {LEARNING_GOALS.filter((g) => goals.includes(g.key)).map((g) => (
+                <ChoiceButton key={g.key} selected={main === g.key} onClick={() => setMainGoal(g.key)} label={g.label} hint={g.hint} emoji={g.emoji} />
+              ))}
+            </div>
+            <Button block disabled={main === null} onClick={() => setStep('daily')}>
               Далі
             </Button>
           </>

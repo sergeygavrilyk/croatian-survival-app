@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ArrowRight, BadgeCheck, Flame, MessageCircle, Repeat, RotateCcw, Send, X } from 'lucide-react';
 import { quickTranslateToCroatian, type TranslationSource } from '@/app/actions/translate';
 import { countUk } from '@/lib/format';
@@ -8,9 +9,12 @@ import { levelStyle, moduleIcon } from '@/lib/levels';
 import { weekCheer, type AssessmentSuggestion } from '@/lib/today';
 import { cn } from '@/lib/ui';
 import type { DayActivity } from '@/lib/progress';
+import type { PlanStep } from '@/lib/day-plan';
 import OfflinePendingNote from '@/components/OfflinePendingNote';
 import InstallHint from '@/components/InstallHint';
 import OfflinePrefetch from '@/components/OfflinePrefetch';
+import GoalPicker from '@/components/GoalPicker';
+import PlanCard from '@/components/PlanCard';
 import AiPanel from '@/components/ui/AiPanel';
 import AudioButton from '@/components/ui/AudioButton';
 import Button from '@/components/ui/Button';
@@ -32,6 +36,16 @@ export interface TodayViewProps {
   lessonsDone: number;
   lessonsTotal: number;
   dueCount: number;
+  /** «План на сьогодні» (lib/day-plan.ts); порожній — немає ні слів, ні уроків, ні практики */
+  plan: PlanStep[];
+  /** Цілі з профілю, головна — перша */
+  goals: string[];
+  dailyMinutes: number | null;
+  /** Цілей кілька, а головної ще не обирали — спершу спитати */
+  askMainGoal: boolean;
+  /** Сьогодні (YYYY-MM-DD) і пояс людини */
+  today: string;
+  timeZone: string;
   week: Day[];
   streak: number;
   loadFailed: boolean;
@@ -57,6 +71,14 @@ const LEVEL_CLASSES: Record<Day['level'], string> = {
 /** «Сьогодні» (docs/DESIGN_SYSTEM.md §7.1): одна головна дія, повторення, «Що сказати?», активність за тиждень. */
 export default function TodayView(props: TodayViewProps) {
   const { name, greeting, level, next, lessonsDone, lessonsTotal, dueCount, week, streak, loadFailed, mascot, assessment, comeback, canRestart } = props;
+  const { plan, goals, dailyMinutes, askMainGoal, today, timeZone } = props;
+  const router = useRouter();
+  const [changing, setChanging] = useState(false);
+  const showPlan = !loadFailed && !askMainGoal && plan.length > 0;
+  const plannedLesson = plan.find((s) => s.kind === 'lesson' && !s.done);
+  const planLesson = showPlan && plannedLesson?.kind === 'lesson' ? plannedLesson.lesson : null;
+  const plannedPractice = plan.find((s) => s.kind === 'practice' && !s.done);
+  const practiceKey = showPlan && plannedPractice?.kind === 'practice' ? plannedPractice.practice.key : null;
 
   // Копія вибору талісмана в браузері — для святкового екрана після уроку (працює й офлайн)
   useEffect(() => {
@@ -101,14 +123,36 @@ export default function TodayView(props: TodayViewProps) {
         {comeback !== null && (
           <ComebackCard days={comeback} dueCount={dueCount} nextLessonId={next?.id ?? null} canRestart={canRestart} />
         )}
-        <ContinueCard level={level} next={next} done={lessonsDone} total={lessonsTotal} />
+        {askMainGoal && !loadFailed ? (
+          <GoalPicker goals={goals} asking />
+        ) : (
+          showPlan &&
+          (changing && goals.length > 0 ? (
+            <GoalPicker goals={goals} asking={false} onDone={() => setChanging(false)} />
+          ) : (
+            <PlanCard
+              steps={plan}
+              goal={goals[0] ?? null}
+              dailyMinutes={dailyMinutes}
+              level={level}
+              done={lessonsDone}
+              total={lessonsTotal}
+              next={next}
+              today={today}
+              timeZone={timeZone}
+              onChangeGoal={() => (goals.length > 0 ? setChanging(true) : router.push('/onboarding'))}
+            />
+          ))
+        )}
+        {/* План містить урок і повторення; окремі картки — поки обирають мету, рівень пройдено або даних немає */}
+        {(!showPlan || !next) && <ContinueCard level={level} next={next} done={lessonsDone} total={lessonsTotal} />}
         {/* §76: після першого уроку — «Додати на початковий екран» (iPhone без іконки стирає збережене) */}
         <InstallHint lessonsDone={Math.max(lessonsDone, streak > 0 ? 1 : 0)} />
         {/* §76: урок «Продовжити» з наступними, тексти модуля й фрази ситуацій — на телефон наперед */}
-        {!loadFailed && <OfflinePrefetch lessonId={next?.id ?? null} includeCurrent situations source="today" />}
+        {!loadFailed && <OfflinePrefetch lessonId={planLesson?.id ?? next?.id ?? null} includeCurrent situations practice={practiceKey} source="today" />}
         {/* коли всі уроки пройдено, «Перевірити рівень» уже в головній картці */}
         {assessment && next && <AssessmentCard level={level} suggestion={assessment} />}
-        <ReviewCard dueCount={dueCount} />
+        {!showPlan && <ReviewCard dueCount={dueCount} />}
         <QuickTranslateCard />
         <WeekCard week={week} />
       </main>
