@@ -113,6 +113,14 @@ export function pruneOfflineCopies(storage: KeyValueStorage | null | undefined, 
   }
 }
 
+/**
+ * Людина вимкнула «Показувати контент 18+»: прибрати копії уроків і колоду тренажера — там можуть бути уроки й слова 18+.
+ * Тексти для читання й черга невідправленого лишаються. Повертає, скільки копій видалено.
+ */
+export function clearHiddenCopies(storage: KeyValueStorage | null | undefined): number {
+  return purgeLegacyCache(storage, [offlineKey('lesson', ''), offlineKey('trainer', '')]);
+}
+
 /** Прибрати ключі старого кешу. Повертає, скільки ключів видалено. */
 export function purgeLegacyCache(storage: KeyValueStorage | null | undefined, prefixes: readonly string[] = LEGACY_PREFIXES): number {
   if (!storage) return 0;

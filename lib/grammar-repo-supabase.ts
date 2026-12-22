@@ -2,6 +2,7 @@
  * Запити для «Граматики рівня» (лише сервер: page.tsx — Server Components). Діють RLS користувача;
  * у застосунку — тільки PUBLISHED. Уся обробка — у lib/grammar.ts.
  */
+import { isVisibleTrack } from './module-track.ts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { examplesFrom, type TypicalError } from './interference.ts';
 import type { GrammarRule } from './lesson-content.ts';
@@ -51,6 +52,7 @@ export async function loadLevelGrammar(supabase: SupabaseClient, level: string, 
     .from('modules')
     .select('id, order_index, title_ua, title_hr')
     .eq('level_code', level)
+    .eq('track', 'core') // граматика й підсумок перед фіналом — лише модулі рівня (lib/module-track.ts)
     .eq('status', 'PUBLISHED')
     .order('order_index', { ascending: true });
   if (modulesRes.error) throw modulesRes.error;
@@ -234,7 +236,7 @@ export async function loadGrammarTopic(supabase: SupabaseClient, topicId: string
   const lessonsRes = linkedLessonIds.length
     ? await supabase
         .from('lessons')
-        .select('id, title_ua, title_hr, order_index, unit:units(order_index, status, module:modules(order_index, level_code, status))')
+        .select('id, title_ua, title_hr, order_index, unit:units(order_index, status, module:modules(order_index, level_code, status, track))')
         .in('id', linkedLessonIds)
         .eq('status', 'PUBLISHED')
     : { data: [], error: null };
@@ -245,14 +247,14 @@ export async function loadGrammarTopic(supabase: SupabaseClient, topicId: string
   const lessons = ((lessonsRes.data ?? []) as Row[])
     .map((l) => {
       const unit = one<{ order_index: number | null; status: string | null; module: unknown }>(l.unit);
-      const mod = one<{ order_index: number | null; level_code: string | null; status: string | null }>(unit?.module);
+      const mod = one<{ order_index: number | null; level_code: string | null; status: string | null; track?: string }>(unit?.module);
       return {
         id: l.id as string,
         title_ua: (l.title_ua as string) ?? 'Урок',
         title_hr: (l.title_hr as string | null) ?? null,
         done: done.has(l.id as string),
         moduleCode: mod?.level_code && mod.order_index != null ? `${mod.level_code}.${mod.order_index}` : null,
-        published: unit?.status === 'PUBLISHED' && mod?.status === 'PUBLISHED',
+        published: unit?.status === 'PUBLISHED' && mod?.status === 'PUBLISHED' && isVisibleTrack(mod.track, false),
         sort: [levelRank(mod?.level_code ?? null), mod?.order_index ?? 0, unit?.order_index ?? 0, (l.order_index as number) ?? 0],
       };
     })

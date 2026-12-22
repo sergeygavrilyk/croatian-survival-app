@@ -8,6 +8,7 @@ import {
   attemptMeta, isLevelAssessmentSlug, mistakesToSave, nextLevel, optionsOf, scoreAssessment, sentenceAnswers,
   type Area, type AreaScore, type GradableItem, type ItemResponse,
 } from '@/lib/assessment';
+import { isCoreTrack, moduleTrack } from '@/lib/module-track';
 import { skillProgressRows, skillScores } from '@/lib/skill-progress';
 import { wrongLessonAreas, type ResultLesson } from '@/lib/assessment-result';
 
@@ -126,6 +127,11 @@ export async function submitAssessment(
     .maybeSingle();
   if (!assessment) return { ok: false, error: 'Тест не знайдено.' };
 
+  // Модуль поза рівнем (lib/module-track.ts): стан навичок рівня не змінює; фрази 18+ у «Помилки» не йдуть — їх лише впізнають
+  const { data: moduleRow } = assessment.module_id
+    ? await supabase.from('modules').select('track').eq('id', assessment.module_id).maybeSingle()
+    : { data: null };
+
   // Відповіді (M32) — лише сервером; '*': answer_alternatives (M27) і skill — без помилки за будь-якої схеми
   const { data: rows, error } = await readGradingItems(supabase, assessment.id as string);
   if (error || !rows || rows.length === 0) return { ok: false, error: 'Тест недоступний. Спробуйте пізніше.' };
@@ -152,11 +158,11 @@ export async function submitAssessment(
     ...attemptMeta(kind, cefr, result),
   });
   if (insertError) console.error('assessment_attempts:', insertError.message);
-  await saveSkillProgress(supabase, user.id, kind, cefr, Number(assessment.pass_ratio) || 0.7, items, result.graded);
+  if (isCoreTrack(moduleRow?.track)) await saveSkillProgress(supabase, user.id, kind, cefr, Number(assessment.pass_ratio) || 0.7, items, result.graded);
 
   // Помилки-фрази → «Помилки» (повторення з плиток). Уже відкриті такі самі не дублюємо.
   let savedMistakes = 0;
-  const toSave = mistakesToSave(items, result.graded);
+  const toSave = moduleTrack(moduleRow?.track) === 'adult' ? [] : mistakesToSave(items, result.graded);
   if (toSave.length > 0) {
     const { data: open } = await supabase
       .from('user_errors')

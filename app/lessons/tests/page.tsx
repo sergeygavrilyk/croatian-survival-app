@@ -9,6 +9,8 @@ import {
   displayOrder, kindTitle, levelStatus, levelTestSubtitle, midLastModule, moduleTestTitle, pickAssessmentLevel, summarizeAttempts,
   type AttemptRow,
 } from '@/lib/assessment';
+import { readAdultContent } from '@/lib/adult-content';
+import { isCoreTrack, isVisibleTrack } from '@/lib/module-track';
 
 export const metadata = { title: 'Перевірки рівня · Croatian Survival App' };
 export const dynamic = 'force-dynamic';
@@ -23,7 +25,7 @@ export default async function AssessmentsPage({ searchParams }: { searchParams: 
   if (!user) redirect('/login');
   const { level: requested } = await searchParams;
 
-  const [testsRes, profileRes, attemptsRes] = await Promise.all([
+  const [testsRes, profileRes, attemptsRes, adult] = await Promise.all([
     supabase
       .from('assessments')
       .select('id, slug, kind, cefr, order_index, estimated_minutes, module_id')
@@ -37,6 +39,7 @@ export default async function AssessmentsPage({ searchParams }: { searchParams: 
       .eq('user_id', user.id)
       .order('completed_at', { ascending: false })
       .limit(1000),
+    readAdultContent(supabase, user.id),
   ]);
 
   const all = testsRes.data ?? [];
@@ -44,19 +47,23 @@ export default async function AssessmentsPage({ searchParams }: { searchParams: 
   const available = levelsPresent(all.map((t) => t.cefr as string | null));
   const level = pickAssessmentLevel(requested, profileRes.data?.current_level, available);
   const levelTests = all.filter((t) => t.cefr === level);
-  // Скільки модулів у рівні — за перевірками модулів (A0 — 10, A1 v3 — 13); середина — після 5 / 6 модулів
-  const moduleCount = levelTests.filter((t) => t.kind === 'module').length;
-  const midAfter = midLastModule(level, moduleCount);
-  const tests = levelTests.sort(
-    (a, b) => displayOrder(a.kind as string, a.order_index as number, midAfter) - displayOrder(b.kind as string, b.order_index as number, midAfter),
-  );
-
-  const moduleIds = tests.map((t) => t.module_id as string | null).filter((id): id is string => Boolean(id));
+  const moduleIds = levelTests.map((t) => t.module_id as string | null).filter((id): id is string => Boolean(id));
   const modulesRes = moduleIds.length
-    ? await supabase.from('modules').select('id, order_index, title_ua').in('id', moduleIds)
-    : { data: [] as Array<{ id: string; order_index: number; title_ua: string }> };
-  type ModuleRow = { id: string; order_index: number; title_ua: string };
+    ? await supabase.from('modules').select('id, order_index, title_ua, track').in('id', moduleIds)
+    : { data: [] as ModuleRow[] };
+  type ModuleRow = { id: string; order_index: number; title_ua: string; track: string };
   const modules = new Map<string, ModuleRow>(((modulesRes.data ?? []) as ModuleRow[]).map((m) => [m.id, m]));
+  const trackOf = (t: { module_id: unknown }) => modules.get(t.module_id as string)?.track;
+
+  // Скільки модулів у рівні — за перевірками модулів рівня (A0 — 10, A1 v3 — 13); середина — після 5 / 6 модулів
+  const coreTests = levelTests.filter((t) => isCoreTrack(trackOf(t)));
+  const moduleCount = coreTests.filter((t) => t.kind === 'module').length;
+  const midAfter = midLastModule(level, moduleCount);
+  const byOrder = (a: (typeof all)[number], b: (typeof all)[number]) =>
+    displayOrder(a.kind as string, a.order_index as number, midAfter) - displayOrder(b.kind as string, b.order_index as number, midAfter);
+  // «Поза рівнем» — після фіналу, у підсумок рівня не входить; 18+ — лише з перемикачем
+  const beyondTests = levelTests.filter((t) => !isCoreTrack(trackOf(t)) && isVisibleTrack(trackOf(t), adult));
+  const tests = [...coreTests.sort(byOrder), ...beyondTests.sort(byOrder)];
 
   const summaries = summarizeAttempts((attemptsRes.data ?? []) as AttemptRow[]);
   const items: AssessmentListItem[] = tests.map((t) => {
@@ -72,9 +79,10 @@ export default async function AssessmentsPage({ searchParams }: { searchParams: 
       attempts: s?.attempts ?? 0,
       bestScore: s?.bestScore ?? null,
       passed: s?.passed ?? false,
+      beyond: !isCoreTrack(mod?.track),
     };
   });
-  const status = levelStatus(tests.map((t) => ({ id: t.id as string, kind: t.kind as string })), summaries);
+  const status = levelStatus(coreTests.map((t) => ({ id: t.id as string, kind: t.kind as string })), summaries);
   // Вибраний рівень — залитий своїм кольором, як на «Уроках» (DESIGN_SYSTEM §3.4)
   const levelTabs = available.map((l) => ({ href: `/lessons/tests?level=${l}`, label: l, activeClassName: levelStyle(l).solid }));
 
