@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """
-Нові слова в уроках A1.1–A1.3 · 2026-12-22.
+Нові слова в уроках A1 (до 20 на урок) · 2026-12-22. Пакет P: m01_m03 (A1.1–A1.3), m04_m07 (A1.4–A1.7).
 
-  python3 -B scripts/gen_vocab_a1_to20.py            →  supabase/data_fixes/20261222_vocab_a1_to20_m01_m03.sql
-                                                        scripts/dev/seed/seed_vocab_a1_to20_m01_m03.sql (наявні слова робочої бази — лише локально / CI)
-  python3 -B scripts/gen_vocab_a1_to20.py --check    →  лише перевірка даних
-  python3 -B scripts/gen_vocab_a1_to20.py --review F →  звіт для носія у файл F
+  python3 -B scripts/gen_vocab_a1_to20.py P            →  supabase/data_fixes/20261222_vocab_a1_to20_P.sql
+                                                          scripts/dev/seed/seed_vocab_a1_to20_P.sql (наявні слова робочої бази — лише локально / CI)
+  python3 -B scripts/gen_vocab_a1_to20.py P --check    →  лише перевірка даних
+  python3 -B scripts/gen_vocab_a1_to20.py P --review F →  звіт для носія у файл F
 
-Дані — scripts/vocab_a1_to20_m01_m03_data.py; знімок робочої бази (лише читання) — scripts/vocab_a1_to20_m01_m03_snapshot.json.
+Дані — scripts/vocab_a1_to20_P_data.py; знімок робочої бази (лише читання) — scripts/vocab_a1_to20_P_snapshot.json.
 Слова — у кінець списку слів уроку. 1–4 вправи на слова — нові на місці старих того самого виду (старі — DEPRECATED);
 діалоги, решта вправ і їхня кількість (15) — без змін. SQL уже в main — не перезаписується.
 """
 from __future__ import annotations
 
+import importlib
 import json
 import random
 import sys
@@ -21,17 +22,22 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import vocab_a1_to20_m01_m03_data as D  # noqa: E402
 from full_lessons import STOP_UA, fold_ua, q, qj, shuffled, typable, uid  # noqa: E402
 from lexeme_checks import check_batch, check_example, labels_sql, merged_in_main, normalize  # noqa: E402
 
+PACKS = {'m01_m03': 'A1.1–A1.3', 'm04_m07': 'A1.4–A1.7'}
+PACK = sys.argv[1] if len(sys.argv) > 1 else ''
+if PACK not in PACKS:
+    raise SystemExit(f'Вкажіть пакет: {", ".join(PACKS)}')
+D = importlib.import_module(f'vocab_a1_to20_{PACK}_data')
+MODULES = PACKS[PACK]
 ROOT = HERE.parent
-NAME = '20261222_vocab_a1_to20_m01_m03.sql'
+NAME = f'20261222_vocab_a1_to20_{PACK}.sql'
 OUT = ROOT / 'supabase' / 'data_fixes' / NAME
-SEED = ROOT / 'scripts' / 'dev' / 'seed' / 'seed_vocab_a1_to20_m01_m03.sql'
-SNAP = json.loads((HERE / 'vocab_a1_to20_m01_m03_snapshot.json').read_text(encoding='utf-8'))
-TAG = 'vocab_a1_to20 m01–m03'
-SOURCE = 'claude_vocab_a1_to20'
+SEED = ROOT / 'scripts' / 'dev' / 'seed' / f'seed_vocab_a1_to20_{PACK}.sql'
+SNAP = json.loads((HERE / f'vocab_a1_to20_{PACK}_snapshot.json').read_text(encoding='utf-8'))
+TAG = 'vocab_a1_to20 ' + PACK.replace('_', '–')
+SOURCE = 'claude_vocab_a1_to20' + ('' if PACK == 'm01_m03' else '_' + PACK)
 TARGET = 20
 POS = {'n': 'noun', 'v': 'verb', 'adj': 'adjective', 'adv': 'adverb', 'ph': 'phrase'}
 KIND = {'meaning': ('multiple_choice', 'Що означає'), 'choose': ('multiple_choice', 'Як хорватською'), 'type': ('type_answer', 'Напишіть')}
@@ -50,7 +56,7 @@ def rows() -> list[dict]:
             forms = {} if not code else ({'aspect': aspect, **({'pair': pair} if pair else {})} if pos == 'v' else {'gender': code})
             out.append(dict(lemma=lemma, normalized=normalize(lemma), ukrainian_translation=ua, part_of_speech=POS[pos], cefr='A1',
                             vocabulary_type='chunk' if pos == 'ph' else 'core', forms=forms, examples=[example],
-                            register='standard', regionality='general', usage_tags=list(v[5]) if len(v) > 5 else []))
+                            register=v[6] if len(v) > 6 else 'standard', regionality='general', usage_tags=list(v[5]) if len(v) > 5 else []))
     return out
 
 
@@ -219,8 +225,8 @@ def sql() -> str:
     n_ex = sum(len(exercises(n)) for n in ns)
     n_words = sum(len(added(n)) for n in ns)
     out = [f"""-- =====================================================================
--- Нові слова в {len(ns)} уроках A1.1–A1.3 (до {TARGET} на урок) · 2026-12-22
--- Згенеровано: python3 -B scripts/gen_vocab_a1_to20.py (не редагуйте вручну).
+-- Нові слова в {len(ns)} уроках {MODULES} (до {TARGET} на урок) · 2026-12-22
+-- Згенеровано: python3 -B scripts/gen_vocab_a1_to20.py {PACK} (не редагуйте вручну).
 --   * {len(NEW)} нових слів і {len(EXIST)} наявних, яких не було в уроках; слова — у кінець списку уроку.
 --   * {n_ex} вправ — нові на місці старих того самого виду; у кожному уроці, як і було, 15 обов'язкових.
 --   * Нічого не видаляється: старі вправи — DEPRECATED, старі версії уроків і слів — у content_versions. Прогрес користувачів не змінюється.
@@ -274,8 +280,8 @@ def seed_sql() -> str:
 def review(warnings: list[str]) -> str:
     ns = sorted(set(D.NEW) | set(D.EXISTING))
     by = {r['lemma']: r for r in NEW}
-    out = ['# A1.1–A1.3: нові слова в уроках — для носія мови (2026-12-22)', '',
-           'Згенеровано: `python3 -B scripts/gen_vocab_a1_to20.py --review <файл>`. Бета: після запуску слова одразу в застосунку. Позначте рядок і напишіть, як краще.', '',
+    out = [f'# {MODULES}: нові слова в уроках — для носія мови (2026-12-22)', '',
+           f'Згенеровано: `python3 -B scripts/gen_vocab_a1_to20.py {PACK} --review <файл>`. Бета: після запуску слова одразу в застосунку. Позначте рядок і напишіть, як краще.', '',
            f'Уроків — {len(ns)}, нових слів — {len(NEW)}, наявних у словнику — {len(EXIST)}, нових вправ — {sum(len(exercises(n)) for n in ns)} (замість старих того самого виду).', '', '## Слова']
     for n in ns:
         L = LESSONS[n]
@@ -284,7 +290,7 @@ def review(warnings: list[str]) -> str:
             r = by.get(w)
             f = r['forms'] if r else EXIST[w]['forms']
             ex = r['examples'][0] if r else D.FIX_EXAMPLES.get(w, EXIST[w]['examples'][0])
-            tags = r['usage_tags'] if r else EXIST[w]['tags']
+            tags = ([r['register']] if r['register'] != 'standard' else []) + r['usage_tags'] if r else EXIST[w]['tags']
             out.append(f"| {w}{'' if r else ' (уже в словнику)'} | {UA[w.lower()]} | {f.get('gender') or f.get('aspect') or ''} | {ex} | {', '.join(tags)} |")
     out += ['', '## Вправи', '', '| Урок | Питання | Відповідь | Варіанти | Замість |', '|---|---|---|---|---|']
     for n in ns:
