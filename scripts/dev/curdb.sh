@@ -236,6 +236,9 @@ for f in $A/data_fixes/20261128_writing_a1_*.sql; do run "$f"; done
 for f in "$S"/*.sql; do
   [ -n "${RAN["seed/$(basename "$f")"]+x}" ] || run "$f"
 done
+# seed_lexeme_word_fixes_20261222.sql додає «na primjer» раніше за пакет 20261222_vocab_a1_to20_m11_m13.sql, який рахує
+# 45 своїх слів за source: ставимо source, як у робочій базі (там це слово додав саме той пакет)
+"${PSQL[@]}" -q -v ON_ERROR_STOP=1 -c "update public.lexemes set source = 'claude_vocab_a1_to20_m11_m13', cefr = 'A1' where lemma = 'na primjer'" >/dev/null
 # 2. Усе, що запущено вище, — у журнал ops.sql_journal як уже запущене (журнал створює міграція M20 зі списку вище)
 done_list="$(printf '%s\n' "${!RAN[@]}" | grep -E '^(migrations|data_fixes)/' | sort | paste -sd ',' -)"
 "${PSQL[@]}" -q -v ON_ERROR_STOP=1 -v list="$done_list" >/dev/null <<'SQL'

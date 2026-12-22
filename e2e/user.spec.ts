@@ -111,6 +111,29 @@ test('«Перекажіть другу»: переписка, «головне�
   await expect(page.getByRole('button', { name: 'Далі', exact: true })).toBeVisible();
 });
 
+test('«Послухати носія»: після повернення урок відкривається на останньому діалозі, «Далі» прибирає позначку', async ({ page }) => {
+  const lessonId = '8633c234-d638-57f1-ad92-1c78be43fb07'; // A1, урок 89 «Краї Хорватії»
+  await page.goto(`/lesson/${lessonId}`);
+  await expect(page.getByRole('button', { name: 'Почати урок' })).toBeVisible();
+
+  // Так лишає позначку кнопка «Послухати носія»; телефон закрив сторінку — людина повернулася
+  await page.evaluate((lesson) => localStorage.setItem('cs_lesson_return', JSON.stringify({ lesson, at: Date.now() })), lessonId);
+  await page.reload();
+  await expect(page.getByText(/^Діалог (\d+) з \1$/)).toBeVisible();
+
+  // Картка — лише коли в базі є посилання (M35); без них урок працює так само
+  const links = page.getByTestId('native-audio').getByRole('link');
+  for (const link of await links.all()) {
+    await expect(link).toHaveAttribute('href', /^https:\/\/hrvatski-zvucni-atlas\.com\//);
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', /noopener/);
+  }
+
+  await page.getByRole('button', { name: 'Далі', exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Почати урок' })).toBeVisible();
+});
+
 test('«Прослухайте і складіть фразу» без мережі: пояснення і «Пропустити» без помилки (§76)', async ({ page, context }) => {
   test.slow();
   await page.goto(`/lesson/${TEST_LESSON_ID}`);

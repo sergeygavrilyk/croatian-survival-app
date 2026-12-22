@@ -22,7 +22,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
 async function loadLesson(lessonId: string): Promise<{ content: LessonContent | null; notFound: boolean }> {
   try {
     const supabase = await createClient();
-    const [lessonRes, itemsRes, conversationsRes] = await Promise.all([
+    const [lessonRes, itemsRes, conversationsRes, linksRes] = await Promise.all([
       supabase
         .from('lessons')
         .select('id, title_ua, title_hr, level_code, objectives, estimated_minutes, unit_id')
@@ -36,9 +36,12 @@ async function loadLesson(lessonId: string): Promise<{ content: LessonContent | 
         .eq('lesson_id', lessonId)
         .eq('status', 'PUBLISHED')
         .order('order_index', { ascending: true }),
+      // «Послухати носія» (M35) — окремим запитом: немає колонки чи збій — урок відкривається без картки
+      supabase.from('lessons').select('external_links').eq('id', lessonId).eq('status', 'PUBLISHED').maybeSingle(),
     ]);
     for (const r of [lessonRes, itemsRes, conversationsRes]) if (r.error) throw r.error;
     if (!lessonRes.data) return { content: null, notFound: true };
+    if (linksRes.error) console.warn('Посилання на записи не завантажились:', linksRes.error.message);
 
     const items = (itemsRes.data ?? []) as LessonRows['items'];
     const conversations = (conversationsRes.data ?? []) as LessonRows['conversations'];
@@ -127,6 +130,7 @@ async function loadLesson(lessonId: string): Promise<{ content: LessonContent | 
       grammar: (grammarRes.data ?? []) as unknown as LessonRows['grammar'],
       errors: errorsRes.error ? [] : ((errorsRes.data ?? []) as LessonRows['errors']),
       module: moduleRow ?? null,
+      externalLinks: linksRes.error ? null : (linksRes.data as { external_links?: unknown } | null)?.external_links,
     });
     return { content, notFound: false };
   } catch (err) {

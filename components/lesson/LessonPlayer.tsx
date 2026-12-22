@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { CircleCheck, Clock, Hourglass, Languages, Mic, Sparkles, Target, X } from 'lucide-react';
 import Button from '@/components/ui/Button';
@@ -15,6 +15,7 @@ import IconButton from '@/components/ui/IconButton';
 import ProgressBar from '@/components/ui/ProgressBar';
 import LevelBadge from '@/components/ui/LevelBadge';
 import RoleplaySimulator from '@/components/features/RoleplaySimulator';
+import NativeAudioCard from './NativeAudioCard';
 import LessonExercise, { type LessonSpeechAttempt } from './LessonExercise';
 import TypicalErrorCard from '@/components/TypicalErrorCard';
 import type { LessonContent, LessonDialogue } from '@/lib/lesson-content';
@@ -38,9 +39,13 @@ import { levelStyle, moduleIcon, moduleLabel, type LevelStyle } from '@/lib/leve
 import type { CompleteLessonResult } from '@/lib/learning';
 import { lessonsHref } from '@/lib/curriculum';
 import { nowMs } from '@/lib/clock';
+import { clearLessonReturn, hasLessonReturn } from '@/lib/native-audio';
+import { browserStorage } from '@/lib/offline-copy';
 import { cn } from '@/lib/ui';
 
 // Типи вмісту уроку й збирання з бази — lib/lesson-content.ts
+
+const noSubscribe = () => () => {};
 
 type Shell = (children: React.ReactNode, footer?: React.ReactNode) => React.ReactNode;
 
@@ -105,9 +110,18 @@ export default function LessonPlayer({
   const lv = levelStyle(lesson.level_code);
   const icon = lesson.module ? moduleIcon(lesson.level_code, lesson.module.order, lesson.module.title) : '📚';
 
-  const [stage, setStage] = useState<LessonStage>('intro');
+  // Повернулися з «Послухати носія», а телефон за цей час закрив сторінку уроку → одразу діалог із записами, не вступ.
+  // Діє, доки людина не перейшла на інший етап (goTo прибирає позначку).
+  const returned = useSyncExternalStore(
+    noSubscribe,
+    () => dialogues.length > 0 && hasLessonReturn(browserStorage(), lesson.id, nowMs()),
+    () => false,
+  );
+  const [chosenStage, setStage] = useState<LessonStage | null>(null);
+  const stage: LessonStage = chosenStage ?? (returned ? 'dialogue' : 'intro');
   const [streak, setStreak] = useState(0); // правильні поспіль у вправах — «🔥 3 поспіль!»
-  const [scene, setScene] = useState(0);
+  const [chosenScene, setScene] = useState<number | null>(null);
+  const scene = chosenScene ?? (returned ? dialogues.length - 1 : 0);
   const [practice, setPractice] = useState(() => startPractice(exercises.map((e) => e.id)));
   const [round, setRound] = useState(0); // щоб скинути стан вправи, коли та сама повертається
   const exerciseStartRef = useRef(0); // ставимо на початку вправ (ефект нижче) і після кожної вправи
@@ -158,7 +172,9 @@ export default function LessonPlayer({
 
   const stageIndex = stages.indexOf(stage);
   const goTo = (s: LessonStage) => {
+    setScene((v) => v ?? scene); // позначку прибираємо — діалог лишається той самий
     setStage(s);
+    clearLessonReturn(browserStorage());
     if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
   };
   const next = () => goTo(stages[Math.min(stageIndex + 1, stages.length - 1)]);
@@ -325,6 +341,11 @@ export default function LessonPlayer({
         lv={lv}
         index={scene}
         total={dialogues.length}
+        extra={
+          scene >= dialogues.length - 1 && content.nativeAudio ? (
+            <NativeAudioCard lessonId={lesson.id} level={lesson.level_code} links={content.nativeAudio} />
+          ) : null
+        }
         onNext={() => {
           if (scene + 1 < dialogues.length) {
             setScene(scene + 1);
@@ -522,6 +543,7 @@ function DialogueStep({
   lv,
   index,
   total,
+  extra,
   onNext,
   onBack,
 }: {
@@ -530,6 +552,8 @@ function DialogueStep({
   lv: LevelStyle;
   index: number;
   total: number;
+  /** Під репліками: «Як це звучить у місцевих» */
+  extra?: React.ReactNode;
   onNext: () => void;
   onBack: () => void;
 }) {
@@ -614,6 +638,7 @@ function DialogueStep({
           );
         })}
       </ol>
+      {extra}
     </>,
     <>
       <Button block onClick={onNext}>
