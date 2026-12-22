@@ -51,6 +51,8 @@ export const EVENT_NAMES = [
   'progress_restored',
   // службова: «Послухати носія» — відкрито запис на зовнішньому сайті (lib/native-audio.ts); не навчальна подія
   'native_audio_opened',
+  // службова: «Продовжити» — урок відкрито з місця, де людина зупинилася (lib/lesson-place.ts); не навчальна подія
+  'lesson_resumed',
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];
