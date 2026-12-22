@@ -27,10 +27,10 @@ create or replace function pg_temp.pets() returns table (lid uuid, o int, n int)
 $$;
 
 -- ---------------------------------------------------------------- модулі
-select pg_temp.ok(pg_temp.n($q$select 1 from public.modules where level_code = 'A0' and status = 'PUBLISHED'$q$) = 11
-  and pg_temp.n($q$select 1 from public.modules where level_code = 'A0'
+select pg_temp.ok(pg_temp.n($q$select 1 from public.modules where level_code = 'A0' and track = 'core' and status = 'PUBLISHED'$q$) = 11
+  and pg_temp.n($q$select 1 from public.modules where level_code = 'A0' and track = 'core'
                    and title_ua ~ ('^Модуль A0\.' || order_index || ' ') and title_hr ~ ('^Modul A0\.' || order_index || ' ')$q$) = 11
-  and (select max(order_index) from public.modules where level_code = 'A0') = 11,
+  and (select max(order_index) from public.modules where level_code = 'A0' and track = 'core') = 11,
   'A0: 11 модулів на місцях 1–11, номер у назві = місце');
 select pg_temp.ok((select title_ua from public.modules where id = 'fd6730dd-07aa-590d-b7db-c639e3ed3919' and order_index = 6)
   = 'Модуль A0.6 — Kućni ljubimci (домашні тварини)'
@@ -48,10 +48,11 @@ select pg_temp.ok(pg_temp.n($q$select 1 from public.lessons l join public.units 
   and pg_temp.n($q$select 1 from pg_temp.pets() t join public.lessons l on l.id = t.lid and l.order_index = t.o
                    and l.unit_id = 'aaf6ad60-560f-5720-9a19-24398989dd00' and l.title_ua like 'Урок ' || t.n || ':%'$q$) = 6,
   'A0.6: урок 37 першим, далі уроки 38–43');
-select pg_temp.ok(pg_temp.n($q$select 1 from public.lessons where level_code = 'A0' and status = 'PUBLISHED'$q$) = 73
+select pg_temp.ok(pg_temp.n($q$select 1 from public.lessons l where l.level_code = 'A0' and l.status = 'PUBLISHED'
+  and exists (select 1 from public.units cu join public.modules cm on cm.id = cu.module_id where cu.id = l.unit_id and cm.track = 'core')$q$) = 73
   and pg_temp.n($q$select 1 from (select l.title_ua, l.title_hr, row_number() over (order by m.order_index, u.order_index, l.order_index) n
        from public.lessons l join public.units u on u.id = l.unit_id join public.modules m on m.id = u.module_id
-      where m.level_code = 'A0' and l.status = 'PUBLISHED') t
+      where m.level_code = 'A0' and m.track = 'core' and l.status = 'PUBLISHED') t
      where t.title_ua not like 'Урок ' || t.n || ':%' or t.title_hr not like 'Lekcija ' || t.n || ':%'$q$) = 0,
   'A0: 73 уроки (2026-11-17: + «В аптеці», PR 2б), пронумеровані підряд');
 select pg_temp.ok((select title_ua from public.lessons where id = '78f28f85-dd8b-5e81-8a52-1b2dbce4eb34') = 'Урок 44: Моя квартира'

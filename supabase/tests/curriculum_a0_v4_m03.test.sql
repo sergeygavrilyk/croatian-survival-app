@@ -33,7 +33,7 @@ select pg_temp.ok(pg_temp.n($q$select 1 from public.lessons where level_code = '
 select pg_temp.ok(pg_temp.n($q$select 1 from (
     select l.title_ua, l.title_hr, row_number() over (order by m.order_index, u.order_index, l.order_index) as n
       from public.lessons l join public.units u on u.id = l.unit_id join public.modules m on m.id = u.module_id
-     where l.level_code = 'A0' and l.status = 'PUBLISHED') t
+     where l.level_code = 'A0' and m.track = 'core' and l.status = 'PUBLISHED') t
   where t.title_ua not like 'Урок ' || t.n || ':%' or t.title_hr not like 'Lekcija ' || t.n || ':%'$q$) = 0,
   'назви уроків A0 пронумеровано підряд');
 select pg_temp.ok((select title_ua from public.lessons where id = 'c0941bd8-57b5-5e7e-981f-9be423f24208') = 'Урок 14: Числа від 0 до 10'

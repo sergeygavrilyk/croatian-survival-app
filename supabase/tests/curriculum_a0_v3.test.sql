@@ -30,7 +30,7 @@ select pg_temp.ok(pg_temp.n($q$select u.id from public.units u join public.modul
 select pg_temp.ok(pg_temp.n($q$select 1 from (
     select l.title_ua, l.title_hr, row_number() over (order by m.order_index, l.order_index) as n
       from public.lessons l join public.units u on u.id = l.unit_id join public.modules m on m.id = u.module_id
-     where l.level_code = 'A0' and l.status = 'PUBLISHED') t
+     where l.level_code = 'A0' and m.track = 'core' and l.status = 'PUBLISHED') t
   where t.title_ua not like 'Урок ' || t.n || ':%' or t.title_hr not like 'Lekcija ' || t.n || ':%'$q$) = 0,
   'номери в назвах уроків A0 йдуть підряд (укр. і хорв.)');
 select pg_temp.ok(pg_temp.n($q$select 1 from public.content_versions where entity_type = 'lesson'

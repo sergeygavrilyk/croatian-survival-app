@@ -28,7 +28,8 @@ select pg_temp.ok(not exists (select 1 from wrd group by id having count(*) > 1)
 select pg_temp.ok(not exists (select 1 from wrd where status <> 'PUBLISHED'), 'усі слова уроків опубліковано');
 select pg_temp.ok(not exists (select 1 from wrd join public.lesson_items li on li.item_id = wrd.id and li.item_type = 'lexeme'
     join public.lessons l on l.id = li.lesson_id and l.status = 'PUBLISHED' and l.level_code in ('A0', 'A2')
-   where wrd.source = 'claude_vocab_a1_to20_m08_m10'), 'нових слів немає в уроках A0 і A2');
+   where wrd.source = 'claude_vocab_a1_to20_m08_m10'
+     and exists (select 1 from public.units cu join public.modules cm on cm.id = cu.module_id where cu.id = l.unit_id and cm.track = 'core')), 'нових слів немає в уроках A0 і A2');
 select pg_temp.ok((select count(*) from public.lexemes where source = 'claude_vocab_a1_to20_m08_m10' and status = 'PUBLISHED' and cefr = 'A1'
      and (register = 'standard' or lemma = 'tulum' and register = 'informal') and regionality = 'general' and usage_tags is not null and normalized = translate(lower(lemma), 'čćđšž', 'ccdsz')
      and ukrainian_translation ~ '[Ѐ-ӿ]' and jsonb_array_length(examples) = 1 and (examples ->> 0) !~ '[Ѐ-ӿ]') >= 139,

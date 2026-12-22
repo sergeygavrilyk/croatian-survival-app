@@ -34,10 +34,11 @@ create or replace function pg_temp.les() returns table (lid uuid, n int) languag
 $$;
 
 -- ---------------------------------------------------------------- нумерація і модуль A0.11
-select pg_temp.ok(pg_temp.n($q$select 1 from public.lessons where level_code = 'A0' and status = 'PUBLISHED'$q$) = 73
+select pg_temp.ok(pg_temp.n($q$select 1 from public.lessons l where l.level_code = 'A0' and l.status = 'PUBLISHED'
+  and exists (select 1 from public.units cu join public.modules cm on cm.id = cu.module_id where cu.id = l.unit_id and cm.track = 'core')$q$) = 73
   and pg_temp.n($q$select 1 from (select l.title_ua, l.title_hr, row_number() over (order by m.order_index, u.order_index, l.order_index) n
        from public.lessons l join public.units u on u.id = l.unit_id join public.modules m on m.id = u.module_id
-      where m.level_code = 'A0' and l.status = 'PUBLISHED') t
+      where m.level_code = 'A0' and m.track = 'core' and l.status = 'PUBLISHED') t
      where t.title_ua not like 'Урок ' || t.n || ':%' or t.title_hr not like 'Lekcija ' || t.n || ':%'$q$) = 0,
   'A0: 73 уроки, пронумеровані підряд');
 select pg_temp.ok(pg_temp.n($q$select 1 from pg_temp.les() t join public.lessons l on l.id = t.lid and l.status = 'PUBLISHED'
