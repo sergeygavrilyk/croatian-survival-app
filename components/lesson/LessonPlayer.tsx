@@ -40,7 +40,9 @@ import type { CompleteLessonResult } from '@/lib/learning';
 import { lessonsHref } from '@/lib/curriculum';
 import { nowMs } from '@/lib/clock';
 import { clearLessonReturn, hasLessonReturn } from '@/lib/native-audio';
-import { browserStorage } from '@/lib/offline-copy';
+import { clearLessonPlace, placeKey, readLessonPlace, saveLessonPlace } from '@/lib/lesson-place';
+import { currentUserId } from '@/lib/offline-client';
+import { browserStorage, readOfflineRaw } from '@/lib/offline-copy';
 import { cn } from '@/lib/ui';
 
 // Типи вмісту уроку й збирання з бази — lib/lesson-content.ts
@@ -123,6 +125,26 @@ export default function LessonPlayer({
   const [chosenScene, setScene] = useState<number | null>(null);
   const scene = chosenScene ?? (returned ? dialogues.length - 1 : 0);
   const [practice, setPractice] = useState(() => startPractice(exercises.map((e) => e.id)));
+  // Місце, де людина зупинилася минулого разу: на вступі — «Продовжити» (lib/lesson-place.ts)
+  const placeRaw = useSyncExternalStore(
+    noSubscribe,
+    () => {
+      const userId = currentUserId();
+      return userId ? readOfflineRaw(browserStorage(), placeKey(userId)) : null;
+    },
+    () => null,
+  );
+  const place = useMemo(
+    () =>
+      chosenStage === null && placeRaw
+        ? readLessonPlace(placeRaw, lesson.id, { stages, dialogues: dialogues.length, exerciseIds: exercises.map((e) => e.id) }, nowMs())
+        : null,
+    [chosenStage, placeRaw, lesson.id, stages, dialogues.length, exercises],
+  );
+  useEffect(() => {
+    if (chosenStage === null || chosenStage === 'intro') return;
+    saveLessonPlace(browserStorage(), currentUserId(), lesson.id, { stage: chosenStage, scene, practice, streak }, nowMs());
+  }, [chosenStage, scene, practice, streak, lesson.id]);
   const [round, setRound] = useState(0); // щоб скинути стан вправи, коли та сама повертається
   const exerciseStartRef = useRef(0); // ставимо на початку вправ (ефект нижче) і після кожної вправи
   useEffect(() => {
@@ -179,6 +201,21 @@ export default function LessonPlayer({
   };
   const next = () => goTo(stages[Math.min(stageIndex + 1, stages.length - 1)]);
   const back = () => goTo(stages[Math.max(stageIndex - 1, 0)]);
+
+  const resume = () => {
+    if (!place) return;
+    track('lesson_resumed', { lesson_id: lesson.id, level: lesson.level_code ?? undefined, kind: place.stage, count: practiceDone(place.practice) });
+    setPractice(place.practice);
+    setScene(place.scene);
+    setStreak(place.streak);
+    goTo(place.stage);
+  };
+  // Урок збережено (або в черзі без мережі) — місце більше не потрібне; не вдалося — лишається, щоб спробувати ще
+  const complete = async () => {
+    const result = await onComplete();
+    clearLessonPlace(browserStorage(), currentUserId(), lesson.id);
+    return result;
+  };
 
   const situation = dialogues.find((d) => d.situation)?.situation ?? null;
   const minutes =
@@ -283,9 +320,25 @@ export default function LessonPlayer({
           <Stat lv={lv} emoji="🏋️" value={exercises.length} label={pluralUk(exercises.length, ['вправа', 'вправи', 'вправ'])} />
         </ul>
       </Card>,
-      <Button block onClick={next}>
-        Почати урок
-      </Button>,
+      place ? (
+        <>
+          <p className="text-center text-label font-normal text-ink-muted">
+            Ви зупинилися тут: {STAGE_LABEL[place.stage].toLowerCase()}
+            {place.stage === 'practice' && `, ${practiceDone(place.practice) + 1} з ${place.practice.total}`}
+            {place.stage === 'dialogue' && dialogues.length > 1 && `, ${place.scene + 1} з ${dialogues.length}`}
+          </p>
+          <Button block onClick={resume}>
+            Продовжити
+          </Button>
+          <Button block variant="tertiary" onClick={next}>
+            Почати спочатку
+          </Button>
+        </>
+      ) : (
+        <Button block onClick={next}>
+          Почати урок
+        </Button>
+      ),
     );
   }
 
@@ -480,7 +533,7 @@ export default function LessonPlayer({
   return (
     <SummaryStep
       shell={shell}
-      onComplete={onComplete}
+      onComplete={complete}
       firstTry={practice.firstTry.length}
       solved={practice.solved.length}
       total={practice.total}

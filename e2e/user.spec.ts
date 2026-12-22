@@ -131,7 +131,30 @@ test('«Послухати носія»: після повернення уро�
 
   await page.getByRole('button', { name: 'Далі', exact: true }).click();
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Почати урок' })).toBeVisible();
+  // позначки немає — вступ; місце вже інше (далі за діалог), тож «Продовжити»
+  await expect(page.getByRole('button', { name: 'Продовжити', exact: true })).toBeVisible();
+});
+
+test('місце в уроці: закрили посеред вправ — «Продовжити» з тієї самої вправи, «Почати спочатку» — зі слів', async ({ page }) => {
+  test.slow();
+  const lessonUrl = `/lesson/${TEST_LESSON_ID}`;
+  await page.goto(lessonUrl);
+  await page.getByRole('button', { name: 'Почати урок' }).click();
+  const third = page.getByText(/Вправа 3 з \d+/);
+  await walkThroughLesson(page, third);
+  await expect(third).toBeVisible();
+  const counter = (await third.textContent())?.trim() ?? '';
+
+  await page.reload();
+  await expect(page.getByText(/^Ви зупинилися тут: вправи, 3 з \d+$/)).toBeVisible();
+  await page.getByRole('button', { name: 'Продовжити', exact: true }).click();
+  await expect(third).toHaveText(counter);
+
+  await page.goto(lessonUrl);
+  await page.getByRole('button', { name: 'Почати спочатку' }).click();
+  await expect(page.getByRole('heading', { name: 'Слова уроку' })).toBeVisible();
+  await walkThroughLesson(page, page.getByText(/Вправа \d+ з \d+/));
+  await expect(page.getByText(/Вправа 1 з \d+/)).toBeVisible();
 });
 
 test('«Прослухайте і складіть фразу» без мережі: пояснення і «Пропустити» без помилки (§76)', async ({ page, context }) => {
