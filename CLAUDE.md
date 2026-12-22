@@ -9,8 +9,9 @@ Your ultimate goal is to lead the user from zero to independent use of Croatian 
 Цей репозиторій **публічний**: тут лише код, SQL, скрипти й CI. Правила роботи (процес, PR, документи, база, хорватський контент), стан проєкту, рішення власника, ТЗ і огляди для носія — у **приватному** репозиторії `sergeygavrilyk/croatian-survival-docs` (рішення власника 2026-12-08).
 
 1. На початку сесії: `add_repo` (owner `sergeygavrilyk`, repo `croatian-survival-docs`, access `push`) → `git clone --depth 1 https://github.com/sergeygavrilyk/croatian-survival-docs /home/claude/croatian-survival-docs` → `register_repo_root`. Його `CLAUDE.md` — головний; без нього не починати зміни.
-2. Шляхи `docs/…` і `content/reviews/…` у коментарях коду, SQL і skills — шляхи в приватному репозиторії.
-3. Сюди не кладемо `docs/`, `content/`, огляди, плани, рішення дослівно, внутрішні документи (`/docs/` і `/content/` — у `.gitignore`). Коміти й описи PR — коротко про зміни коду, без переказу рішень і планів.
+2. **Перед кожною задачею, також новою в тому самому чаті:** `git pull` приватного репозиторію → таблиця skills у його `CLAUDE.md`, `docs/PROJECT_STATE.md`, останні рядки `docs/DECISIONS.md` → завантажити всі потрібні skills (Skill tool). У першому повідомленні власнику назвати skills і що прочитано. Просте запитання — прочитати лише те, чого воно стосується.
+3. Шляхи `docs/…` і `content/reviews/…` у коментарях коду, SQL і skills — шляхи в приватному репозиторії.
+4. Сюди не кладемо `docs/`, `content/`, огляди, плани, рішення дослівно, внутрішні документи (`/docs/` і `/content/` — у `.gitignore`). Коміти й описи PR — коротко про зміни коду, без переказу рішень і планів.
 
 ## Стек і команди
 
