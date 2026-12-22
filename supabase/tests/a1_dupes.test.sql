@@ -101,10 +101,10 @@ select pg_temp.ok((select count(*) from pg_temp.w('4d6f3498-2cc5-54a0-b4e4-c66ad
        and title_hr in ('Potpisujemo ugovor', 'Pitanja o ugovoru')$q$) = 2
   and (select status from public.conversations where id = 'd683d4c9-6d44-5479-966f-dfd350782ec6') = 'DEPRECATED',
   'Д3, урок 54: без bruto, neto, porez, doprinosi, platna lista — 5 слів про умови роботи; «Prva plaća» → «Pitanja o ugovoru» (16 слів)');
-select pg_temp.ok((select count(*) from pg_temp.w('123e68fa-291f-5ad6-8403-51db7020d641')) = 15
+select pg_temp.ok((select count(*) from pg_temp.w('123e68fa-291f-5ad6-8403-51db7020d641')) = 20
   and not exists (select 1 from pg_temp.w('123e68fa-291f-5ad6-8403-51db7020d641') w where w in ('tableta', 'lijek protiv bolova'))
   and (select count(*) from pg_temp.w('123e68fa-291f-5ad6-8403-51db7020d641') w where w in ('prije jela', 'dvaput dnevno')) = 2,
-  'Д12, урок 70: без tableta, lijek protiv bolova — prije jela, dvaput dnevno (15 слів)');
+  'Д12, урок 70: без tableta, lijek protiv bolova — prije jela, dvaput dnevno (20 слів)');
 select pg_temp.ok((select count(*) from pg_temp.w('d9ef1de4-f4db-590e-bafd-474f84c8e03f')) = 15
   and not exists (select 1 from pg_temp.w('d9ef1de4-f4db-590e-bafd-474f84c8e03f') w where w in ('katedrala', 'zidine'))
   and (select count(*) from pg_temp.w('d9ef1de4-f4db-590e-bafd-474f84c8e03f') w where w in ('gotički', 'renesansni')) = 2,
