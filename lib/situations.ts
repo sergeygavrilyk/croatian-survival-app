@@ -30,6 +30,14 @@ export const SITUATIONS: readonly SituationInfo[] = [
   { code: 'it_work', label: 'IT-робота', emoji: '💻' },
   { code: 'travel', label: 'Подорожі', emoji: '🧳' },
   { code: 'small_talk', label: 'Розмовні слівця', emoji: '💬' },
+  // B1: абстрактніші теми. Доки в ситуації немає опублікованих фраз і діалогів, на екрані її не видно
+  { code: 'opinions', label: 'Думки й дискусії', emoji: '🗣️' },
+  { code: 'education', label: 'Навчання', emoji: '🎓' },
+  { code: 'media', label: 'Медіа й технології', emoji: '📰' },
+  { code: 'culture', label: 'Культура й дозвілля', emoji: '🎭' },
+  { code: 'society', label: 'Суспільство', emoji: '👥' },
+  { code: 'environment', label: 'Довкілля', emoji: '🌱' },
+  { code: 'helping', label: 'Допомагаю своїм', emoji: '🤝' },
 ];
 
 const BY_CODE = new Map(SITUATIONS.map((s) => [s.code, s]));
@@ -140,12 +148,13 @@ export function matchesLevel(level: string | null | undefined, filter: string): 
   return filter === ALL_LEVELS || level === filter;
 }
 
-/** Групи ситуацій на екрані «Ситуації» (радісний стиль 2026-10-20): щодня → дім і здоров’я → дорога → документи й робота. */
+/** Групи ситуацій на екрані «Ситуації» (радісний стиль 2026-10-20): щодня → дім і здоров’я → дорога → документи й робота → думки, навчання й культура (B1). */
 export const SITUATION_GROUPS: ReadonlyArray<{ key: string; label: string; codes: readonly string[] }> = [
   { key: 'everyday', label: 'Щодня', codes: ['basics', 'shopping', 'cafe_restaurant', 'small_talk'] },
   { key: 'home', label: 'Дім і здоров’я', codes: ['housing', 'health', 'vet'] },
   { key: 'road', label: 'Дорога й подорожі', codes: ['transport', 'car_service', 'travel', 'border'] },
-  { key: 'papers', label: 'Документи й робота', codes: ['administration', 'bank', 'work', 'it_work'] },
+  { key: 'papers', label: 'Документи й робота', codes: ['administration', 'bank', 'work', 'it_work', 'helping'] },
+  { key: 'ideas', label: 'Думки, навчання й культура', codes: ['opinions', 'education', 'media', 'culture', 'society', 'environment'] },
 ];
 
 /** Розкласти ситуації за групами (порядок усередині — як у списку); невідомі коди — в «Інше»; порожні групи не показуємо. */
