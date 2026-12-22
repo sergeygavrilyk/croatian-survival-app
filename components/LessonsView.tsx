@@ -8,6 +8,7 @@ import { assessmentSlug, type LevelTestLinks } from '@/lib/assessment';
 import { lessonsHref } from '@/lib/curriculum';
 import { grammarLevelHref, grammarReviewHref } from '@/lib/grammar';
 import { LEVEL_CODES, assessmentIcon, levelStyle, moduleIcon } from '@/lib/levels';
+import { moduleTrack } from '@/lib/module-track';
 import { moduleCardTitles } from '@/lib/reading';
 import { cn } from '@/lib/ui';
 import Button from '@/components/ui/Button';
@@ -24,6 +25,8 @@ export interface CurriculumModule {
   title_hr: string | null;
   description: string | null;
   order_index: number;
+  /** Вид модуля (lib/module-track.ts) */
+  track?: string;
 }
 
 export interface CurriculumUnit {
@@ -51,6 +54,7 @@ export interface CurriculumLesson {
 export default function LessonsView({
   level: activeLevel,
   modules,
+  beyond,
   unitsByModule,
   lessonsByUnit,
   completedIds: completed,
@@ -59,6 +63,8 @@ export default function LessonsView({
 }: {
   level: string;
   modules: CurriculumModule[];
+  /** «Поза рівнем»: додаткові й 18+ (вже лише видимі людині) */
+  beyond: CurriculumModule[];
   unitsByModule: Record<string, CurriculumUnit[]>;
   lessonsByUnit: Record<string, CurriculumLesson[]>;
   completedIds: string[];
@@ -74,6 +80,18 @@ export default function LessonsView({
 
   const assessed = tests.any;
   const lv = levelStyle(activeLevel);
+  const moduleCard = (mod: CurriculumModule) => (
+    <ModuleCard
+      key={mod.id}
+      mod={mod}
+      isExpanded={mod.id === expandedModuleId}
+      onToggle={() => setExpandedModuleId(mod.id === expandedModuleId ? null : mod.id)}
+      unitsByModule={unitsByModule}
+      lessonsByUnit={lessonsByUnit}
+      completedIds={completedIds}
+      tests={tests}
+    />
+  );
 
   return (
     <div className="min-h-screen pb-28">
@@ -119,7 +137,7 @@ export default function LessonsView({
             text="Не вдалося завантажити уроки. Перевірте інтернет і спробуйте ще раз."
             onRetry={() => startRetry(() => router.refresh())}
           />
-        ) : modules.length === 0 ? (
+        ) : modules.length + beyond.length === 0 ? (
           <EmptyState
             icon={<BookOpen className="size-6" aria-hidden="true" />}
             title={`Уроки рівня ${activeLevel} ще готуються`}
@@ -166,149 +184,7 @@ export default function LessonsView({
               )}
             </div>
 
-            {modules.map((mod) => {
-              const isExpanded = mod.id === expandedModuleId;
-              const moduleUnits = unitsByModule[mod.id] || [];
-              const moduleLessons = moduleUnits.flatMap((u) => lessonsByUnit[u.id] || []);
-              const doneCount = moduleLessons.filter((l) => completedIds.has(l.id)).length;
-              const complete = moduleLessons.length > 0 && doneCount === moduleLessons.length;
-              const head = moduleCardTitles(mod.title_ua, mod.title_hr, mod.level_code, mod.order_index);
-              const panelId = `module-${mod.id}`;
-
-              return (
-                <div
-                  key={mod.id}
-                  className={cn(
-                    'overflow-hidden rounded-card border bg-surface shadow-sm transition-colors duration-150',
-                    isExpanded ? lv.line : 'border-line',
-                  )}
-                >
-                  <button
-                    type="button"
-                    aria-expanded={isExpanded}
-                    aria-controls={panelId}
-                    onClick={() => setExpandedModuleId(isExpanded ? null : mod.id)}
-                    className="flex w-full items-center gap-4 p-4 text-left transition-colors duration-150 hover:bg-surface-muted"
-                  >
-                    <span
-                      className={cn('relative flex size-14 shrink-0 items-center justify-center rounded-card text-3xl leading-none', lv.soft)}
-                      aria-hidden="true"
-                    >
-                      {moduleIcon(mod.level_code, mod.order_index, mod.title_hr ?? mod.title_ua)}
-                      {complete && (
-                        <span className="absolute -right-1.5 -bottom-1.5 flex size-6 items-center justify-center rounded-full border-2 border-surface bg-success text-white">
-                          <Check className="size-3.5" strokeWidth={3} />
-                        </span>
-                      )}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className={cn('block text-caption uppercase tracking-wide', lv.ink)}>{head.kicker}</span>
-                      <span className="block font-heading text-h3 break-words line-clamp-2">{head.title}</span>
-                      {head.subtitle && (
-                        <Hr className="block text-label font-normal text-ink-muted line-clamp-1">{head.subtitle}</Hr>
-                      )}
-                      {moduleLessons.length > 0 && (
-                        <span className="mt-2 flex items-center gap-2">
-                          <ProgressBar
-                            value={doneCount}
-                            max={moduleLessons.length}
-                            label={`Пройдено уроків модуля ${mod.order_index}`}
-                            className="h-1.5 flex-1"
-                            barClassName={complete ? 'bg-success' : lv.bar}
-                          />
-                          <span className={cn('shrink-0 text-caption', complete ? 'text-success-ink' : 'text-ink-subtle')}>
-                            {complete ? '🎉 Пройдено!' : `${doneCount} з ${moduleLessons.length}`}
-                          </span>
-                        </span>
-                      )}
-                    </span>
-                    <ChevronDown
-                      className={cn('size-5 shrink-0 text-ink-subtle transition-transform duration-200', isExpanded && 'rotate-180')}
-                      aria-hidden="true"
-                    />
-                  </button>
-
-                  {isExpanded && (
-                    <div id={panelId} className="animate-fade-in-up border-t border-line p-4">
-                      {mod.description && <p className="mb-4 text-body text-ink-muted">{mod.description}</p>}
-
-                      {moduleUnits.length === 0 ? (
-                        <p className="text-label font-normal text-ink-subtle">Уроків поки немає</p>
-                      ) : (
-                        <div className="flex flex-col gap-5">
-                          {moduleUnits.map((unit) => (
-                            <section key={unit.id} aria-label={unit.title_ua} className="flex flex-col gap-2">
-                              {moduleUnits.length > 1 && (
-                                <h3 className="text-label text-ink-muted">
-                                  Юніт {unit.order_index}: {unit.title_ua}
-                                </h3>
-                              )}
-                              {(lessonsByUnit[unit.id] || []).length === 0 ? (
-                                <p className="text-label font-normal text-ink-subtle">Уроків поки немає</p>
-                              ) : (
-                                <ul className="flex flex-col gap-2">
-                                  {(lessonsByUnit[unit.id] || []).map((lesson) => {
-                                    const done = completedIds.has(lesson.id);
-                                    return (
-                                      <li key={lesson.id}>
-                                        <Link
-                                          href={`/lesson/${lesson.id}`}
-                                          aria-label={done ? `${lesson.title_ua} — пройдено` : lesson.title_ua}
-                                          className={cn(
-                                            'flex min-h-14 items-center gap-3 rounded-control border px-4 py-3 transition-colors duration-150 active:scale-[0.98]',
-                                            done
-                                              ? 'border-success-line bg-success-soft hover:bg-success-soft/70'
-                                              : 'border-line bg-surface hover:bg-surface-muted',
-                                          )}
-                                        >
-                                          <span
-                                            className={cn(
-                                              'flex size-9 shrink-0 items-center justify-center rounded-full',
-                                              done ? 'bg-success text-white' : cn(lv.soft, lv.ink),
-                                            )}
-                                            aria-hidden="true"
-                                          >
-                                            {done ? <Check className="size-5" strokeWidth={3} /> : <Play className="size-4 translate-x-px fill-current" />}
-                                          </span>
-                                          <span className="min-w-0 flex-1">
-                                            <span className="block text-body font-semibold text-ink">{lesson.title_ua}</span>
-                                            {lesson.title_hr && (
-                                              <Hr className="block text-label font-normal text-ink-muted">{lesson.title_hr}</Hr>
-                                            )}
-                                            {done && <span className="mt-0.5 block text-caption text-success-ink">Пройдено · можна повторити</span>}
-                                          </span>
-                                          <ChevronRight className="size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
-                                        </Link>
-                                      </li>
-                                    );
-                                  })}
-                                </ul>
-                              )}
-                            </section>
-                          ))}
-                        </div>
-                      )}
-
-                      {tests.moduleIds.includes(mod.id) && moduleUnits.length > 0 && (
-                        <Link
-                          href={`/assessment/${assessmentSlug(mod.level_code, 'module', mod.order_index)}`}
-                          className={cn(
-                            'mt-4 flex min-h-12 items-center gap-3 rounded-control border px-4 py-3 transition-colors duration-150 hover:bg-surface',
-                            lv.line,
-                            lv.soft,
-                            lv.ink,
-                          )}
-                        >
-                          <ClipboardCheck className="size-5 shrink-0" aria-hidden="true" />
-                          <span className="min-w-0 flex-1 text-body font-semibold">Перевірка модуля · ~5 хв</span>
-                          <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
-                        </Link>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+            {modules.map((mod) => moduleCard(mod))}
 
             <div className="mt-2 flex items-center gap-3" aria-hidden="true">
               <span className="h-px flex-1 bg-line-strong" />
@@ -347,9 +223,187 @@ export default function LessonsView({
                 <ChevronRight className="size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
               </Link>
             )}
+
+            {beyond.length > 0 && (
+              <section aria-labelledby="beyond-title" className="mt-4 flex flex-col gap-4">
+                <div>
+                  <h2 id="beyond-title" className="font-heading text-h2">
+                    Поза рівнем
+                  </h2>
+                  <p className="text-label font-normal text-ink-muted">За бажанням: на прогрес рівня {activeLevel} і фінальну перевірку не впливає.</p>
+                </div>
+                {beyond.map((mod) => moduleCard(mod))}
+              </section>
+            )}
           </>
         )}
       </main>
+    </div>
+  );
+}
+
+/** Модуль: картка з прогресом, розгортається в юніти й уроки. */
+function ModuleCard({
+  mod,
+  isExpanded,
+  onToggle,
+  unitsByModule,
+  lessonsByUnit,
+  completedIds,
+  tests,
+}: {
+  mod: CurriculumModule;
+  isExpanded: boolean;
+  onToggle: () => void;
+  unitsByModule: Record<string, CurriculumUnit[]>;
+  lessonsByUnit: Record<string, CurriculumLesson[]>;
+  completedIds: ReadonlySet<string>;
+  tests: LevelTestLinks;
+}) {
+  const lv = levelStyle(mod.level_code);
+                const moduleUnits = unitsByModule[mod.id] || [];
+  const moduleLessons = moduleUnits.flatMap((u) => lessonsByUnit[u.id] || []);
+  const doneCount = moduleLessons.filter((l) => completedIds.has(l.id)).length;
+  const complete = moduleLessons.length > 0 && doneCount === moduleLessons.length;
+  const head = moduleCardTitles(mod.title_ua, mod.title_hr, mod.level_code, mod.order_index);
+  const panelId = `module-${mod.id}`;
+
+  return (
+    <div
+      key={mod.id}
+      className={cn(
+        'overflow-hidden rounded-card border bg-surface shadow-sm transition-colors duration-150',
+        isExpanded ? lv.line : 'border-line',
+      )}
+    >
+      <button
+        type="button"
+        aria-expanded={isExpanded}
+        aria-controls={panelId}
+        onClick={onToggle}
+        className="flex w-full items-center gap-4 p-4 text-left transition-colors duration-150 hover:bg-surface-muted"
+      >
+        <span
+          className={cn('relative flex size-14 shrink-0 items-center justify-center rounded-card text-3xl leading-none', lv.soft)}
+          aria-hidden="true"
+        >
+          {moduleIcon(mod.level_code, mod.order_index, mod.title_hr ?? mod.title_ua)}
+          {complete && (
+            <span className="absolute -right-1.5 -bottom-1.5 flex size-6 items-center justify-center rounded-full border-2 border-surface bg-success text-white">
+              <Check className="size-3.5" strokeWidth={3} />
+            </span>
+          )}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className={cn('flex flex-wrap items-center gap-2 text-caption uppercase tracking-wide', lv.ink)}>
+                {head.kicker}
+                {moduleTrack(mod.track) === 'adult' && (
+                  <span className="rounded-full bg-ink px-2 py-0.5 text-surface">18+</span>
+                )}
+              </span>
+          <span className="block font-heading text-h3 break-words line-clamp-2">{head.title}</span>
+          {head.subtitle && (
+            <Hr className="block text-label font-normal text-ink-muted line-clamp-1">{head.subtitle}</Hr>
+          )}
+          {moduleLessons.length > 0 && (
+            <span className="mt-2 flex items-center gap-2">
+              <ProgressBar
+                value={doneCount}
+                max={moduleLessons.length}
+                label={`Пройдено уроків модуля ${mod.order_index}`}
+                className="h-1.5 flex-1"
+                barClassName={complete ? 'bg-success' : lv.bar}
+              />
+              <span className={cn('shrink-0 text-caption', complete ? 'text-success-ink' : 'text-ink-subtle')}>
+                {complete ? '🎉 Пройдено!' : `${doneCount} з ${moduleLessons.length}`}
+              </span>
+            </span>
+          )}
+        </span>
+        <ChevronDown
+          className={cn('size-5 shrink-0 text-ink-subtle transition-transform duration-200', isExpanded && 'rotate-180')}
+          aria-hidden="true"
+        />
+      </button>
+
+      {isExpanded && (
+        <div id={panelId} className="animate-fade-in-up border-t border-line p-4">
+          {mod.description && <p className="mb-4 text-body text-ink-muted">{mod.description}</p>}
+
+          {moduleUnits.length === 0 ? (
+            <p className="text-label font-normal text-ink-subtle">Уроків поки немає</p>
+          ) : (
+            <div className="flex flex-col gap-5">
+              {moduleUnits.map((unit) => (
+                <section key={unit.id} aria-label={unit.title_ua} className="flex flex-col gap-2">
+                  {moduleUnits.length > 1 && (
+                    <h3 className="text-label text-ink-muted">
+                      Юніт {unit.order_index}: {unit.title_ua}
+                    </h3>
+                  )}
+                  {(lessonsByUnit[unit.id] || []).length === 0 ? (
+                    <p className="text-label font-normal text-ink-subtle">Уроків поки немає</p>
+                  ) : (
+                    <ul className="flex flex-col gap-2">
+                      {(lessonsByUnit[unit.id] || []).map((lesson) => {
+                        const done = completedIds.has(lesson.id);
+                        return (
+                          <li key={lesson.id}>
+                            <Link
+                              href={`/lesson/${lesson.id}`}
+                              aria-label={done ? `${lesson.title_ua} — пройдено` : lesson.title_ua}
+                              className={cn(
+                                'flex min-h-14 items-center gap-3 rounded-control border px-4 py-3 transition-colors duration-150 active:scale-[0.98]',
+                                done
+                                  ? 'border-success-line bg-success-soft hover:bg-success-soft/70'
+                                  : 'border-line bg-surface hover:bg-surface-muted',
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  'flex size-9 shrink-0 items-center justify-center rounded-full',
+                                  done ? 'bg-success text-white' : cn(lv.soft, lv.ink),
+                                )}
+                                aria-hidden="true"
+                              >
+                                {done ? <Check className="size-5" strokeWidth={3} /> : <Play className="size-4 translate-x-px fill-current" />}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-body font-semibold text-ink">{lesson.title_ua}</span>
+                                {lesson.title_hr && (
+                                  <Hr className="block text-label font-normal text-ink-muted">{lesson.title_hr}</Hr>
+                                )}
+                                {done && <span className="mt-0.5 block text-caption text-success-ink">Пройдено · можна повторити</span>}
+                              </span>
+                              <ChevronRight className="size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </section>
+              ))}
+            </div>
+          )}
+
+          {tests.moduleIds.includes(mod.id) && moduleUnits.length > 0 && (
+            <Link
+              href={`/assessment/${assessmentSlug(mod.level_code, 'module', mod.order_index)}`}
+              className={cn(
+                'mt-4 flex min-h-12 items-center gap-3 rounded-control border px-4 py-3 transition-colors duration-150 hover:bg-surface',
+                lv.line,
+                lv.soft,
+                lv.ink,
+              )}
+            >
+              <ClipboardCheck className="size-5 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 flex-1 text-body font-semibold">Перевірка модуля · ~5 хв</span>
+              <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+      )}
     </div>
   );
 }

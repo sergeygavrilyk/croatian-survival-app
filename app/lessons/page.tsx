@@ -3,6 +3,8 @@ import LessonsView, { type CurriculumLesson, type CurriculumModule, type Curricu
 import { groupByParent, pickLessonsLevel } from '@/lib/curriculum';
 import { levelTestLinks, type LevelTestLinks } from '@/lib/assessment';
 import { getSessionUser } from '@/lib/session-user';
+import { readAdultContent } from '@/lib/adult-content';
+import { splitByTrack } from '@/lib/module-track';
 
 export const metadata = { title: 'Уроки · Croatian Survival App' };
 export const dynamic = 'force-dynamic';
@@ -17,6 +19,7 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
   const level = pickLessonsLevel(requested);
 
   let modules: CurriculumModule[] = [];
+  let beyond: CurriculumModule[] = [];
   let unitsByModule: Record<string, CurriculumUnit[]> = {};
   let lessonsByUnit: Record<string, CurriculumLesson[]> = {};
   let completedIds: string[] = [];
@@ -25,11 +28,11 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
 
   try {
     const supabase = await createClient();
-    const [user, modulesRes, testsRes] = await Promise.all([
-      getSessionUser(supabase),
+    const [{ user, adult }, modulesRes, testsRes] = await Promise.all([
+      getSessionUser(supabase).then(async (u) => ({ user: u, adult: await readAdultContent(supabase, u?.id) })),
       supabase
         .from('modules')
-        .select('id, level_code, title_ua, title_hr, description, order_index')
+        .select('id, level_code, title_ua, title_hr, description, order_index, track')
         .eq('level_code', level)
         .eq('status', 'PUBLISHED') // адмін бачить і чернетки (RLS), але в застосунку — лише опубліковане
         .order('order_index', { ascending: true }),
@@ -46,8 +49,9 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
     // Збій запиту перевірок не ховає уроки — просто без кнопок перевірок
     if (testsRes.error) console.error('Помилка завантаження перевірок рівня:', testsRes.error.message);
     else tests = levelTestLinks((testsRes.data ?? []) as Array<{ kind: string | null; module_id: string | null }>);
-    modules = (modulesRes.data ?? []) as CurriculumModule[];
-    const moduleIds = modules.map((m) => m.id);
+    // «Поза рівнем» — окремо від модулів рівня; 18+ — лише з перемикачем у «Профілі»
+    ({ core: modules, beyond } = splitByTrack((modulesRes.data ?? []) as CurriculumModule[], adult));
+    const moduleIds = [...modules, ...beyond].map((m) => m.id);
 
     // Пройдені уроки — завжди свіжі (прогрес змінюється після кожного уроку); збій прогресу не ховає уроки
     const [unitsRes, progressRes] = await Promise.all([
@@ -92,6 +96,7 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
       key={level}
       level={level}
       modules={modules}
+      beyond={beyond}
       unitsByModule={unitsByModule}
       lessonsByUnit={lessonsByUnit}
       completedIds={completedIds}

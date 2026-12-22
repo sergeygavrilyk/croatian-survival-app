@@ -2,6 +2,8 @@
 
 import { createClient } from '@/utils/supabase/server';
 import { isSituationCode } from '@/lib/situations';
+import { readAdultContent } from '@/lib/adult-content';
+import { isVisibleTrack } from '@/lib/module-track';
 import { MODULE_TEXTS, nextLessonIds, planUrls, type OrderedLesson } from '@/lib/offline-prefetch';
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -28,7 +30,7 @@ export async function getOfflinePlan(input: {
 
     const lessonId = input.lessonId && UUID_RE.test(input.lessonId) ? input.lessonId : null;
     const [module, situationCodes] = await Promise.all([
-      lessonId ? moduleLessonsAndTexts(supabase, lessonId, Boolean(input.includeCurrent)) : Promise.resolve({ lessonIds: [], textIds: [] }),
+      lessonId ? moduleLessonsAndTexts(supabase, user.id, lessonId, Boolean(input.includeCurrent)) : Promise.resolve({ lessonIds: [], textIds: [] }),
       input.situations ? situationsWithPhrases(supabase) : Promise.resolve(null),
     ]);
     return { urls: planUrls({ ...module, situationCodes }) };
@@ -41,6 +43,7 @@ export async function getOfflinePlan(input: {
 /** Наступні уроки модуля (за порядком юнітів і уроків) і тексти цього модуля (рівень + номер модуля). */
 async function moduleLessonsAndTexts(
   supabase: Supabase,
+  userId: string,
   lessonId: string,
   includeCurrent: boolean,
 ): Promise<{ lessonIds: string[]; textIds: string[] }> {
@@ -56,14 +59,16 @@ async function moduleLessonsAndTexts(
   if (!moduleId) return none;
 
   const [moduleRes, unitsRes] = await Promise.all([
-    supabase.from('modules').select('level_code, order_index').eq('id', moduleId).eq('status', 'PUBLISHED').maybeSingle(),
+    supabase.from('modules').select('level_code, order_index, track').eq('id', moduleId).eq('status', 'PUBLISHED').maybeSingle(),
     supabase.from('units').select('id, order_index').eq('module_id', moduleId).eq('status', 'PUBLISHED'),
   ]);
   if (moduleRes.error) throw moduleRes.error;
   if (unitsRes.error) throw unitsRes.error;
-  const mod = moduleRes.data as { level_code: string; order_index: number } | null;
+  const mod = moduleRes.data as { level_code: string; order_index: number; track: string } | null;
   const units = (unitsRes.data ?? []) as { id: string; order_index: number | null }[];
   if (!mod || units.length === 0) return none;
+  // 18+ вимкнено — на телефон наперед не зберігаємо
+  if (!isVisibleTrack(mod.track, false) && !(await readAdultContent(supabase, userId))) return none;
 
   const unitOrder = new Map(units.map((u) => [u.id, u.order_index ?? 0]));
   const [lessonsRes, textsRes] = await Promise.all([

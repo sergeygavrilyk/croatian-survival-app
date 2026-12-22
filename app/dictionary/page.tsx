@@ -11,9 +11,10 @@ import PracticeTabs from '@/components/ui/PracticeTabs';
 import { dictionarySearchTerm, posLabelUk } from '@/lib/format';
 import { LEVEL_CODES, levelStyle } from '@/lib/levels';
 import {
-  WORD_CATEGORIES, adultContentFrom, categoryFilter, emptyCategoryText, labelChips, readLabels, type LexemeLabels, type WordCategory,
+  WORD_CATEGORIES, categoryFilter, emptyCategoryText, labelChips, readLabels, type LexemeLabels, type WordCategory,
 } from '@/lib/lexeme-labels';
 import { cn } from '@/lib/ui';
+import { readAdultContent } from '@/lib/adult-content';
 import { WORD_THEME_SELECT, wordThemes, type WordTheme } from '@/lib/word-theme';
 import { wordExamples } from '@/lib/word-save';
 import AudioButton from '@/components/ui/AudioButton';
@@ -90,9 +91,7 @@ export default function DictionaryPage() {
     adultRef.current ??= (async () => {
       try {
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return false;
-        const { data, error } = await supabase.from('profiles').select('adult_content').eq('id', user.id).maybeSingle();
-        return error ? false : adultContentFrom(data);
+        return await readAdultContent(supabase, user?.id);
       } catch {
         return false;
       }

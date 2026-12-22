@@ -52,3 +52,13 @@ test('wordInitial: хорватські двознаки — одна літер
   assert.equal(wordInitial(''), '?');
   assert.equal(wordInitial(null), '?');
 });
+
+test('wordThemes: модуль 18+ темою слова не стає', () => {
+  const adult = row('dovraga', 'B1', 16);
+  Object.assign(adult.lessons.units.modules, { track: 'adult' });
+  const both = row('komad', 'B1', 16);
+  Object.assign(both.lessons.units.modules, { track: 'adult' });
+  const themes = wordThemes([adult, both, row('komad', 'A0', 9)]);
+  assert.equal(themes.has('dovraga'), false);
+  assert.equal(themes.get('komad')?.moduleOrder, 9);
+});

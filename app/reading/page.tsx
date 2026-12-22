@@ -43,6 +43,7 @@ export default async function ReadingPage({ searchParams }: { searchParams: Prom
     .from('modules')
     .select('order_index, title_ua')
     .eq('level_code', level)
+    .neq('track', 'adult') // текстів у модулях 18+ немає; назву не показуємо
     .eq('status', 'PUBLISHED');
 
   const items: ReadingListItem[] = all

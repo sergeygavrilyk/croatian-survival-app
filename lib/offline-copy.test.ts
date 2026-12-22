@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  OFFLINE_COPY_KEEP, offlineKey, pruneOfflineCopies, purgeLegacyCache, readOfflineCopy, saveOfflineCopy, type KeyValueStorage,
+  OFFLINE_COPY_KEEP, clearHiddenCopies, offlineKey, pruneOfflineCopies, purgeLegacyCache, readOfflineCopy, saveOfflineCopy, type KeyValueStorage,
 } from './offline-copy.ts';
 
 function memoryStorage(initial: Record<string, string> = {}): KeyValueStorage & { map: Map<string, string> } {
@@ -105,4 +105,14 @@ test('pruneOfflineCopies (2026-11-16): лишає 40 найсвіжіших ко
   assert.ok(s.map.has(offlineKey('reading', 'r2')), 'лишилась найсвіжіша');
   assert.equal(pruneOfflineCopies(null, 'lesson'), 0);
   assert.equal(pruneOfflineCopies({ get length(): number { throw new Error('x'); } } as unknown as KeyValueStorage, 'lesson'), 0, 'збій сховища');
+});
+
+test('clearHiddenCopies: уроки й колода тренажера — геть, тексти, черга й місця в уроках — лишаються', () => {
+  const s = memoryStorage({
+    [offlineKey('lesson', '1')]: '{}', [offlineKey('lesson', '2')]: '{}', [offlineKey('trainer', 'u')]: '{}',
+    [offlineKey('reading', '1')]: '{}', cs_queue: '[]', cs_lesson_places_u: '{}',
+  });
+  assert.equal(clearHiddenCopies(s), 3);
+  assert.deepEqual([...s.map.keys()].sort(), ['cs_lesson_places_u', 'cs_offline_reading_1', 'cs_queue']);
+  assert.equal(clearHiddenCopies(null), 0);
 });

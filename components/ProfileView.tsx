@@ -4,6 +4,7 @@ import { useState, type ComponentProps } from 'react';
 import { useRouter } from 'next/navigation';
 import { BadgeCheck, BookOpen, ChevronRight, KeyRound, Layers, LogOut, Repeat, TrendingUp, type LucideIcon } from 'lucide-react';
 import { clearPageCaches } from '@/lib/offline-prefetch-client';
+import { browserStorage, clearHiddenCopies } from '@/lib/offline-copy';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import LevelBadge from '@/components/ui/LevelBadge';
@@ -377,7 +378,17 @@ function AdultContentSection({ initial }: { initial: boolean }) {
     setConfirming(false);
     if (res.ok) {
       setEnabled(next);
-      setNote({ ok: true, text: next ? 'Контент 18+ увімкнено.' : 'Контент 18+ приховано.' });
+      if (!next) {
+        // На телефоні могли лишитися уроки й картки 18+ (§76): прибираємо копії, прогрес — у базі
+        clearHiddenCopies(browserStorage());
+        await clearPageCaches().catch(() => {});
+      }
+      setNote({
+        ok: true,
+        text: next
+          ? 'Контент 18+ увімкнено.'
+          : 'Контент 18+ приховано. Уроки для роботи без інтернету збережуться знову, коли ви їх відкриєте.',
+      });
     } else {
       setNote({ ok: false, text: res.error });
     }

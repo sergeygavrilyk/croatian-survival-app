@@ -6,6 +6,7 @@ import ProfileView from '@/components/ProfileView';
 import { displayName } from '@/lib/today';
 import { parseMascot } from '@/lib/mascot';
 import { adultContentFrom } from '@/lib/lexeme-labels';
+import { visibleProgress } from '@/lib/trainer-deck';
 import { daysAgoIso } from '@/lib/clock';
 import { LEVEL_CODES } from '@/lib/levels';
 import { parseRestorable, restartOptions } from '@/lib/restart';
@@ -28,7 +29,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       .select('learning_goals, daily_goal_minutes, current_level, timezone')
       .eq('id', user.id)
       .maybeSingle(),
-    supabase.from('user_progress').select('interval_days, next_review_date, lexemes(cefr)').eq('user_id', user.id),
+    supabase.from('user_progress').select('interval_days, next_review_date, lexemes(cefr, register)').eq('user_id', user.id),
     supabase.from('srs_reviews').select('created_at').eq('user_id', user.id).gte('created_at', since),
     supabase
       .from('lesson_progress')
@@ -61,7 +62,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
   // Якщо міграцію M7 ще не застосовано, полів профілю немає — показуємо прогрес без них
   const profile = profileRes.error ? null : profileRes.data;
-  const cards: ProgressCard[] = (cardsRes.data ?? []).map((row) => {
+  const cards: ProgressCard[] = visibleProgress(cardsRes.data ?? [], !adultRes.error && adultContentFrom(adultRes.data)).map((row) => {
     const lexeme = row.lexemes as { cefr?: string | null } | { cefr?: string | null }[] | null;
     const cefr = Array.isArray(lexeme) ? lexeme[0]?.cefr : lexeme?.cefr;
     return { interval_days: row.interval_days, next_review_date: row.next_review_date, cefr: cefr ?? null };

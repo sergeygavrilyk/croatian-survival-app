@@ -6,6 +6,7 @@
  */
 
 import { LEVEL_CODES, moduleIcon } from './levels.ts';
+import { moduleTrack } from './module-track.ts';
 
 export interface WordTheme {
   /** Рівень модуля, напр. «A0» */
@@ -49,6 +50,7 @@ export function wordThemes(rows: readonly unknown[] | null | undefined): Map<str
     const unit = one(lesson?.units);
     const mod = one(unit?.modules);
     if (!lesson || !unit || !mod || !published(lesson) || !published(unit) || !published(mod)) continue;
+    if (moduleTrack(mod.track) === 'adult') continue; // назву модуля 18+ біля слова не показуємо нікому
 
     const level = typeof mod.level_code === 'string' ? mod.level_code.trim().toUpperCase() : '';
     const levelIdx = (LEVEL_CODES as readonly string[]).indexOf(level);
@@ -89,4 +91,4 @@ export function wordInitial(lemma: string | null | undefined): string {
 
 /** Поля для запиту теми: lesson_items → lessons → units → modules. */
 export const WORD_THEME_SELECT =
-  'item_id, lessons!inner(order_index, status, units!inner(order_index, status, modules!inner(level_code, order_index, title_ua, title_hr, status)))';
+  'item_id, lessons!inner(order_index, status, units!inner(order_index, status, modules!inner(level_code, order_index, title_ua, title_hr, status, track)))';

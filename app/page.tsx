@@ -9,10 +9,12 @@ import { readLearningDays } from '@/lib/learning-days';
 import { comebackDays, isMissingInDb } from '@/lib/restart';
 import TodayView from '@/components/TodayView';
 import { getSessionUser } from '@/lib/session-user';
+import { readAdultContent } from '@/lib/adult-content';
+import { isCoreTrack } from '@/lib/module-track';
 
 export const metadata = { title: 'Сьогодні · Croatian Survival App' };
 
-type ModuleRef = { id: string; order_index: number | null; title_ua: string | null };
+type ModuleRef = { id: string; order_index: number | null; title_ua: string | null; track?: string | null };
 type UnitRef = { order_index: number | null; modules: ModuleRef | ModuleRef[] | null };
 type LessonRow = {
   id: string;
@@ -25,6 +27,18 @@ type LessonRow = {
 const ACTIVITY_WINDOW_DAYS = 120;
 
 const one = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? v[0] ?? null : v ?? null);
+
+/** Скільки слів 18+ чекають повторення, поки перемикач вимкнено: «Тренажер» їх не покаже, тож і не рахуємо. Збій — 0. */
+async function hiddenDueCount(supabase: Awaited<ReturnType<typeof createClient>>, userId: string, now: Date): Promise<number> {
+  if (await readAdultContent(supabase, userId)) return 0;
+  const { count } = await supabase
+    .from('user_progress')
+    .select('id, lexemes!inner(register)', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .eq('lexemes.register', 'vulgar')
+    .lte('next_review_date', now.toISOString());
+  return count ?? 0;
+}
 
 /**
  * «Сьогодні» (docs/DESIGN_SYSTEM.md §7.1): одна головна дія «Продовжити» (наступний урок), повторення на сьогодні,
@@ -59,6 +73,7 @@ export default async function TodayPage() {
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(1),
+    hiddenDueCount(supabase, user.id, now),
   ]);
 
   // Профіль і рівні з уроками — паралельно. Рівні — з опублікованих модулів, а не з переліку в коді (ARCH-03)
@@ -73,11 +88,11 @@ export default async function TodayPage() {
   const lessonLevels = levelsPresent(((levelsRes.data ?? []) as Array<{ level_code: string | null }>).map((m) => m.level_code));
   const level = todayLevel(!profileError ? profile?.current_level : null, lessonLevels);
 
-  const [[lessonsRes, testsRes], [dueRes, doneRes, learning, mascotRes, attemptsRes, restartRes]] = await Promise.all([
+  const [[lessonsRes, testsRes], [dueRes, doneRes, learning, mascotRes, attemptsRes, restartRes, hiddenDue]] = await Promise.all([
     Promise.all([
       supabase
         .from('lessons')
-        .select('id, title_ua, order_index, units!inner(order_index, modules!inner(id, order_index, title_ua))')
+        .select('id, title_ua, order_index, units!inner(order_index, modules!inner(id, order_index, title_ua, track))')
         .eq('level_code', level)
         .eq('status', 'PUBLISHED'),
       // Перевірки рівня (§60) — щоб запропонувати перевірку щойно пройденого модуля
@@ -92,10 +107,12 @@ export default async function TodayPage() {
     ownData,
   ]);
 
-  const lessons: TodayLesson[] = ((lessonsRes.data ?? []) as LessonRow[]).map((row) => {
+  // Лише модулі рівня: «Поза рівнем» не пропонуємо, не рахуємо, і фінал на них не чекає (lib/module-track.ts)
+  const lessons: TodayLesson[] = ((lessonsRes.data ?? []) as LessonRow[]).flatMap((row) => {
     const unit = one(row.units);
     const mod = one(unit?.modules ?? null);
-    return {
+    if (!isCoreTrack(mod?.track)) return [];
+    return [{
       id: row.id,
       title_ua: row.title_ua,
       order_index: row.order_index ?? 0,
@@ -103,7 +120,7 @@ export default async function TodayPage() {
       module_order: mod?.order_index ?? 0,
       module_id: mod?.id ?? null,
       module_title: mod?.title_ua ?? null,
-    };
+    }];
   });
   const completed = new Set(((doneRes.data ?? []) as Array<{ lesson_id: string }>).map((r) => r.lesson_id));
   const next = nextLesson(lessons, completed);
@@ -140,7 +157,7 @@ export default async function TodayPage() {
       next={next.lesson ? { id: next.lesson.id, title: next.lesson.title_ua, moduleOrder: next.lesson.module_order } : null}
       lessonsDone={next.done}
       lessonsTotal={next.total}
-      dueCount={dueRes.count ?? 0}
+      dueCount={Math.max(0, (dueRes.count ?? 0) - hiddenDue)}
       week={activityWeek(learning.moments, now, timeZone)}
       streak={learningStreak(learnedAt, now, timeZone)}
       loadFailed={Boolean(lessonsRes.error || dueRes.error)}

@@ -62,6 +62,14 @@ export interface ProgressRow {
   interval_days?: number | null;
   repetition_count?: number | null;
   lapses?: number | null;
+  /** Вкладене слово (PostgREST: обʼєкт або масив з одного) — для слів 18+ */
+  lexemes?: { register?: string | null } | { register?: string | null }[] | null;
+}
+
+/** Без перемикача «Показувати контент 18+» слова `vulgar` не повторюємо й не рахуємо; прогрес у базі лишається. */
+export function visibleProgress<T extends Pick<ProgressRow, 'lexemes'>>(rows: readonly T[], adultContent: boolean): T[] {
+  if (adultContent) return [...rows];
+  return rows.filter((r) => (Array.isArray(r.lexemes) ? r.lexemes[0] : r.lexemes)?.register !== 'vulgar');
 }
 
 export function srsFromRow(row: ProgressRow): SrsState {

@@ -6,6 +6,9 @@ import { assessmentIntro, type IntroAttemptRow } from '@/lib/assessment-intro';
 import { moduleTitle } from '@/lib/levels';
 import { parseMascot } from '@/lib/mascot';
 import { getSessionUser } from '@/lib/session-user';
+import AdultLocked from '@/components/AdultLocked';
+import { readAdultContent } from '@/lib/adult-content';
+import { isVisibleTrack } from '@/lib/module-track';
 
 export const metadata = { title: 'Перевірка знань · Croatian Survival App' };
 export const dynamic = 'force-dynamic';
@@ -32,7 +35,7 @@ export default async function AssessmentPage({ params }: Params) {
     .maybeSingle();
   if (!assessment) notFound();
 
-  const [itemsRes, moduleRes, attemptsRes, profileRes] = await Promise.all([
+  const [itemsRes, moduleRes, attemptsRes, profileRes, adult] = await Promise.all([
     supabase
       .from('assessment_items')
       .select('id, order_index, area, skill, item_type, prompt_ua, prompt_hr, options, audio_hr, passage_hr')
@@ -40,7 +43,7 @@ export default async function AssessmentPage({ params }: Params) {
       .eq('status', 'PUBLISHED')
       .order('order_index', { ascending: true }),
     assessment.module_id
-      ? supabase.from('modules').select('title_ua, order_index').eq('id', assessment.module_id).maybeSingle()
+      ? supabase.from('modules').select('title_ua, order_index, track').eq('id', assessment.module_id).maybeSingle()
       : Promise.resolve({ data: null }),
     supabase
       .from('assessment_attempts')
@@ -50,6 +53,7 @@ export default async function AssessmentPage({ params }: Params) {
       .order('completed_at', { ascending: false })
       .limit(100),
     supabase.from('profiles').select('mascot').eq('id', user.id).maybeSingle(),
+    readAdultContent(supabase, user.id),
   ]);
   // Минулі спроби — підказка: не завантажилися — вступ як для першого разу, перевірку пройти можна
   if (attemptsRes.error) console.error('assessment intro attempts:', attemptsRes.error.message);
@@ -68,7 +72,8 @@ export default async function AssessmentPage({ params }: Params) {
       passage_hr: (i.passage_hr as string | null) ?? null,
     }));
 
-  const moduleData = moduleRes.data as { title_ua: string; order_index: number } | null;
+  const moduleData = moduleRes.data as { title_ua: string; order_index: number; track: string } | null;
+  if (!isVisibleTrack(moduleData?.track, adult)) return <AdultLocked what="перевірка" />;
   const title = kindTitle(assessment.kind as string, assessment.cefr as string, moduleData?.order_index);
 
   return (

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   buildDeck, deckDueCount, deckKey, DECK_SIZE, dueAtFromRow, isTrainerDeck, pickSession, rateInDeck, srsFromRow,
   type DeckEntry, type TrainerDeck,
+  visibleProgress,
 } from './trainer-deck.ts';
 import { scheduleReview, NEW_CARD } from './srs.ts';
 import { offlineKey } from './offline-copy.ts';
@@ -97,4 +98,16 @@ test('копія з телефона: правильна — приймаєть�
 test('ключ колоди — свій у кожного акаунта, з префіксом офлайн-копій', () => {
   assert.equal(deckKey(USER), offlineKey('trainer', USER));
   assert.notEqual(deckKey(USER), deckKey(id(5)));
+});
+
+test('visibleProgress: слова 18+ — лише з перемикачем; без вкладеного слова рядок лишається', () => {
+  const rows = [
+    { lexeme_id: 'a', lexemes: { register: 'standard' } },
+    { lexeme_id: 'b', lexemes: { register: 'vulgar' } },
+    { lexeme_id: 'c', lexemes: [{ register: 'vulgar' }] },
+    { lexeme_id: 'd', lexemes: null },
+    { lexeme_id: 'e' },
+  ];
+  assert.deepEqual(visibleProgress(rows, false).map((r) => r.lexeme_id), ['a', 'd', 'e']);
+  assert.equal(visibleProgress(rows, true).length, 5);
 });

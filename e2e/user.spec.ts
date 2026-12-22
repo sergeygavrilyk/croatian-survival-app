@@ -332,9 +332,18 @@ test('профіль: «Показувати контент 18+» — вимкн
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByText('Контент 18+ увімкнено.')).toBeVisible();
 
+  // Вимкнення прибирає з телефона копії уроків і колоду тренажера (там могли бути 18+), решту — ні
+  await page.evaluate(() => {
+    localStorage.setItem('cs_offline_lesson_e2e', '{}');
+    localStorage.setItem('cs_offline_trainer_e2e', '{}');
+    localStorage.setItem('cs_offline_reading_e2e', '{}');
+  });
   await toggle.click(); // тестовий акаунт лишаємо з вимкненим 18+
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await expect(page.getByText('Контент 18+ приховано.')).toBeVisible();
+  expect(
+    await page.evaluate(() => ['lesson', 'trainer', 'reading'].map((k) => localStorage.getItem(`cs_offline_${k}_e2e`) !== null)),
+  ).toEqual([false, false, true]);
 });
 
 test('озвучення /api/tts віддає звук частинами (206) — так його просить програвач iPhone', async ({ request }) => {

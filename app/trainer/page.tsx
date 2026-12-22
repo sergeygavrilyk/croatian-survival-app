@@ -11,10 +11,11 @@ import { track } from '@/lib/analytics-client';
 import { browserStorage, readOfflineCopy, saveOfflineCopy } from '@/lib/offline-copy';
 import { currentUserId, failedForNetwork, pageOutdated, isBrowserOffline, queueProgress } from '@/lib/offline-client';
 import {
-  buildDeck, deckDueCount, deckKey, dueAtFromRow, isDue, isTrainerDeck, pickSession, rateInDeck, srsFromRow,
+  buildDeck, deckDueCount, deckKey, dueAtFromRow, isDue, isTrainerDeck, pickSession, rateInDeck, srsFromRow, visibleProgress,
   DECK_SIZE, type DeckEntry, type ProgressRow, type SessionKind, type TrainerDeck,
 } from '@/lib/trainer-deck';
 import { firstExample, type AnswerCheck } from '@/lib/answer';
+import { readAdultContent } from '@/lib/adult-content';
 import { RECOGNITION_SKILL, recognitionOnlyIds } from '@/lib/recognition';
 import { countUk, posLabelUk } from '@/lib/format';
 import { LEVEL_CODES, levelStyle } from '@/lib/levels';
@@ -44,7 +45,7 @@ type Card = Flashcard & WriteCard;
 // v2: типовий рівень став «Усі» (старі збережені налаштування з рівнем A1 ігноруємо)
 const PREFS_KEY = 'cs_trainer_prefs_v2';
 const LEXEME_FIELDS = 'id, lemma, ukrainian_translation, part_of_speech, audio_url, examples, cefr, register';
-const PROGRESS_FIELDS = 'lexeme_id, next_review_date, ease_factor, interval_days, repetition_count, lapses';
+const PROGRESS_FIELDS = 'lexeme_id, next_review_date, ease_factor, interval_days, repetition_count, lapses, lexemes(register)';
 /** Скільки слів беремо з бази за раз (найдавніші «на повторення») */
 const FETCH_LIMIT = 300;
 const THEME_CHUNK = 150;
@@ -228,15 +229,15 @@ export default function TrainerPage() {
         const nowMs = Date.now();
 
         // 1. Усі слова, які користувач уже вчить (пройдені в уроках або додані в словник)
-        const { data: progressData, error: progressError } = await supabase
-          .from('user_progress')
-          .select(PROGRESS_FIELDS)
-          .eq('user_id', user.id);
+        const [{ data: progressData, error: progressError }, adult] = await Promise.all([
+          supabase.from('user_progress').select(PROGRESS_FIELDS).eq('user_id', user.id),
+          readAdultContent(supabase, user.id),
+        ]);
 
         if (progressError) throw progressError;
 
         // Спершу ті, що чекають повторення найдовше
-        const progress = ((progressData ?? []) as ProgressRow[])
+        const progress = visibleProgress((progressData ?? []) as unknown as ProgressRow[], adult) // 18+ вимкнено — без слів 18+
           .map(p => ({ id: p.lexeme_id, dueAt: dueAtFromRow(p), srs: srsFromRow(p) }))
           .sort((a, b) => a.dueAt - b.dueAt);
         const dueTotal = progress.filter(p => p.dueAt <= nowMs).length;

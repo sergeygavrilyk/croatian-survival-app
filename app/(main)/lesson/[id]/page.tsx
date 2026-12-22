@@ -1,5 +1,8 @@
 import { createClient } from '@/utils/supabase/server';
 import LessonScreen from '@/components/lesson/LessonScreen';
+import AdultLocked from '@/components/AdultLocked';
+import { readAdultContent } from '@/lib/adult-content';
+import { moduleTrack } from '@/lib/module-track';
 import { buildLessonContent, lessonItemIds, pitfallsFilter, type LessonContent, type LessonRows } from '@/lib/lesson-content';
 
 export const metadata = { title: 'Урок · Croatian Survival App' };
@@ -14,12 +17,13 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  */
 export default async function LessonPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const content = UUID_RE.test(id) ? await loadLesson(id) : { content: null, notFound: true };
+  const content = UUID_RE.test(id) ? await loadLesson(id) : { content: null, notFound: true, adultLocked: false };
+  if (content.adultLocked) return <AdultLocked what="урок" />;
   return <LessonScreen lessonId={id} initial={content.content} notFound={content.notFound} />;
 }
 
 /** null + notFound — уроку немає (або він не опублікований); null без notFound — збій бази чи мережі. */
-async function loadLesson(lessonId: string): Promise<{ content: LessonContent | null; notFound: boolean }> {
+async function loadLesson(lessonId: string): Promise<{ content: LessonContent | null; notFound: boolean; adultLocked?: boolean }> {
   try {
     const supabase = await createClient();
     const [lessonRes, itemsRes, conversationsRes, linksRes] = await Promise.all([
@@ -100,14 +104,20 @@ async function loadLesson(lessonId: string): Promise<{ content: LessonContent | 
         : none,
       // Модуль уроку — для емодзі теми на вступі (DESIGN_SYSTEM §3.4); необов'язковий
       unitId
-        ? supabase.from('units').select('module:modules(order_index, title_ua, title_hr)').eq('id', unitId).maybeSingle()
+        ? supabase.from('units').select('module:modules(order_index, title_ua, title_hr, track)').eq('id', unitId).maybeSingle()
         : Promise.resolve({ data: null, error: null }),
     ]);
     for (const r of [lexemesRes, exercisesRes, grammarRes, turnsRes]) if (r.error) throw r.error;
     if (errorsRes.error) console.warn('Типові помилки не завантажились:', errorsRes.error.message);
     if (moduleRes.error) console.warn('Модуль уроку не завантажився:', moduleRes.error.message);
     const moduleRaw = moduleRes.error ? null : (moduleRes.data as { module?: unknown } | null)?.module;
-    const moduleRow = (Array.isArray(moduleRaw) ? moduleRaw[0] : moduleRaw) as LessonRows['module'] | undefined;
+    const moduleRow = (Array.isArray(moduleRaw) ? moduleRaw[0] : moduleRaw) as (NonNullable<LessonRows['module']> & { track?: string }) | undefined;
+
+    // Модуль 18+ — лише з перемикачем у «Профілі», також за прямим посиланням (lib/module-track.ts)
+    if (moduleTrack(moduleRow?.track) === 'adult') {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!(await readAdultContent(supabase, user?.id))) return { content: null, notFound: false, adultLocked: true };
+    }
 
     // Стандартні відповідники слів уроку («стандартно: razumjeti», DESIGN_SYSTEM §3.4) — необов'язкові
     const lexemes = (lexemesRes.data ?? []) as LessonRows['lexemes'];
