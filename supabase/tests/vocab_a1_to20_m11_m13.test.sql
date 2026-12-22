@@ -22,8 +22,8 @@ create temp view exs as
 
 select pg_temp.ok((select count(*) from les) = 19, 'A1.11–A1.13 — 18 уроків, і урок 85');
 select pg_temp.ok(not exists (select 1 from (select n, count(*) c from wrd group by n) t
-  where t.c <> case when t.n in (106, 108) then 19 when t.n in (85, 103) then 21 when t.n in (99, 100) then 22 when t.n = 101 then 23 else 20 end),
-  'слів в уроці — 20; коротші: 106, 108 (19); 85 і 103 — 21, 99–101 — 22, 22, 23');
+  where t.c <> case when t.n = 108 then 19 when t.n in (85, 102, 111) then 21 when t.n in (99, 100, 103, 105) then 22 when t.n = 101 then 23 else 20 end),
+  'слів в уроці — 20; коротший: 108 (19); 85 — 21, 99–101 — 22, 22, 23; з базовими дієсловами (20261223): 102, 111 — 21, 103, 105 — 22');
 select pg_temp.ok(not exists (select 1 from wrd group by id having count(*) > 1), 'слова не повторюються між уроками');
 select pg_temp.ok(not exists (select 1 from wrd where status <> 'PUBLISHED'), 'усі слова уроків опубліковано');
 select pg_temp.ok(not exists (select 1 from wrd join public.lesson_items li on li.item_id = wrd.id and li.item_type = 'lexeme'
@@ -43,7 +43,7 @@ select pg_temp.ok(not exists (select 1 from les where estimated_minutes <> 15
 select pg_temp.ok((select count(*) from exs join public.lexemes x on x.id = exs.lexeme_id
      join public.content_versions v on v.entity_type = 'lesson' and v.change_reason = 'vocab_a1_to20 m11–m13: стара версія'
      join les on les.id = v.entity_id and les.n = exs.n
-    where not exists (select 1 from jsonb_array_elements(v.payload -> 'items') i where i ->> 'item_id' = exs.id::text)) = 36, '36 нових вправ на слова');
+    where not exists (select 1 from jsonb_array_elements(v.payload -> 'items') i where i ->> 'item_id' = exs.id::text)) = 41, '41 нових вправ на слова (36 + 5 на базові дієслова)');
 select pg_temp.ok(not exists (select 1 from exs where exercise_type = 'multiple_choice'
      and (jsonb_array_length(options) <> 4 or not options ? correct_answer or (select count(distinct o) from jsonb_array_elements_text(options) o) <> 4)),
   'вибір: 4 різні варіанти, серед них правильний');
@@ -53,7 +53,7 @@ select pg_temp.ok((select count(*) from public.content_versions v join les on le
     where v.entity_type = 'lesson' and v.change_reason = 'vocab_a1_to20 m11–m13: стара версія') = 14, 'стара версія 14 уроків — у content_versions, без повторів');
 select pg_temp.ok((select count(*) from public.content_versions v, jsonb_array_elements(v.payload -> 'items') i
      join public.exercises e on e.id = (i ->> 'item_id')::uuid and e.status = 'DEPRECATED'
-    where v.change_reason = 'vocab_a1_to20 m11–m13: стара версія' and i ->> 'item_type' = 'exercise') = 36, '36 старих вправ — DEPRECATED, не видалено');
+    where v.change_reason = 'vocab_a1_to20 m11–m13: стара версія' and i ->> 'item_type' = 'exercise') = 41, '41 старих вправ — DEPRECATED, не видалено');
 
 -- ---------------------------------------------------------------- «наприклад»: na primjer — A1, primjerice — лише в словнику
 select pg_temp.ok((select n from wrd where lemma = 'na primjer') = 85, '«na primjer» — в уроці 85');
