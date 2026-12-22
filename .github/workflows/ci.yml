@@ -105,20 +105,46 @@ jobs:
         run: npm run build
       - name: Версія Playwright
         id: pw
-        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "image=$ImageVersion" >> "$GITHUB_OUTPUT"
       - name: Кеш браузерів Playwright
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-webkit-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      # Системні пакети WebKit — 221 МБ .deb: з кешу, щоб не залежати від швидкості дзеркала apt (2026-12-22 — 13 хв).
+      # Новий образ runner — докачуються лише пакети, що змінилися.
+      - name: Кеш системних пакетів WebKit
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/apt-webkit
+          key: apt-webkit-${{ runner.os }}-${{ steps.pw.outputs.version }}-${{ steps.pw.outputs.image }}
+          restore-keys: apt-webkit-${{ runner.os }}-
       # Chromium — без системних пакетів (на ubuntu-24.04 вони вже є); WebKit потребує своїх (apt)
       - name: Браузери для E2E
+        timeout-minutes: 8
         run: |
           npx playwright install chromium webkit
           # Сховище packages.microsoft.com на образі GitHub буває недоступне (403) — тоді apt update, а з ним і
           # install-deps, падає. Для пакетів WebKit воно не потрібне: прибираємо його перед apt.
           grep -l 'packages.microsoft.com' /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
-          npx playwright install-deps webkit
+          DEBS="$HOME/.cache/apt-webkit"
+          sudo mkdir -p "$DEBS/partial"
+          printf 'Dir::Cache::archives "%s";\nAPT::Keep-Downloaded-Packages "true";\nAcquire::Retries "3";\n' "$DEBS" \
+            | sudo tee /etc/apt/apt.conf.d/99-webkit-debs > /dev/null
+          deps() { sudo env "PATH=$PATH" timeout -k 10 "$1" node_modules/.bin/playwright install-deps webkit; }
+          # Звичайно — до 1,5 хв; довше — дзеркало Azure зависло: беремо archive.ubuntu.com, завантажене не губиться
+          if ! deps 150; then
+            echo "::warning::Пакети WebKit не встановились за 150 с — пробуємо archive.ubuntu.com"
+            if [ -f /etc/apt/apt-mirrors.txt ]; then sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt; fi
+            sudo dpkg --configure -a
+            deps 240
+          fi
+          # Для кешу: без застарілих пакетів і службових файлів apt, власник — користувач runner
+          sudo apt-get autoclean -q > /dev/null
+          sudo rm -rf "$DEBS/partial" "$DEBS/lock"
+          sudo chown -R "$(id -u):$(id -g)" "$DEBS"
       - name: E2E без входу (Android 360 px, iPhone)
         run: npx playwright test --project=smoke-android-360 --project=smoke-iphone
       - name: Звіт E2E (якщо впало)
