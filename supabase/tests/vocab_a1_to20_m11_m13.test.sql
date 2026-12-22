@@ -59,9 +59,9 @@ select pg_temp.ok((select count(*) from public.content_versions v, jsonb_array_e
 select pg_temp.ok((select n from wrd where lemma = 'na primjer') = 85, '«na primjer» — в уроці 85');
 create temp view a65 as select li.order_index, x.lemma from public.lesson_items li join public.lexemes x on x.id = li.item_id and x.status = 'PUBLISHED'
  where li.lesson_id = 'd6b9db92-a933-5d45-8f17-f6e911a97ab1' and li.item_type = 'lexeme';
-select pg_temp.ok((select count(*) from a65) = 20 and (select order_index from a65 where lemma = 'drugim riječima') = 20
+select pg_temp.ok((select count(*) from a65) = 21 and (select order_index from a65 where lemma = 'drugim riječima') = 20
   and not exists (select 1 from a65 where lemma = 'primjerice') and (select status from public.lexemes where lemma = 'primjerice') = 'PUBLISHED',
-  'A2 урок 65: 20 слів, «drugim riječima» на місці «primjerice»; «primjerice» лишається в словнику');
+  'A2 урок 65: 20 слів + tvrditi, «drugim riječima» на місці «primjerice»; «primjerice» лишається в словнику');
 select pg_temp.ok((select status from public.exercises where id = '2ab38857-a19a-5293-8a82-ec975fc58055') = 'DEPRECATED'
   and (select count(*) from public.lesson_items li join public.exercises e on e.id = li.item_id and e.status = 'PUBLISHED'
         where li.lesson_id = 'd6b9db92-a933-5d45-8f17-f6e911a97ab1' and li.item_type = 'exercise' and li.required) = 15

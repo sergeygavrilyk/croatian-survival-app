@@ -128,11 +128,11 @@ select pg_temp.ok(pg_temp.n($q$select 1 from public.lesson_items li join public.
     and ((l.id = 'dd6c5f39-f66e-5acb-8255-932f822ddcc5' and lower(x.lemma) = 'svjedodžba')
       or (l.id = 'b9bcea21-08a3-56cf-be72-edf6b6c7b03f' and lower(x.lemma) in ('porez', 'platna lista')))$q$) = 3
   and (select count(*) from pg_temp.w('dd6c5f39-f66e-5acb-8255-932f822ddcc5')) = 22
-  and (select count(*) from pg_temp.w('b9bcea21-08a3-56cf-be72-edf6b6c7b03f')) = 24
+  and (select count(*) from pg_temp.w('b9bcea21-08a3-56cf-be72-edf6b6c7b03f')) = 25
   and pg_temp.n($q$select 1 from public.lesson_items li join public.lessons l on l.id = li.lesson_id and l.level_code in ('A0', 'A2') and l.status = 'PUBLISHED'
    join public.lexemes x on x.id = li.item_id where li.item_type = 'lexeme'
     and lower(x.lemma) in ('polagati', 'položiti', 'uvjerenje', 'katedrala', 'zidine', 'tableta')$q$) >= 6,
-  'слово не зникає з курсу: svjedodžba → A2-11 (22 слова), porez і platna lista → A2-34 (24); polagati, položiti, uvjerenje — A2; katedrala, zidine, tableta — A0');
+  'слово не зникає з курсу: svjedodžba → A2-11 (22 слова), porez і platna lista → A2-34 (24 + isplatiti); polagati, položiti, uvjerenje — A2; katedrala, zidine, tableta — A0');
 select pg_temp.ok(pg_temp.n($q$select 1 from pg_temp.les() t join public.lesson_items li on li.lesson_id = t.lid and li.item_type = 'exercise'
    join public.exercises e on e.id = li.item_id
   where e.exercise_type in ('sentence_builder', 'listening', 'speaking')
