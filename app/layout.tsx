@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import AnalyticsSession from "@/components/AnalyticsSession";
 import WebVitals from "@/components/WebVitals";
@@ -9,9 +9,9 @@ import OfflineSync from "@/components/OfflineSync";
 import InstallPromptCapture from "@/components/InstallPromptCapture";
 import OfflineRefresh from "@/components/OfflineRefresh";
 
-// Inter — основний текст, Plus Jakarta Sans — заголовки (docs/DESIGN_SYSTEM.md §4)
-const inter = Inter({ subsets: ["latin", "latin-ext", "cyrillic"], variable: "--font-inter" });
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin", "latin-ext", "cyrillic-ext"], variable: "--font-jakarta" });
+// Fixel (MacPaw, OFL) — один шрифт для тексту й заголовків (docs/DESIGN_SYSTEM.md §4): має всі українські
+// й хорватські літери. Файл збирає scripts/fonts/build_fixel.sh.
+const fixel = localFont({ src: "./fonts/fixel-text.woff2", weight: "400 700", display: "swap", variable: "--font-fixel" });
 
 // Масштабування не блокуємо (§98, WCAG 1.4.4). viewportFit — для safe-area на iPhone.
 export const viewport: Viewport = {
@@ -38,7 +38,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="uk" className={`${inter.variable} ${jakarta.variable}`}>
+    <html lang="uk" className={fixel.variable}>
       <body className="font-sans bg-canvas text-ink antialiased" suppressHydrationWarning>
         <AnalyticsSession />
         {/* швидкість сторінок у реальних користувачів: LCP / INP / CLS → подія web_vital */}

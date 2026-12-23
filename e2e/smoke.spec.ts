@@ -34,6 +34,22 @@ test('вхід: форма українською, перемикач «Реєс
   await expect(page.getByRole('button', { name: 'Створити акаунт' })).toBeVisible();
 });
 
+test('шрифт: усі українські й хорватські літери — з одного шрифту застосунку, а не запасного', UI, async ({ page }) => {
+  await page.goto('/login');
+  const result = await page.evaluate(async () => {
+    const letters = [...'абвгґдеєжзиіїйклмнопрстуфхцчшщьюяАБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ’«»—ABCČĆDĐŠŽabcčćdđefghijklmnoprsštuvzž0123456789'];
+    const h1 = document.querySelector('h1')!;
+    const [heading, body] = [h1, document.body].map((el) => getComputedStyle(el).fontFamily.split(',')[0].trim());
+    await document.fonts.load(`700 40px ${heading}`, letters.join(''));
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    const width = (font: string, ch: string) => ((ctx.font = `700 40px ${font}`), ctx.measureText(ch).width);
+    // Літери немає в шрифті → її ширину дає запасний, а в monospace і serif вона різна
+    return { heading, body, missing: letters.filter((ch) => width(`${heading}, monospace`, ch) !== width(`${heading}, serif`, ch)) };
+  });
+  expect(result.heading).toBe(result.body);
+  expect(result.missing).toEqual([]);
+});
+
 for (const path of [
   '/lessons',
   '/lessons?level=A1',

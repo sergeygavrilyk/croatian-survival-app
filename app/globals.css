@@ -9,8 +9,9 @@
 
 /* Шрифти: next/font кладе змінні на <html>, тому inline */
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-jakarta), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-fixel), ui-sans-serif, system-ui, sans-serif;
+  /* Той самий шрифт; окремий токен — щоб заголовкам можна було дати інший одним рядком */
+  --font-heading: var(--font-fixel), ui-sans-serif, system-ui, sans-serif;
 }
 
 @theme {
