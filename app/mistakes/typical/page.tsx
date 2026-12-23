@@ -30,7 +30,7 @@ export default async function TypicalErrorsPage({ searchParams }: { searchParams
   const { category } = await searchParams;
 
   return (
-    <div className="min-h-screen pb-28">
+    <div className="min-h-screen pb-28 lg:pb-10">
       <header className="mx-auto max-w-2xl px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4">
         <h1 className="font-heading text-h1">Практика</h1>
         <PracticeTabs className="mt-2" />

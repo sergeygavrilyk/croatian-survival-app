@@ -111,7 +111,7 @@ export default function WriteTrainer({ cards, onAnswer, onFinishSession, onResta
   const feedbackKind = gaveUp ? 'gave_up' : result && result.verdict !== 'empty' ? result.verdict : null;
 
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-2 pb-6">
+    <div className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-2 pb-6 lg:max-w-xl">
       {/* Прогрес сесії */}
       <div className="flex items-center gap-3">
         <ProgressBar value={index} max={cards.length} label="Прогрес тренування" className="flex-1" />

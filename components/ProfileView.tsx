@@ -108,7 +108,7 @@ export default function ProfileView({
 
   const goals = (profile?.goals ?? []).map((g) => LEARNING_GOALS.find((x) => x.key === g)?.label ?? g);
   return (
-    <div className="min-h-screen pb-28">
+    <div className="min-h-screen pb-28 lg:pb-10">
       <header className="mx-auto flex max-w-2xl items-center gap-3 px-5 pt-[calc(2rem+env(safe-area-inset-top))] pb-4">
         <Mascot kind={mascot} size={72} />
         <div className="min-w-0">

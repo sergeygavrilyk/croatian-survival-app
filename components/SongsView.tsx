@@ -17,7 +17,7 @@ export default function SongsView({ songs }: { songs: readonly Song[] }) {
   const [open, setOpen] = useState<string | null>(songs[0]?.slug ?? null);
 
   return (
-    <div className="min-h-screen pb-28">
+    <div className="min-h-screen pb-28 lg:pb-10">
       <PageHeader title="Пісні" backHref="/situations" />
       <main className="mx-auto flex max-w-2xl flex-col gap-3 px-4 py-4">
         <p className="text-body text-ink-muted">

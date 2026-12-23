@@ -443,52 +443,54 @@ export default function TrainerPage() {
     allDone && <TrainerAllDone {...allDone} correct={correct} total={total} onAhead={() => setAhead(true)} onShowRest={showRest} />;
 
   return (
-    <div className="min-h-screen pb-28">
-      <header className="mx-auto flex max-w-2xl flex-col gap-4 px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4">
+    <div className="min-h-screen pb-28 lg:pb-10">
+      <header className="mx-auto flex max-w-2xl flex-col gap-4 px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4 lg:pt-6 lg:pb-2">
         <div>
           <h1 className="font-heading text-h1">Практика</h1>
           <PracticeTabs className="mt-2" />
         </div>
 
-        {/* Режим тренування */}
-        <div role="group" aria-label="Режим тренування" className="grid grid-cols-2 gap-1 rounded-control bg-surface-muted p-1">
-          {MODES.map(({ value, label, Icon }) => {
-            const active = mode === value;
-            return (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setMode(value)}
-                className={cn(
-                  'flex min-h-11 items-center justify-center gap-2 rounded-control px-3 font-heading text-label transition-colors duration-150',
-                  active ? 'bg-surface text-primary-ink shadow-sm' : 'text-ink-muted hover:text-ink',
-                )}
-              >
-                <Icon className="size-5" aria-hidden="true" />
-                {label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Скільки на сьогодні й рівень слів (UI-008): замість третього ряду перемикачів */}
-        {learningCount > 0 && (
-          <div className="flex min-h-11 items-center justify-between gap-3">
-            <p className="text-label font-normal text-ink-muted">
-              {ahead ? (
-                'Повторюємо наперед'
-              ) : dueHere > 0 ? (
-                <>
-                  <span className="font-semibold text-ink">{countUk(dueHere, ['слово', 'слова', 'слів'])}</span> на сьогодні
-                </>
-              ) : (
-                `Ви вчите ${countUk(learningCount, ['слово', 'слова', 'слів'])}`
-              )}
-            </p>
-            <TrainerLevelPicker value={selectedLevel} levels={levelDue} onChange={(l) => setSelectedLevel(l as Level)} />
+        {/* Режим, скільки на сьогодні й рівень: на комп'ютері — одним рядком, щоб картка з кнопками вмістилася */}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+          <div role="group" aria-label="Режим тренування" className="grid grid-cols-2 gap-1 rounded-control bg-surface-muted p-1 lg:min-w-72">
+            {MODES.map(({ value, label, Icon }) => {
+              const active = mode === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setMode(value)}
+                  className={cn(
+                    'flex min-h-11 items-center justify-center gap-2 rounded-control px-3 font-heading text-label transition-colors duration-150',
+                    active ? 'bg-surface text-primary-ink shadow-sm' : 'text-ink-muted hover:text-ink',
+                  )}
+                >
+                  <Icon className="size-5" aria-hidden="true" />
+                  {label}
+                </button>
+              );
+            })}
           </div>
-        )}
+
+          {/* Скільки на сьогодні й рівень слів (UI-008): замість третього ряду перемикачів */}
+          {learningCount > 0 && (
+            <div className="flex min-h-11 flex-1 items-center justify-between gap-3">
+              <p className="text-label font-normal text-ink-muted">
+                {ahead ? (
+                  'Повторюємо наперед'
+                ) : dueHere > 0 ? (
+                  <>
+                    <span className="font-semibold text-ink">{countUk(dueHere, ['слово', 'слова', 'слів'])}</span> на сьогодні
+                  </>
+                ) : (
+                  `Ви вчите ${countUk(learningCount, ['слово', 'слова', 'слів'])}`
+                )}
+              </p>
+              <TrainerLevelPicker value={selectedLevel} levels={levelDue} onChange={(l) => setSelectedLevel(l as Level)} />
+            </div>
+          )}
+        </div>
 
         {(offline || queued) && !saveError && (
           <p role="status" className="flex items-start gap-2 rounded-card border border-warning-line bg-warning-soft px-4 py-3 text-label font-normal text-warning-ink">
@@ -508,7 +510,7 @@ export default function TrainerPage() {
 
       <main className="mx-auto max-w-2xl">
         {loading ? (
-          <div className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-2" aria-busy="true" aria-label="Підготовка карток">
+          <div className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-2 lg:max-w-xl" aria-busy="true" aria-label="Підготовка карток">
             <Skeleton className="h-2 rounded-full" />
             <Skeleton className="h-[20rem] rounded-hero" />
             <Skeleton className="h-12 rounded-control" />

@@ -90,7 +90,7 @@ export function DialogueScreen({
   const speakers = [...new Set(dialogue.turns.map((t) => t.speaker_name))];
 
   return (
-    <div className="min-h-screen pb-28">
+    <div className="min-h-screen pb-28 lg:pb-10">
       <PageHeader title={title} wrapTitle onBack={onBack} />
       <main ref={main} tabIndex={-1} aria-label={title} className="mx-auto max-w-2xl px-5 pt-3 outline-none">
         <div className="mb-2 flex min-h-11 items-center gap-2">

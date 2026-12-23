@@ -50,7 +50,7 @@ export default function GrammarLevelView({
   const flat = grammar ? topicsAlphabetical(grammar).filter((t) => matchesSearch(t, query)) : [];
 
   return (
-    <div className="min-h-screen pb-28">
+    <div className="min-h-screen pb-28 lg:pb-10">
       <PageHeader title="Граматика рівня" backHref={lessonsHref(level)}>
         {levels.length > 1 && <SegmentedLinks items={levelTabs(levels, grammarLevelHref)} activeHref={grammarLevelHref(level)} label="Рівень" />}
       </PageHeader>

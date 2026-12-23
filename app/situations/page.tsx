@@ -33,7 +33,7 @@ export default async function SituationsPage() {
   const groups = groupsForGoal(groupSituations(situations), goal);
 
   return (
-    <div className="min-h-screen pb-28">
+    <div className="min-h-screen pb-28 lg:pb-10">
       <header className="mx-auto max-w-2xl px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4">
         <h1 className="font-heading text-h1">Ситуації</h1>
         <p className="mt-1 text-body text-ink-muted">Фрази, діалоги й розмова з AI в кожній темі.</p>

@@ -86,7 +86,7 @@ export default function TodayView(props: TodayViewProps) {
   }, [mascot]);
 
   return (
-    <div className="min-h-screen pb-28">
+    <div className="min-h-screen pb-28 lg:pb-10">
       <header className="mx-auto flex max-w-2xl items-start justify-between gap-4 px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4">
         <div className="flex min-w-0 items-center gap-3">
           <Mascot kind={mascot} size={72} hello />

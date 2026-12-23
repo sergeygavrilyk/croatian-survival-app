@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useMotionValue, useTransform, type PanInfo } from 'framer-motion';
 import { Check, Eye, MoveHorizontal, RotateCcw } from 'lucide-react';
+import { trainerKeyAction, type TrainerKeyAction } from '@/lib/trainer-keys';
 import type { WordTheme } from '@/lib/word-theme';
 import AudioButton from '@/components/ui/AudioButton';
 import Button, { buttonClasses } from '@/components/ui/Button';
@@ -98,7 +99,7 @@ function SwipeCard({ card, isFlipped, onFlip, onSwipe }: SwipeCardProps) {
       exit="exit"
       whileDrag={{ scale: 1.02, cursor: 'grabbing' }}
       onTap={onFlip}
-      className="relative flex min-h-[20rem] w-full max-w-sm cursor-grab touch-pan-y select-none flex-col rounded-hero border border-line p-6 shadow-sm [grid-area:1/1]"
+      className="relative flex min-h-[20rem] w-full max-w-sm cursor-grab lg:min-h-[19rem] lg:max-w-none touch-pan-y select-none flex-col rounded-hero border border-line p-6 shadow-sm [grid-area:1/1]"
     >
       {/* Позначки свайпу (з'являються під час потягування) */}
       <motion.span
@@ -128,12 +129,14 @@ function SwipeCard({ card, isFlipped, onFlip, onSwipe }: SwipeCardProps) {
 
       {/* Слово */}
       <div className="flex flex-1 flex-col items-center justify-center gap-3 py-4 text-center">
-        <Hr as="h2" className="w-full font-heading text-word break-words text-ink">
-          {card.hr_text}
-        </Hr>
-        <span {...stop}>
-          <AudioButton text={card.hr_text} label="Прослухати слово" className="size-12 bg-primary-soft" />
-        </span>
+        <div className="flex w-full flex-col items-center gap-3 lg:flex-row lg:justify-center">
+          <Hr as="h2" className="w-full font-heading text-word break-words text-ink lg:w-auto lg:min-w-0">
+            {card.hr_text}
+          </Hr>
+          <span {...stop}>
+            <AudioButton text={card.hr_text} label="Прослухати слово" className="size-12 bg-primary-soft" />
+          </span>
+        </div>
 
         {isFlipped ? (
           <div className="mt-2 flex w-full animate-fade-in-up flex-col items-center gap-3 border-t border-line pt-5">
@@ -163,7 +166,7 @@ function SwipeCard({ card, isFlipped, onFlip, onSwipe }: SwipeCardProps) {
         )}
       </div>
 
-      <p className="flex items-center justify-center gap-2 text-caption text-ink-subtle">
+      <p className="flex items-center justify-center gap-2 text-caption text-ink-subtle lg:pointer-fine:hidden">
         <MoveHorizontal className="size-4" aria-hidden="true" />
         Свайп вправо — знаю, вліво — ще вчу
       </p>
@@ -179,9 +182,48 @@ export default function FlashcardTrainer({ cards, onFinishSession, onRateCard, o
   const [direction, setDirection] = useState<SwipeDirection>('right');
 
   const totalCards = cards.length;
+  const active = totalCards > 0 && currentIndex < totalCards;
+
+  const handleSwipe = (swipe: SwipeDirection) => {
+    // 1 — «Знаю» (вправо), 0 — «Не знаю» (вліво)
+    onRateCard(cards[currentIndex].id, swipe === 'right' ? 1 : 0);
+    if (swipe === 'right') setKnown((k) => k + 1);
+    setDirection(swipe);
+    setIsFlipped(false);
+    setCurrentIndex((prev) => prev + 1);
+  };
+
+  /** Кнопку натиснули мишкою — фокус на ній не лишаємо: інакше пробіл («переклад») натиснув би її ще раз */
+  const rate = (swipe: SwipeDirection) => (e: React.MouseEvent<HTMLElement>) => {
+    if (e.detail > 0) e.currentTarget.blur();
+    handleSwipe(swipe);
+  };
+
+  // Клавіші (комп'ютер): слухаємо, лише поки є картка; завжди діє остання версія обробника
+  const onKeyAction = useRef<(action: TrainerKeyAction) => void>(() => {});
+  useEffect(() => {
+    if (!active) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const el = e.target instanceof HTMLElement ? e.target : null;
+      if (document.querySelector('[aria-modal="true"]')) return; // відкрито панель рівнів
+      const focus = el?.closest('input, textarea, select, [contenteditable="true"]') ? 'field' : el?.closest('button, a[href]') ? 'control' : 'page';
+      const action = trainerKeyAction(e, focus);
+      if (!action) return;
+      e.preventDefault(); // пробіл інакше гортає сторінку
+      onKeyAction.current(action);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [active]);
+  useEffect(() => {
+    onKeyAction.current = (action) => {
+      if (action === 'flip') setIsFlipped((f) => !f);
+      else handleSwipe(action === 'known' ? 'right' : 'left');
+    };
+  });
 
   // Екран завершення
-  if (totalCards === 0 || currentIndex >= totalCards) {
+  if (!active) {
     return (
       <div className="px-5 pt-2">
         {renderDone?.(known, totalCards) ?? (
@@ -193,17 +235,8 @@ export default function FlashcardTrainer({ cards, onFinishSession, onRateCard, o
 
   const currentCard = cards[currentIndex];
 
-  const handleSwipe = (swipe: SwipeDirection) => {
-    // 1 — «Знаю» (вправо), 0 — «Не знаю» (вліво)
-    onRateCard(currentCard.id, swipe === 'right' ? 1 : 0);
-    if (swipe === 'right') setKnown((k) => k + 1);
-    setDirection(swipe);
-    setIsFlipped(false);
-    setCurrentIndex((prev) => prev + 1);
-  };
-
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-4 overflow-x-hidden px-5 pt-2 pb-6">
+    <div className="mx-auto flex max-w-md flex-col gap-4 overflow-x-hidden px-5 pt-2 pb-6 lg:max-w-xl">
       {/* Прогрес сесії */}
       <div className="flex items-center gap-3">
         <ProgressBar value={currentIndex} max={totalCards} label="Прогрес тренування" className="flex-1" />
@@ -229,17 +262,33 @@ export default function FlashcardTrainer({ cards, onFinishSession, onRateCard, o
       <div className="grid grid-cols-2 gap-3">
         <button
           type="button"
-          onClick={() => handleSwipe('left')}
+          onClick={rate('left')}
           className={buttonClasses('tertiary', 'md', 'border border-line bg-surface')}
         >
           <RotateCcw className="size-5" aria-hidden="true" />
           Не знаю
         </button>
-        <Button variant="success" onClick={() => handleSwipe('right')} block>
+        <Button variant="success" onClick={rate('right')} block>
           <Check className="size-5" aria-hidden="true" />
           Знаю
         </Button>
       </div>
+
+      {/* Підказка — лише де є мишка й клавіатура; на планшеті лишається свайп */}
+      <p className="hidden items-center justify-center gap-5 text-caption text-ink-muted lg:pointer-fine:flex">
+        <KeyHint keys="←">не знаю</KeyHint>
+        <KeyHint keys="→">знаю</KeyHint>
+        <KeyHint keys="Пробіл">переклад</KeyHint>
+      </p>
     </div>
+  );
+}
+
+function KeyHint({ keys, children }: { keys: string; children: string }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <kbd className="flex h-6 min-w-6 items-center justify-center rounded-md border border-line-strong bg-surface px-1.5 font-sans">{keys}</kbd>
+      {children}
+    </span>
   );
 }

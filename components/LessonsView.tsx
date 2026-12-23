@@ -106,7 +106,7 @@ export default function LessonsView({
   );
 
   return (
-    <div className="min-h-screen pb-28">
+    <div className="min-h-screen pb-28 lg:pb-10">
       <header className="mx-auto flex max-w-2xl flex-col gap-4 px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4">
         <div>
           <h1 className="font-heading text-h1">Уроки</h1>

@@ -89,7 +89,7 @@ export default async function AssessmentsPage({ searchParams }: { searchParams: 
   const testsHref = (l: string) => `/lessons/tests?level=${l}`;
 
   return (
-    <div className="min-h-screen pb-28">
+    <div className="min-h-screen pb-28 lg:pb-10">
       <PageHeader title="Перевірки рівня" backHref={lessonsHref(level)}>
         {available.length > 1 && level && <SegmentedLinks items={levelTabs(available, testsHref)} activeHref={testsHref(level)} label="Рівень" />}
       </PageHeader>
