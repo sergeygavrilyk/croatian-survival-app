@@ -12,6 +12,7 @@
 import { scheduleReview, DEFAULT_EASE, type SrsState } from './srs.ts';
 import { isUuidValue } from './offline-queue.ts';
 import { offlineKey } from './offline-copy.ts';
+import { LEVEL_CODES } from './levels.ts';
 import type { WordTheme } from './word-theme.ts';
 
 /** Скільки слів тримаємо в копії (≈ 0,5 КБ на слово; так само — частина запиту тем по 150). */
@@ -63,7 +64,7 @@ export interface ProgressRow {
   repetition_count?: number | null;
   lapses?: number | null;
   /** Вкладене слово (PostgREST: обʼєкт або масив з одного) — для слів 18+ */
-  lexemes?: { register?: string | null } | { register?: string | null }[] | null;
+  lexemes?: { register?: string | null; cefr?: string | null } | { register?: string | null; cefr?: string | null }[] | null;
 }
 
 /** Без перемикача «Показувати контент 18+» слова `vulgar` не повторюємо й не рахуємо; прогрес у базі лишається. */
@@ -80,6 +81,11 @@ export function srsFromRow(row: ProgressRow): SrsState {
     repetitionCount: num(row.repetition_count, 0),
     lapses: num(row.lapses, 0),
   };
+}
+
+/** Рівень слова з вкладеного рядка. */
+export function cefrFromRow(row: Pick<ProgressRow, 'lexemes'>): string | null {
+  return (Array.isArray(row.lexemes) ? row.lexemes[0] : row.lexemes)?.cefr ?? null;
 }
 
 export function dueAtFromRow(row: Pick<ProgressRow, 'next_review_date'>): number {
@@ -137,6 +143,19 @@ export function dueSession(
 ): { cards: TrainerCard[]; kind: SessionKind; moreDue: number } {
   const due = pickSession(entries.filter((e) => isDue(e, now)), level, mode, now, Infinity);
   return { cards: due.cards.slice(0, size), kind: due.kind, moreDue: Math.max(0, due.cards.length - size) };
+}
+
+export interface LevelDue {
+  level: string;
+  /** Скільки слів рівня чекає повторення зараз */
+  due: number;
+}
+
+/** Рівні, на яких людина вже має слова (за порядком A0 → B2), і скільки з них чекає зараз — для вибору рівня. */
+export function levelsWithDue(words: Iterable<{ cefr: string | null; dueAt: number }>, now: number): LevelDue[] {
+  const due = new Map<string, number>();
+  for (const w of words) if (w.cefr) due.set(w.cefr, (due.get(w.cefr) ?? 0) + (isDue(w, now) ? 1 : 0));
+  return LEVEL_CODES.filter((l) => due.has(l)).map((level) => ({ level, due: due.get(level) ?? 0 }));
 }
 
 /** Скільки слів чекатиме повторення завтра: від «зараз» до кінця завтрашнього дня на телефоні людини. */

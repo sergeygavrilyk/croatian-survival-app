@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { BookmarkPlus, Check, CircleCheck, CloudOff, Hourglass, Loader2, Search, X } from 'lucide-react';
+import { BookmarkPlus, Check, CircleCheck, CloudOff, Hourglass, Loader2, Search, SlidersHorizontal, X } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
 import { saveDictionaryWord } from '@/app/actions/dictionary';
 import { currentUserId, failedForNetwork, pageOutdated, isBrowserOffline, queueProgress } from '@/lib/offline-client';
 import { browserStorage } from '@/lib/offline-copy';
 import { collectOfflineWords, searchOfflineWords } from '@/lib/dictionary-offline';
+import DictionaryFilters from '@/components/DictionaryFilters';
 import PracticeTabs from '@/components/ui/PracticeTabs';
 import { countUk, dictionarySearchTerm, posLabelUk } from '@/lib/format';
 import { LEVEL_CODES, levelStyle } from '@/lib/levels';
@@ -29,8 +30,7 @@ import WordLabels from '@/components/ui/WordLabels';
 import WordTile from '@/components/ui/WordTile';
 
 const PAGE_SIZE = 30; // Розмір однієї порції слів
-const LEVELS = ['ALL', ...LEVEL_CODES] as const;
-type Level = (typeof LEVELS)[number];
+type Level = 'ALL' | (typeof LEVEL_CODES)[number];
 
 interface Word {
   id: string;
@@ -55,7 +55,8 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'queued' | string;
 
 /**
  * Словник (розділ «Практика»): пошук по всьому словнику, фільтри за рівнем і категорією (розмовне, сленг, регіональне…).
- * Біля слова — емодзі теми уроку в кольорі рівня, бейдж рівня, частина мови, «Вчу», позначка категорії (DESIGN_SYSTEM §3.4).
+ * Біля слова — бейдж рівня, частина мови, «Вчу», позначка категорії; емодзі теми — лише в картці слова. Рівень і категорія —
+ * у панелі «Фільтри», обрані видно під пошуком (UI-008, рішення власника 2026-12-23, DESIGN_SYSTEM §3.4).
  * Натиск на слово — картка знизу: переклад, позначка категорії й «стандартно: …», пояснення, приклади й «Додати в повторення».
  * Слова `vulgar` (модуль «18+») — лише тим, хто ввімкнув «Показувати контент 18+» у профілі (`profiles.adult_content`, M26).
  * Без мережі (§76, рішення 2026-11-16) — пошук серед слів на телефоні: колода тренажера й відкриті уроки (`lib/dictionary-offline.ts`).
@@ -303,6 +304,27 @@ export default function DictionaryPage() {
     setCategory(cat);
   };
 
+  const filterCount = Number(level !== 'ALL') + Number(category !== 'all');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  // Рівні для панелі: де слів хоча б на одну порцію (B2 поки майже порожній). null — ще не знаємо
+  const [filterLevels, setFilterLevels] = useState<readonly string[] | null>(null);
+  const openFilters = () => {
+    setFiltersOpen(true);
+    if (filterLevels !== null) return;
+    void Promise.all(
+      LEVEL_CODES.map((l) => supabase.from('lexemes').select('id', { count: 'exact', head: true }).eq('status', 'PUBLISHED').eq('cefr', l)),
+    ).then(
+      // без мережі чи після збою — усі рівні
+      (found) => setFilterLevels(found.some((r) => r.error) ? LEVEL_CODES : LEVEL_CODES.filter((_, i) => (found[i].count ?? 0) >= PAGE_SIZE)),
+      () => setFilterLevels(LEVEL_CODES),
+    );
+  };
+  const applyFilters = (nextLevel: string, nextCategory: WordCategory) => {
+    setFiltersOpen(false);
+    selectLevel(nextLevel as Level);
+    selectCategory(nextCategory);
+  };
+
   const loadMore = () => {
     if (loadingMore || !hasMore) return;
     loadPage(page + 1, false);
@@ -359,22 +381,25 @@ export default function DictionaryPage() {
         <PracticeTabs className="mt-2" />
       </header>
 
-      {/* Пошук і рівень — лишаються вгорі під час гортання */}
+      {/* Пошук і фільтри — лишаються вгорі під час гортання */}
       <div className="sticky top-0 z-20 border-b border-line bg-canvas/95 px-5 pt-4 pb-3">
-        <div className="mx-auto flex max-w-2xl flex-col gap-3">
-          <div className="relative">
+        <div className="mx-auto flex max-w-2xl gap-2">
+          <div className="relative min-w-0 flex-1">
             <label htmlFor="dictionary-search" className="sr-only">
               Пошук слова
             </label>
-            <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-ink-subtle" aria-hidden="true" />
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-ink-subtle" aria-hidden="true" />
             <input
               id="dictionary-search"
               type="search"
-              placeholder="Слово або переклад…"
+              placeholder="Знайти слово…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               autoComplete="off"
-              className="min-h-12 w-full rounded-control border border-field bg-surface pr-12 pl-12 text-body placeholder:text-ink-subtle focus:border-primary [&::-webkit-search-cancel-button]:hidden"
+              className={cn(
+                'min-h-12 w-full rounded-control border border-field bg-surface pl-11 text-body placeholder:text-ink-subtle focus:border-primary [&::-webkit-search-cancel-button]:hidden',
+                searchQuery ? 'pr-12' : 'pr-2',
+              )}
             />
             {searchQuery && (
               <IconButton label="Очистити пошук" onClick={() => setSearchQuery('')} className="absolute top-1/2 right-1 -translate-y-1/2">
@@ -382,64 +407,47 @@ export default function DictionaryPage() {
               </IconButton>
             )}
           </div>
-
-          <div role="group" aria-label="Рівень слів" className="flex rounded-control bg-surface-muted p-1">
-            {LEVELS.map((lvl) => {
-              const active = level === lvl;
-              return (
-                <button
-                  key={lvl}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => selectLevel(lvl)}
-                  className={cn(
-                    'flex min-h-11 flex-1 items-center justify-center rounded-control px-1 text-label transition-colors duration-150',
-                    active
-                      ? lvl === 'ALL' ? 'bg-surface text-ink shadow-sm' : cn(levelStyle(lvl).solid, 'shadow-sm')
-                      : 'text-ink-muted hover:text-ink',
-                  )}
-                >
-                  {lvl === 'ALL' ? 'Усі' : lvl}
-                </button>
-              );
-            })}
-          </div>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={filtersOpen}
+            onClick={openFilters}
+            className={cn(
+              'flex min-h-12 shrink-0 items-center gap-2 rounded-control border px-3 text-label transition-colors duration-150 sm:px-4',
+              filterCount > 0 ? 'border-primary bg-primary-soft text-primary-ink' : 'border-line bg-surface text-ink hover:bg-surface-muted',
+            )}
+          >
+            <SlidersHorizontal className="size-5" aria-hidden="true" />
+            Фільтри{filterCount > 0 && ` · ${filterCount}`}
+          </button>
         </div>
       </div>
 
       <main className="mx-auto max-w-2xl px-5 pt-4">
-        {/* Категорія: розмовне, сленг, регіональне… (рішення власника 2026-11-13) — гортається вбік */}
-        <div className="scroll-row scroll-fade -mx-5 mb-4 px-5">
-          <div role="group" aria-label="Категорія слів" className="flex w-max gap-2">
-            {WORD_CATEGORIES.map((c) => {
-              const active = category === c.id;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => selectCategory(c.id)}
-                  className={cn(
-                    'flex min-h-11 items-center gap-1 rounded-full border px-4 text-label whitespace-nowrap transition-colors duration-150',
-                    active ? 'border-primary bg-primary text-white shadow-sm' : 'border-line bg-surface text-ink-muted hover:text-ink',
-                  )}
-                >
-                  {active && c.id !== 'all' && <Check className="size-4" strokeWidth={3} aria-hidden="true" />}
-                  {c.label}
-                </button>
-              );
-            })}
+        {/* Обрані фільтри — видно без панелі, прибираються дотиком */}
+        {filterCount > 0 && (
+          <div role="group" aria-label="Обрані фільтри" className="mb-4 flex flex-wrap gap-2">
+            {level !== 'ALL' && (
+              <ActiveFilter className={cn(levelStyle(level).soft, levelStyle(level).ink)} onRemove={() => selectLevel('ALL')}>
+                {level}
+              </ActiveFilter>
+            )}
+            {category !== 'all' && (
+              <ActiveFilter className="bg-primary-soft text-primary-ink" onRemove={() => selectCategory('all')}>
+                {categoryName(category)}
+              </ActiveFilter>
+            )}
           </div>
-        </div>
+        )}
 
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2 className="font-heading text-h3">
-            {term ? 'Результати пошуку' : level === 'ALL' ? 'Усі слова' : `${level} · ${levelStyle(level).name}`}
+            {term ? 'Результати пошуку' : level === 'ALL' ? 'Усі слова' : category === 'all' ? `${level} · ${levelStyle(level).name}` : level}
             {category !== 'all' && <span className="text-ink-muted"> · {categoryName(category)}</span>}
           </h2>
           {/* Лише коли завантажено все: розмір порції («30») нічого не каже про словник */}
           {!loading && !hasMore && words.length > 0 && (
-            <p className="text-caption text-ink-subtle">{countUk(words.length, ['слово', 'слова', 'слів'])}</p>
+            <p className="shrink-0 text-caption text-ink-subtle">{countUk(words.length, ['слово', 'слова', 'слів'])}</p>
           )}
         </div>
 
@@ -453,7 +461,7 @@ export default function DictionaryPage() {
         {loading ? (
           <div className="grid gap-3 sm:grid-cols-2" aria-busy="true" aria-label="Завантаження словника">
             {Array.from({ length: 6 }, (_, i) => (
-              <Skeleton key={i} className="h-24" />
+              <Skeleton key={i} className="h-20" />
             ))}
           </div>
         ) : loadError && words.length === 0 ? (
@@ -462,7 +470,7 @@ export default function DictionaryPage() {
           <>
             <ul className="grid gap-3 sm:grid-cols-2">
               {words.map((word) => (
-                <WordRow key={word.id} word={word} theme={themes.get(word.id)} isLearning={learning.has(word.id)} onOpen={openWord} />
+                <WordRow key={word.id} word={word} isLearning={learning.has(word.id)} onOpen={openWord} />
               ))}
             </ul>
 
@@ -516,6 +524,10 @@ export default function DictionaryPage() {
         )}
       </main>
 
+      {filtersOpen && (
+        <DictionaryFilters level={level} category={category} levels={filterLevels} onApply={applyFilters} onClose={() => setFiltersOpen(false)} />
+      )}
+
       {selected && (
         <WordSheet
           word={selected}
@@ -536,7 +548,7 @@ function categoryName(category: WordCategory): string {
   return WORD_CATEGORIES.find((c) => c.id === category)?.label ?? '';
 }
 
-function WordRow({ word, theme, isLearning, onOpen }: { word: Word; theme?: WordTheme; isLearning: boolean; onOpen: (word: Word) => void }) {
+function WordRow({ word, isLearning, onOpen }: { word: Word; isLearning: boolean; onOpen: (word: Word) => void }) {
   // aria-label кнопки замінює її вміст для читача з екрана — тож категорію називаємо в ньому
   const labelsText = labelChips(word.labels).map((c) => c.text).join(', ');
   return (
@@ -545,13 +557,14 @@ function WordRow({ word, theme, isLearning, onOpen }: { word: Word; theme?: Word
         type="button"
         onClick={() => onOpen(word)}
         aria-label={`${word.lemma} — ${word.translation}${labelsText ? `, ${labelsText}` : ''}${isLearning ? ', вчу' : ''}. Відкрити картку слова`}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-card p-4 text-left"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-card py-3 pl-4 text-left"
       >
-        <WordTile lemma={word.lemma} level={word.level} theme={theme} />
         <span className="block min-w-0 flex-1">
-          <Hr className="block font-heading text-h3 break-words text-ink">{word.lemma}</Hr>
-          <span className="block text-body break-words text-ink-muted">{word.translation}</span>
-          <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            <Hr className="font-heading text-h3 break-words text-ink">{word.lemma}</Hr>
+            <span className="min-w-0 text-body break-words text-ink-muted">{word.translation}</span>
+          </span>
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             {word.level && <LevelBadge level={word.level} />}
             {word.pos && <span className="text-caption text-ink-subtle">{word.pos}</span>}
             {isLearning && <LearningBadge />}
@@ -561,6 +574,21 @@ function WordRow({ word, theme, isLearning, onOpen }: { word: Word; theme?: Word
       </button>
       <AudioButton text={word.lemma} label={`Прослухати: ${word.lemma}`} className="mr-3" />
     </li>
+  );
+}
+
+/** Обраний фільтр під пошуком: дотик прибирає його. */
+function ActiveFilter({ className, onRemove, children }: { className: string; onRemove: () => void; children: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={`Прибрати фільтр: ${children}`}
+      onClick={onRemove}
+      className={cn('flex min-h-11 items-center gap-1.5 rounded-full pr-3 pl-4 text-label', className)}
+    >
+      {children}
+      <X className="size-4" aria-hidden="true" />
+    </button>
   );
 }
 

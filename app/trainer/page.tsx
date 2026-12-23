@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import { BookOpen, Layers, PenLine, Repeat, WifiOff } from 'lucide-react';
+import { BookOpen, Layers, PenLine, WifiOff } from 'lucide-react';
 import FlashcardTrainer, { Flashcard } from '@/components/FlashcardTrainer';
+import TrainerLevelPicker from '@/components/TrainerLevelPicker';
 import TrainerAllDone, { type AllDone } from '@/components/TrainerAllDone';
 import WriteTrainer, { WriteCard } from '@/components/WriteTrainer';
 import { createClient } from '@/utils/supabase/client';
@@ -12,15 +13,15 @@ import { track } from '@/lib/analytics-client';
 import { browserStorage, readOfflineCopy, saveOfflineCopy } from '@/lib/offline-copy';
 import { currentUserId, failedForNetwork, pageOutdated, isBrowserOffline, queueProgress } from '@/lib/offline-client';
 import {
-  buildDeck, deckDueCount, deckKey, dueAtFromRow, dueSession, dueTomorrow, isDue, isTrainerDeck, pickSession, rateInDeck, srsFromRow, visibleProgress,
-  DECK_SIZE, type DeckEntry, type ProgressRow, type SessionKind, type TrainerDeck,
+  buildDeck, cefrFromRow, deckKey, dueAtFromRow, dueSession, dueTomorrow, isDue, isTrainerDeck, levelsWithDue, pickSession, rateInDeck, srsFromRow, visibleProgress,
+  DECK_SIZE, type DeckEntry, type LevelDue, type ProgressRow, type SessionKind, type TrainerDeck,
 } from '@/lib/trainer-deck';
 import { scheduleReview, type SrsState } from '@/lib/srs';
 import { firstExample, type AnswerCheck } from '@/lib/answer';
 import { readAdultContent } from '@/lib/adult-content';
 import { RECOGNITION_SKILL, recognitionOnlyIds } from '@/lib/recognition';
 import { countUk, posLabelUk } from '@/lib/format';
-import { LEVEL_CODES, levelStyle } from '@/lib/levels';
+import { LEVEL_CODES } from '@/lib/levels';
 import { cn } from '@/lib/ui';
 import { WORD_THEME_SELECT, wordThemes, type WordTheme } from '@/lib/word-theme';
 import Button from '@/components/ui/Button';
@@ -49,7 +50,7 @@ type Card = Flashcard & WriteCard;
 // v2: типовий рівень став «Усі» (старі збережені налаштування з рівнем A1 ігноруємо)
 const PREFS_KEY = 'cs_trainer_prefs_v2';
 const LEXEME_FIELDS = 'id, lemma, ukrainian_translation, part_of_speech, audio_url, examples, cefr, register';
-const PROGRESS_FIELDS = 'lexeme_id, next_review_date, ease_factor, interval_days, repetition_count, lapses, lexemes!inner(register, status)';
+const PROGRESS_FIELDS = 'lexeme_id, next_review_date, ease_factor, interval_days, repetition_count, lapses, lexemes!inner(register, cefr, status)';
 /** Скільки слів беремо з бази за раз (найдавніші «на повторення») */
 const FETCH_LIMIT = 300;
 const THEME_CHUNK = 150;
@@ -140,6 +141,13 @@ const toCard = (item: LexemeRow, theme: WordTheme | undefined): Card => ({
   theme: theme ?? null,
 });
 
+interface Scheduled {
+  dueAt: number;
+  srs: SrsState;
+  /** Рівень слова */
+  cefr: string | null;
+}
+
 /** Скільки слів чекає ще сьогодні (інші рівні чи режим) і скільки буде завтра. */
 function summarizeDue(schedule: ReadonlyMap<string, { dueAt: number }>): AllDone {
   const now = new Date();
@@ -152,9 +160,9 @@ export default function TrainerPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [levelChoice, setSelectedLevel] = useState<Level | null>(null);
-  // Скільки всього слів користувач уже вчить і скільки чекають повторення (усі рівні)
+  // Скільки всього слів користувач уже вчить і скільки з них чекає повторення на кожному рівні
   const [learningCount, setLearningCount] = useState(0);
-  const [dueCount, setDueCount] = useState(0);
+  const [levelDue, setLevelDue] = useState<LevelDue[]>([]);
   const [modeChoice, setMode] = useState<Mode | null>(null);
   const [saveError, setSaveError] = useState(false);
   // Сесія з копії на телефоні (без мережі) / відповіді чекають у черзі
@@ -179,7 +187,7 @@ export default function TrainerPage() {
   // Аналітика сесії тренажера
   const sessionRef = useRef({ startedAt: 0, rated: 0, correct: 0, kind: 'review' as SessionKind, moreDue: 0 });
   // Коли повторити кожне слово, яке людина вчить (усі рівні), — щоб знати, чи лишилось щось на сьогодні й скільки буде завтра
-  const scheduleRef = useRef(new Map<string, { dueAt: number; srs: SrsState }>());
+  const scheduleRef = useRef(new Map<string, Scheduled>());
   const cardShownAtRef = useRef(0);
   // Копія колоди на телефоні (оновлюється з кожною оцінкою)
   const deckRef = useRef<TrainerDeck | null>(null);
@@ -214,8 +222,7 @@ export default function TrainerPage() {
     function startSession(
       session: Omit<ReturnType<typeof planSession>, 'cards'> & { cards: Card[] },
       learning: number,
-      due: number,
-      schedule: Map<string, { dueAt: number; srs: SrsState }>,
+      schedule: Map<string, Scheduled>,
       fromPhone: boolean,
     ) {
       if (cancelled) return;
@@ -223,7 +230,7 @@ export default function TrainerPage() {
       scheduleRef.current = schedule;
       setAllDone(session.nothingDue ? summarizeDue(schedule) : null);
       setLearningCount(learning);
-      setDueCount(due);
+      setLevelDue(levelsWithDue(schedule.values(), Date.now()));
       setOffline(fromPhone);
       const now = Date.now();
       sessionRef.current = { startedAt: now, rated: 0, correct: 0, kind, moreDue };
@@ -243,8 +250,8 @@ export default function TrainerPage() {
       deckRef.current = copy.data;
       const now = Date.now();
       const session = planSession(copy.data.entries, now);
-      const schedule = new Map(copy.data.entries.map((e) => [e.card.id, { dueAt: e.dueAt, srs: e.srs }]));
-      startSession({ ...session, cards: session.cards as Card[] }, copy.data.learningCount, deckDueCount(copy.data, now), schedule, true);
+      const schedule = new Map(copy.data.entries.map((e) => [e.card.id, { dueAt: e.dueAt, srs: e.srs, cefr: e.cefr }]));
+      startSession({ ...session, cards: session.cards as Card[] }, copy.data.learningCount, schedule, true);
       return true;
     }
 
@@ -273,7 +280,7 @@ export default function TrainerPage() {
 
         // Спершу ті, що чекають повторення найдовше
         const progress = visibleProgress((progressData ?? []) as unknown as ProgressRow[], adult) // 18+ вимкнено — без слів 18+
-          .map(p => ({ id: p.lexeme_id, dueAt: dueAtFromRow(p), srs: srsFromRow(p) }))
+          .map(p => ({ id: p.lexeme_id, dueAt: dueAtFromRow(p), srs: srsFromRow(p), cefr: cefrFromRow(p) }))
           .sort((a, b) => a.dueAt - b.dueAt);
         const dueTotal = progress.filter(p => p.dueAt <= nowMs).length;
         const ordered = progress.slice(0, FETCH_LIMIT);
@@ -334,8 +341,8 @@ export default function TrainerPage() {
         deckRef.current = deck;
         saveOfflineCopy(browserStorage(), deckKey(user.id), deck);
 
-        const schedule = new Map(progress.map(p => [p.id, { dueAt: p.dueAt, srs: p.srs }]));
-        startSession({ ...session, cards: session.cards.map(c => themed.get(c.id) ?? (c as Card)) }, progress.length, dueTotal, schedule, false);
+        const schedule = new Map(progress.map(p => [p.id, { dueAt: p.dueAt, srs: p.srs, cefr: p.cefr }]));
+        startSession({ ...session, cards: session.cards.map(c => themed.get(c.id) ?? (c as Card)) }, progress.length, schedule, false);
       } catch (err) {
         if (!cancelled && startFromPhone(currentUserId())) return;
         console.error('Помилка завантаження тренажера:', err);
@@ -360,12 +367,12 @@ export default function TrainerPage() {
     const scheduled = scheduleRef.current.get(cardId);
     if (scheduled) {
       const next = scheduleReview(scheduled.srs, correct, new Date(now));
-      scheduleRef.current.set(cardId, { dueAt: next.nextReviewDate.getTime(), srs: next });
+      scheduleRef.current.set(cardId, { ...scheduled, dueAt: next.nextReviewDate.getTime(), srs: next });
     }
     if (session.rated === cards.length) {
       // Чи лишилось щось на сьогодні: поза сесією або слова, які щойно не згадали
       const summary = summarizeDue(scheduleRef.current);
-      setDueCount(summary.elsewhere);
+      setLevelDue(levelsWithDue(scheduleRef.current.values(), now));
       if (!ahead && session.moreDue === 0 && session.correct === session.rated) setAllDone(summary);
       track('review_completed', {
         level: selectedLevel,
@@ -427,6 +434,7 @@ export default function TrainerPage() {
     void recordAnswer(card.id, result.correct, responseTimeMs);
   };
 
+  const dueHere = levelDue.reduce((sum, l) => (selectedLevel === 'ALL' || l.level === selectedLevel ? sum + l.due : sum), 0);
   const reload = () => setReloadKey(k => k + 1);
   const goToday = () => router.push('/');
   /** Слова на сьогодні лишилися на інших рівнях, а якщо обрано «Усі» — лише для «Карток» (слова «лише впізнавати») */
@@ -464,37 +472,22 @@ export default function TrainerPage() {
           })}
         </div>
 
-        {/* Рівень слів — у кольорі рівня (DESIGN_SYSTEM §3.4) */}
-        <div role="group" aria-label="Рівень слів" className="flex rounded-control bg-surface-muted p-1">
-          {LEVELS.map((lvl) => {
-            const active = selectedLevel === lvl;
-            return (
-              <button
-                key={lvl}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setSelectedLevel(lvl)}
-                className={cn(
-                  'flex min-h-11 flex-1 items-center justify-center rounded-control px-1 text-label transition-colors duration-150',
-                  active
-                    ? lvl === 'ALL' ? 'bg-surface text-ink shadow-sm' : cn(levelStyle(lvl).solid, 'shadow-sm')
-                    : 'text-ink-muted hover:text-ink',
-                )}
-              >
-                {lvl === 'ALL' ? 'Усі' : lvl}
-              </button>
-            );
-          })}
-        </div>
-
+        {/* Скільки на сьогодні й рівень слів (UI-008): замість третього ряду перемикачів */}
         {learningCount > 0 && (
-          <p className="flex items-center gap-2 text-label font-normal text-ink-muted">
-            <Repeat className="size-4 shrink-0 text-primary-ink" aria-hidden="true" />
-            <span>
-              Ви вчите {countUk(learningCount, ['слово', 'слова', 'слів'])}
-              {dueCount > 0 ? ` · ${countUk(dueCount, ['чекає', 'чекають', 'чекають'])} повторення` : ' · усе повторено вчасно 🎉'}
-            </span>
-          </p>
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <p className="text-label font-normal text-ink-muted">
+              {ahead ? (
+                'Повторюємо наперед'
+              ) : dueHere > 0 ? (
+                <>
+                  <span className="font-semibold text-ink">{countUk(dueHere, ['слово', 'слова', 'слів'])}</span> на сьогодні
+                </>
+              ) : (
+                `Ви вчите ${countUk(learningCount, ['слово', 'слова', 'слів'])}`
+              )}
+            </p>
+            <TrainerLevelPicker value={selectedLevel} levels={levelDue} onChange={(l) => setSelectedLevel(l as Level)} />
+          </div>
         )}
 
         {(offline || queued) && !saveError && (

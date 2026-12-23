@@ -386,12 +386,26 @@ test('словник: пошук → картка слова → «Додати 
 
 test('словник: позначка категорії на картці й фільтр «Категорія»', async ({ page }) => {
   await page.goto('/dictionary');
-  const categories = page.getByRole('group', { name: 'Категорія слів' });
+  // Рівень і категорія — у панелі «Фільтри» (UI-008)
+  const categories = page.getByRole('dialog', { name: 'Фільтри' }).getByRole('group', { name: 'Категорія слів' });
+  const chosen = page.getByRole('group', { name: 'Обрані фільтри' });
+  const choose = async (name: string) => {
+    await page.getByRole('button', { name: /^Фільтри/ }).click();
+    await categories.getByRole('button', { name, exact: true }).click();
+    await expect(categories.getByRole('button', { name, exact: true, pressed: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Показати слова' }).click();
+    await expect(categories).toBeHidden();
+  };
+  await page.getByRole('button', { name: 'Фільтри', exact: true }).click();
   await expect(categories.getByRole('button', { name: 'Усі', pressed: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(categories).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Фільтри', exact: true })).toBeFocused();
 
   // Сленг + пошук: обидві умови разом (два «or» у запиті до бази)
-  await categories.getByRole('button', { name: 'Сленг' }).click();
-  await expect(categories.getByRole('button', { name: 'Сленг', pressed: true })).toBeVisible();
+  await choose('Сленг');
+  await expect(page.getByRole('button', { name: 'Фільтри · 1' })).toBeVisible();
+  await expect(chosen.getByRole('button', { name: 'Прибрати фільтр: Сленг' })).toBeVisible();
   await page.getByLabel('Пошук слова').fill('onak');
   const row = page.getByRole('button', { name: /^onak — .*сленг.*Відкрити картку слова/ });
   await expect(row).toBeVisible();
@@ -401,11 +415,23 @@ test('словник: позначка категорії на картці й �
   await page.keyboard.press('Escape');
 
   // Інша категорія — слова немає, кнопка повертає всі категорії
-  await categories.getByRole('button', { name: 'Ідіоми' }).click();
+  await choose('Ідіоми');
   await expect(page.getByRole('heading', { name: 'Слів не знайдено' })).toBeVisible();
   await page.getByRole('button', { name: 'Показати всі категорії' }).click();
-  await expect(categories.getByRole('button', { name: 'Усі', pressed: true })).toBeVisible();
+  await expect(chosen).toHaveCount(0);
   await expect(row).toBeVisible();
+});
+
+test('словник: рівень у «Фільтрах» — лише зі словами; обраний прибирається дотиком', async ({ page }) => {
+  await page.goto('/dictionary');
+  await page.getByRole('button', { name: 'Фільтри', exact: true }).click();
+  const levels = page.getByRole('dialog', { name: 'Фільтри' }).getByRole('group', { name: 'Рівень слів' });
+  for (const l of ['Усі', 'A0', 'A1', 'A2', 'B1']) await expect(levels.getByRole('button', { name: l, exact: true })).toBeVisible();
+  await levels.getByRole('button', { name: 'A2', exact: true }).click();
+  await page.getByRole('button', { name: 'Показати слова' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: /^A2 · / })).toBeVisible();
+  await page.getByRole('button', { name: 'Прибрати фільтр: A2' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Усі слова' })).toBeVisible();
 });
 
 test('ситуація: діалоги фільтруються за рівнем', async ({ page }) => {
@@ -693,6 +719,16 @@ test.describe('тренажер: слів на сьогодні більше н�
     await expect(page.getByRole('link', { name: 'Новий урок' })).toHaveAttribute('href', /^\/lesson(s$|\/)/);
     await page.getByRole('button', { name: 'Повторити наперед' }).click();
     await expect(page.getByRole('button', { name: 'Знаю', exact: true })).toBeVisible();
+
+    // Рівень слів — у кнопці, у панелі лише рівні зі словами людини (якщо їх кілька)
+    const levelButton = page.getByRole('button', { name: /^Рівень слів:/ });
+    if (await levelButton.isVisible()) {
+      await levelButton.click();
+      const sheet = page.getByRole('dialog', { name: 'Рівень слів' });
+      await expect(sheet.getByRole('button', { name: /^Усі рівні/, pressed: true })).toBeVisible();
+      await sheet.getByRole('button', { name: 'Закрити' }).click();
+      await expect(sheet).toBeHidden();
+    }
 
     // Одне слово на сьогодні — рівно одна картка, після неї — той самий екран з підсумком
     due = 1;
