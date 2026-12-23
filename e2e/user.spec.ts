@@ -436,6 +436,10 @@ test('словник: рівень у «Фільтрах» — лише зі с�
 
 test('ситуація: діалоги фільтруються за рівнем', async ({ page }) => {
   await page.goto('/situations/basics');
+  // Вкладки — не менші за 44 px (§98), нижня панель непрозора
+  expect((await page.getByRole('tab', { name: /^Діалоги/ }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const nav = page.getByRole('navigation', { name: 'Головна навігація' });
+  expect(await nav.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toMatch(/\/|rgba/);
   await page.getByRole('tab', { name: /^Діалоги/ }).click();
   const levels = page.getByRole('group', { name: 'Рівень діалогів' });
   await expect(levels.getByRole('button', { name: /^Усі · \d+$/, pressed: true })).toBeVisible();
