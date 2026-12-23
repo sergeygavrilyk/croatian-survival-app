@@ -44,9 +44,9 @@ select pg_temp.ok(pg_temp.n($q$select 1 from public.lessons l join public.units 
          ('fc1baff0-0e48-5676-bd3c-47d88d31e582'::uuid, 13, 1))$q$) = 5,
   'уроки на місцях програми: «Запис до лікаря» A1.8.1, «Магазин електроніки» A1.7.2, «Хорватська кухня» A1.11.2, «Садок» A1.12.1, «Про себе» A1.13.1');
 select pg_temp.ok(pg_temp.n($q$select 1 from public.reading_texts where cefr = 'A1' and module_order in (7, 11, 12)
-    and source <> 'claude_reading_a1_v3'$q$) = 0
+    and source <> 'claude_reading_a1_v3' and code not in ('RD-A1-053', 'RD-A1-054', 'RD-A1-055', 'RD-A1-056')$q$) = 0
   and pg_temp.n($q$select 1 from public.reading_texts where cefr = 'A1' and module_order = 13$q$) > 0,
-  'тексти A1 — за своїм модулем (старі A1.7–A1.10 → A1.8–A1.10, A1.13; у 7, 11, 12 — лише нові тексти 2026-11-04)');
+  'тексти A1 — за своїм модулем (старі A1.7–A1.10 → A1.8–A1.10, A1.13; у 7, 11, 12 — лише тексти 2026-11-04 і чотири під мету, 20261226)');
 select pg_temp.ok(pg_temp.n($q$select 1 from backup.modules_a1_20261026$q$) = 10 and pg_temp.n($q$select 1 from backup.units_a1_20261026$q$) = 10,
   'стара версія 10 модулів і юнітів A1 — у backup');
 

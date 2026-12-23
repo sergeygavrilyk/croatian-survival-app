@@ -23,6 +23,10 @@ test('мети: нові «Навчання» і «Туризм і подоро�
   assert.deepEqual(goalModules(['travel'], 'A0'), [8, 10, 11]);
 });
 
+test('мети: «Здоров’я» (A1.8) — у «Побуті», як ситуації health на A1 (2026-12-23)', () => {
+  assert.deepEqual(goalModules(['daily_life'], 'A1'), [2, 3, 4, 5, 8]);
+});
+
 test('мети: кілька мет — об’єднання без повторів; невідомі мета й рівень — порожньо', () => {
   assert.deepEqual(goalModules(['documents', 'travel'], 'A0'), [8, 10, 11]);
   assert.deepEqual(goalModules(['work', 'documents'], 'A1'), [6, 7, 12]);

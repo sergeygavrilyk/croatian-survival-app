@@ -15,11 +15,12 @@ create temp view a2_texts as select * from public.reading_texts where cefr = 'A2
 create temp view a2_rewritten as
   select * from a2_texts where code in ('RD-A2-007', 'RD-A2-008', 'RD-A2-010', 'RD-A2-013', 'RD-A2-018', 'RD-A2-019');
 
-select pg_temp.ok((select count(*) from a2_texts) = 56, 'A2: 56 опублікованих текстів');
+select pg_temp.ok((select count(*) from a2_texts) = 58, 'A2: 58 опублікованих текстів (56 + 2 під мету «Навчання», 20261226)');
 select pg_temp.ok((select count(*) from a2_texts where known_ratio < 0.9 or known_ratio is null) = 0,
   'A2: у кожному тексті ≥ 90 % знайомих слів (уроки A0–A1 і A2 до модуля тексту)');
-select pg_temp.ok((select count(*) from (select module_order from a2_texts group by module_order having count(*) = 4) m) = 14,
-  'A2: по 4 тексти в кожному з 14 модулів');
+select pg_temp.ok((select count(*) from (select module_order from a2_texts group by module_order
+                                          having count(*) = case when module_order = 2 then 6 else 4 end) m) = 14,
+  'A2: рівно 4 тексти в кожному модулі, в A2.2 — рівно 6 (+2 під мету «Навчання»)');
 select pg_temp.ok((select count(*) from a2_rewritten) = 6, 'A2: 6 переписаних текстів на місці (той самий код)');
 select pg_temp.ok((select count(*) from a2_rewritten r
                    where r.body_hr like 'Želite otvoriti tekući račun%' or r.body_hr like '%urudžbeni broj predmeta%'
