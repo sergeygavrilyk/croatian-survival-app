@@ -1,7 +1,8 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
 import { serverWriter } from '@/utils/supabase/server-writes';
-import { LEARNING_EVENTS, summarizeProgress, type ProgressCard } from '@/lib/progress';
+import { summarizeProgress, type ProgressCard } from '@/lib/progress';
+import { readLearningDays } from '@/lib/learning-days';
 import ProfileView from '@/components/ProfileView';
 import { displayName } from '@/lib/today';
 import { parseMascot } from '@/lib/mascot';
@@ -23,14 +24,15 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   if (!user) redirect('/login');
 
   const since = daysAgoIso(8);
-  const [profileRes, cardsRes, reviewsRes, lessonsRes, attemptRes, eventsRes, mascotRes, adultRes, restartRes, levelsRes] = await Promise.all([
+  const [profileRes, cardsRes, learning, lessonsRes, attemptRes, mascotRes, adultRes, restartRes, levelsRes] = await Promise.all([
     supabase
       .from('profiles')
       .select('learning_goals, daily_goal_minutes, current_level, timezone')
       .eq('id', user.id)
       .maybeSingle(),
     supabase.from('user_progress').select('interval_days, next_review_date, lexemes(cefr, register)').eq('user_id', user.id),
-    supabase.from('srs_reviews').select('created_at').eq('user_id', user.id).gte('created_at', since),
+    // Активність — те саме джерело, що й на «Сьогодні»: сирі події API віддає не більше 1 000 за запит
+    readLearningDays(supabase, user.id, new Date(since)),
     supabase
       .from('lesson_progress')
       .select('id', { count: 'exact', head: true })
@@ -43,14 +45,6 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       .order('completed_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
-    // Активність — усе навчання, як на «Сьогодні» (уроки, вправи, читання, говоріння), а не лише картки
-    supabase
-      .from('analytics_events')
-      .select('occurred_at')
-      .eq('user_id', user.id)
-      .in('event_name', [...LEARNING_EVENTS])
-      .gte('occurred_at', since)
-      .limit(5000),
     // Талісман — окремим запитом (міграція M18): якщо колонки ще немає, решта профілю показується
     supabase.from('profiles').select('mascot').eq('id', user.id).maybeSingle(),
     // Контент 18+ — окремим запитом (міграція M26): без колонки перемикач не показуємо, решта профілю працює
@@ -72,10 +66,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     now: new Date(),
     timeZone: profile?.timezone ?? 'Europe/Zagreb',
     cards,
-    reviews: [
-      ...(reviewsRes.data ?? []),
-      ...((eventsRes.data ?? []) as Array<{ occurred_at: string }>).map((e) => ({ created_at: e.occurred_at })),
-    ],
+    reviews: learning.moments.map((m) => ({ created_at: m.at, actions: m.actions })),
     lessonsCompleted: lessonsRes.count ?? 0,
   });
 
@@ -88,7 +79,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       email={user.email ?? ''}
       name={displayName(user.user_metadata?.full_name as string | undefined, user.email)}
       summary={summary}
-      progressError={Boolean(cardsRes.error || reviewsRes.error || lessonsRes.error)}
+      progressError={Boolean(cardsRes.error || learning.error || lessonsRes.error)}
       profile={
         profile
           ? {

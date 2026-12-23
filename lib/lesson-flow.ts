@@ -165,6 +165,14 @@ export function splitQuestion(text: string): { prompt: string; hr: string } | nu
   return { prompt: `${head.replace(/[\s:—–-]+$/, '')}${mark || ':'}`, hr };
 }
 
+/** Стільки мс після переходу на новий крок другий дотик по тому самому місцю вважаємо випадковим. */
+export const DOUBLE_TAP_MS = 350;
+
+/** Другий дотик подвійного натиску: крок щойно змінився (`steppedAt` = 0 — ще не змінювався). */
+export function isDoubleTap(steppedAt: number, now: number): boolean {
+  return steppedAt > 0 && now >= steppedAt && now - steppedAt < DOUBLE_TAP_MS;
+}
+
 /** Орієнтовна тривалість, якщо в уроці її не вказано: ~1 хв на 2 слова, діалог, вправу. */
 export function estimateMinutes(c: { words: number; turns: number; exercises: number }): number {
   return Math.max(5, Math.round(c.words * 0.25 + c.turns * 0.2 + c.exercises * 0.5));

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import { CircleCheck, Clock, Hourglass, Languages, Mic, Sparkles, Target, X } from 'lucide-react';
+import { ArrowLeft, CircleCheck, Clock, Hourglass, Languages, Mic, Sparkles, Target, X } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import SessionDone from '@/components/ui/SessionDone';
@@ -30,7 +30,7 @@ import { evaluateSpeech, isUnderstood } from '@/lib/speaking';
 import { situationInfo } from '@/lib/situations';
 import { wordInitial } from '@/lib/word-theme';
 import {
-  answerCurrent, estimateMinutes, isRetry, lessonStages, NO_RETRY_TYPES, orderExercises, practiceDone, startPractice,
+  answerCurrent, estimateMinutes, isDoubleTap, isRetry, lessonStages, NO_RETRY_TYPES, orderExercises, practiceDone, startPractice,
   type LessonStage, type PracticeOutcome,
 } from '@/lib/lesson-flow';
 import { countUk, pluralUk } from '@/lib/format';
@@ -193,14 +193,31 @@ export default function LessonPlayer({
   };
 
   const stageIndex = stages.indexOf(stage);
+  // Головна кнопка на всіх кроках — на тому самому місці, тож другий дотик подвійного натиску
+  // не має перегортати ще один крок
+  const steppedAtRef = useRef(0);
   const goTo = (s: LessonStage) => {
+    steppedAtRef.current = nowMs();
     setScene((v) => v ?? scene); // позначку прибираємо — діалог лишається той самий
     setStage(s);
     clearLessonReturn(browserStorage());
     if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
   };
-  const next = () => goTo(stages[Math.min(stageIndex + 1, stages.length - 1)]);
-  const back = () => goTo(stages[Math.max(stageIndex - 1, 0)]);
+  const goToScene = (n: number) => {
+    steppedAtRef.current = nowMs();
+    setScene(n);
+    window.scrollTo({ top: 0 });
+  };
+  const next = () => {
+    if (isDoubleTap(steppedAtRef.current, nowMs())) return;
+    if (stage === 'dialogue' && scene + 1 < dialogues.length) goToScene(scene + 1);
+    else goTo(stages[Math.min(stageIndex + 1, stages.length - 1)]);
+  };
+  const back = () => {
+    if (isDoubleTap(steppedAtRef.current, nowMs())) return;
+    if (stage === 'dialogue' && scene > 0) goToScene(scene - 1);
+    else goTo(stages[Math.max(stageIndex - 1, 0)]);
+  };
 
   const resume = () => {
     if (!place) return;
@@ -327,11 +344,11 @@ export default function LessonPlayer({
             {place.stage === 'practice' && `, ${practiceDone(place.practice) + 1} з ${place.practice.total}`}
             {place.stage === 'dialogue' && dialogues.length > 1 && `, ${place.scene + 1} з ${dialogues.length}`}
           </p>
-          <Button block onClick={resume}>
-            Продовжити
-          </Button>
           <Button block variant="tertiary" onClick={next}>
             Почати спочатку
+          </Button>
+          <Button block onClick={resume}>
+            Продовжити
           </Button>
         </>
       ) : (
@@ -372,14 +389,7 @@ export default function LessonPlayer({
           ))}
         </ol>
       </>,
-      <>
-        <Button block onClick={next}>
-          Далі
-        </Button>
-        <Button block variant="tertiary" onClick={back}>
-          Назад
-        </Button>
-      </>,
+      <StepButtons label="Далі" onNext={next} onBack={back} />,
     );
   }
 
@@ -399,16 +409,8 @@ export default function LessonPlayer({
             <NativeAudioCard lessonId={lesson.id} level={lesson.level_code} links={content.nativeAudio} />
           ) : null
         }
-        onNext={() => {
-          if (scene + 1 < dialogues.length) {
-            setScene(scene + 1);
-            window.scrollTo({ top: 0 });
-          } else next();
-        }}
-        onBack={() => {
-          if (scene > 0) setScene(scene - 1);
-          else back();
-        }}
+        onNext={next}
+        onBack={back}
       />
     );
   }
@@ -463,14 +465,7 @@ export default function LessonPlayer({
           <TypicalErrorCard key={e.code} error={e} />
         ))}
       </>,
-      <>
-        <Button block onClick={next}>
-          До вправ
-        </Button>
-        <Button block variant="tertiary" onClick={back}>
-          Назад
-        </Button>
-      </>,
+      <StepButtons label="До вправ" onNext={next} onBack={back} />,
     );
   }
 
@@ -543,6 +538,20 @@ export default function LessonPlayer({
       backHref={lessonsHref(lesson.level_code)}
       onRestart={restart}
     />
+  );
+}
+
+/** Низ кроку: ← ліворуч, головна кнопка — останній рядок, тож вона не стрибає від кроку до кроку. */
+function StepButtons({ label, onNext, onBack }: { label: string; onNext: () => void; onBack: () => void }) {
+  return (
+    <div className="flex items-center gap-2">
+      <IconButton label="Назад" onClick={onBack} className="min-h-12 min-w-12 border border-line bg-surface">
+        <ArrowLeft className="size-5" aria-hidden="true" />
+      </IconButton>
+      <Button block onClick={onNext}>
+        {label}
+      </Button>
+    </div>
   );
 }
 
@@ -694,18 +703,11 @@ function DialogueStep({
       {extra}
     </>,
     <>
-      <Button block onClick={onNext}>
-        {index + 1 < total ? 'Наступний діалог' : 'Далі'}
+      <Button block variant="secondary" onClick={() => setActing(true)}>
+        <Mic className="size-4" aria-hidden="true" />
+        Відіграти роль
       </Button>
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant="tertiary" onClick={onBack}>
-          Назад
-        </Button>
-        <Button variant="secondary" onClick={() => setActing(true)}>
-          <Mic className="size-4" aria-hidden="true" />
-          Відіграти роль
-        </Button>
-      </div>
+      <StepButtons label={index + 1 < total ? 'Наступний діалог' : 'Далі'} onNext={onNext} onBack={onBack} />
     </>,
   );
 }

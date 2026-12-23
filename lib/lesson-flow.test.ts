@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  answerCurrent, choiceLabels, choicesFrom, estimateMinutes, isRetry, isUkrainian, lessonStages, NO_RETRY_TYPES, orderExercises, practiceDone,
+  answerCurrent, choiceLabels, choicesFrom, DOUBLE_TAP_MS, estimateMinutes, isDoubleTap, isRetry, isUkrainian, lessonStages, NO_RETRY_TYPES, orderExercises, practiceDone,
   splitQuestion, startPractice, tilesFrom,
 } from './lesson-flow.ts';
 
@@ -112,4 +112,12 @@ test('питання «Що означає «…»?»: хорватське ок
   assert.equal(splitQuestion('«Bok» чи «Dobar dan»?'), null);
   assert.equal(splitQuestion('Ja ___ student.'), null);
   assert.equal(splitQuestion('Što znači «kuća»?'), null);
+});
+
+test('подвійний дотик: другий одразу після зміни кроку не рахується, перший і повільний — рахуються', () => {
+  assert.equal(isDoubleTap(0, 1_000), false); // кроку ще не змінювали
+  assert.equal(isDoubleTap(1_000, 1_000), true);
+  assert.equal(isDoubleTap(1_000, 1_000 + DOUBLE_TAP_MS - 1), true);
+  assert.equal(isDoubleTap(1_000, 1_000 + DOUBLE_TAP_MS), false);
+  assert.equal(isDoubleTap(1_000, 900), false); // годинник телефона перевели назад — кнопка працює
 });

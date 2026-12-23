@@ -8,7 +8,7 @@ import { currentUserId, failedForNetwork, pageOutdated, isBrowserOffline, queueP
 import { browserStorage } from '@/lib/offline-copy';
 import { collectOfflineWords, searchOfflineWords } from '@/lib/dictionary-offline';
 import PracticeTabs from '@/components/ui/PracticeTabs';
-import { dictionarySearchTerm, posLabelUk } from '@/lib/format';
+import { countUk, dictionarySearchTerm, posLabelUk } from '@/lib/format';
 import { LEVEL_CODES, levelStyle } from '@/lib/levels';
 import {
   WORD_CATEGORIES, categoryFilter, emptyCategoryText, labelChips, readLabels, type LexemeLabels, type WordCategory,
@@ -437,7 +437,10 @@ export default function DictionaryPage() {
             {term ? 'Результати пошуку' : level === 'ALL' ? 'Усі слова' : `${level} · ${levelStyle(level).name}`}
             {category !== 'all' && <span className="text-ink-muted"> · {categoryName(category)}</span>}
           </h2>
-          {!loading && words.length > 0 && <p className="text-caption text-ink-subtle">Показано {words.length}</p>}
+          {/* Лише коли завантажено все: розмір порції («30») нічого не каже про словник */}
+          {!loading && !hasMore && words.length > 0 && (
+            <p className="text-caption text-ink-subtle">{countUk(words.length, ['слово', 'слова', 'слів'])}</p>
+          )}
         </div>
 
         {offlineMode && !loading && (
