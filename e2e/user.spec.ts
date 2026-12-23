@@ -474,6 +474,29 @@ test('ситуація: фрази фільтруються за рівнем, �
   await expect(page.getByText(/ · рівень A1$/)).toBeHidden();
 });
 
+test('профіль: коротко про прогрес → «Мій прогрес» і назад; талісман — у панелі знизу', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/profile');
+  for (const name of ['Навчання', 'Акаунт']) await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Дні занять за тиждень' }).getByRole('listitem')).toHaveCount(7);
+  await expect(page.getByRole('heading', { name: 'Навчання за 7 днів' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: /^Талісман/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Талісман' });
+  await expect(sheet.getByRole('radio')).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Мій прогрес докладно' }).click();
+  await expect(page).toHaveURL(/\/profile\/progress$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Мій прогрес' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Навчання за 7 днів' })).toBeVisible();
+  await expect(page.getByText('повторити зараз')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.getByRole('button', { name: 'Назад' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Профіль' })).toBeVisible();
+});
+
 test('профіль: «Почати з початку» — вибір і підтвердження; «Скасувати» нічого не змінює', async ({ page }) => {
   await page.goto('/profile?restart=1#restart');
   const section = page.locator('#restart');
