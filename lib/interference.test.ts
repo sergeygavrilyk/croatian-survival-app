@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  canPractiseAsSentence, categoryLabel, countByCategory, errorTypeFor, examplesFrom, INTERFERENCE_CATEGORIES,
-  isSpoken, lessonPitfalls, pickQuiz, quizOptions, quizQuestion, shortExplanation, spokenSample, upToLevel,
+  canPractiseAsSentence, categoryLabel, categoryWithItems, countByCategory, errorTypeFor, examplesFrom, groupByCategory, INTERFERENCE_CATEGORIES,
+  isSpoken, lessonPitfalls, pickQuiz, quizOptions, quizQuestion, shortExplanation, spokenSample, typicalHref, upToLevel,
 } from './interference.ts';
 
 const seq = (...xs: number[]) => {
@@ -109,4 +109,25 @@ test('categoryIcon: у кожної категорії свій емодзі, н
   assert.equal(categoryIcon('cases'), '🧩');
   assert.equal(categoryIcon('щось'), '💡');
   assert.equal(categoryIcon(null), '💡');
+});
+
+test('список за категоріями: порядок ТЗ, по 2 картки, решта — «Показати ще»', () => {
+  const items = [...Array(5).fill('plural'), ...Array(3).fill('gender'), 'cases'].map((category: string, i) => ({ id: String(i), category }));
+  const shape = (opts: Parameters<typeof groupByCategory>[1]) => groupByCategory(items, opts).map((g) => [g.category, g.total, g.items.length, g.hidden]);
+  // три картки показуємо всі: одну не ховаємо
+  assert.deepEqual(shape({}), [['cases', 1, 1, 0], ['gender', 3, 3, 0], ['plural', 5, 2, 3]]);
+  assert.deepEqual(shape({ full: new Set(['plural']) }), [['cases', 1, 1, 0], ['gender', 3, 3, 0], ['plural', 5, 5, 0]]);
+  assert.deepEqual(shape({ only: 'plural' }), [['plural', 5, 5, 0]]);
+  assert.deepEqual(groupByCategory([], {}), []);
+});
+
+test('категорія в адресі: лише відома й непорожня', () => {
+  const items = [{ category: 'gender' }];
+  assert.equal(categoryWithItems(items, 'gender'), 'gender');
+  assert.equal(categoryWithItems(items, 'cases'), null);
+  assert.equal(categoryWithItems(items, 'x&y'), null);
+  assert.equal(categoryWithItems(items, ['gender']), null);
+  assert.equal(typicalHref('list', null), '/mistakes/typical');
+  assert.equal(typicalHref('list', 'gender'), '/mistakes/typical?category=gender');
+  assert.equal(typicalHref('quiz', 'gender'), '/mistakes/typical/quiz?category=gender');
 });
