@@ -13,7 +13,7 @@ import ErrorState from '@/components/ui/ErrorState';
 import Button from '@/components/ui/Button';
 import { SONGS } from '@/lib/songs';
 
-export const metadata = { title: 'Ситуації · Croatian Survival App' };
+export const metadata = { title: 'Ситуації · Croatia survival' };
 
 /**
  * «Ситуації» — фрази й діалоги для реальних ситуацій (docs/DESIGN_SYSTEM.md §9.4).

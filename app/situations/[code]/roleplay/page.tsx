@@ -7,7 +7,7 @@ import { getSessionUser } from '@/lib/session-user';
 
 type Params = { params: Promise<{ code: string }> };
 
-export const metadata = { title: 'Рольова гра · Croatian Survival App' };
+export const metadata = { title: 'Рольова гра · Croatia survival' };
 
 /** Рольова гра з AI у ситуації (VS-004). Повноекранна, без нижньої панелі. */
 export default async function RoleplayPage({ params }: Params) {

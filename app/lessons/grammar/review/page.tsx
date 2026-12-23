@@ -7,7 +7,7 @@ import { loadLessonExercises, loadLevelGrammar } from '@/lib/grammar-repo-supaba
 import { newSeed } from '@/lib/random';
 import { getSessionUser } from '@/lib/session-user';
 
-export const metadata = { title: 'Підсумок граматики · Croatian Survival App' };
+export const metadata = { title: 'Підсумок граматики · Croatia survival' };
 export const dynamic = 'force-dynamic';
 
 /** Скільки вправ кожної теми віддаємо в браузер (з них крок 2 бере до 15 разом). */

@@ -6,7 +6,7 @@ import { getSessionUser } from '@/lib/session-user';
 import { readAdultContent } from '@/lib/adult-content';
 import { splitByTrack } from '@/lib/module-track';
 
-export const metadata = { title: 'Уроки · Croatian Survival App' };
+export const metadata = { title: 'Уроки · Croatia survival' };
 export const dynamic = 'force-dynamic';
 
 /**

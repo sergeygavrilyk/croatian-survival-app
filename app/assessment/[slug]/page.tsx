@@ -10,7 +10,7 @@ import AdultLocked from '@/components/AdultLocked';
 import { readAdultContent } from '@/lib/adult-content';
 import { isVisibleTrack } from '@/lib/module-track';
 
-export const metadata = { title: 'Перевірка знань · Croatian Survival App' };
+export const metadata = { title: 'Перевірка знань · Croatia survival' };
 export const dynamic = 'force-dynamic';
 
 type Params = { params: Promise<{ slug: string }> };

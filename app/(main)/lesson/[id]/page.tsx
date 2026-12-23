@@ -5,7 +5,7 @@ import { readAdultContent } from '@/lib/adult-content';
 import { moduleTrack } from '@/lib/module-track';
 import { buildLessonContent, lessonItemIds, pitfallsFilter, type LessonContent, type LessonRows } from '@/lib/lesson-content';
 
-export const metadata = { title: 'Урок · Croatian Survival App' };
+export const metadata = { title: 'Урок · Croatia survival' };
 export const dynamic = 'force-dynamic';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

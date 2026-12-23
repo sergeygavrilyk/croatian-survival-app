@@ -9,7 +9,7 @@ import { newSeed } from '@/lib/random';
 import { isDue, SESSION_SIZE } from '@/lib/mistakes';
 import { getSessionUser } from '@/lib/session-user';
 
-export const metadata = { title: 'Мої помилки · Croatian Survival App' };
+export const metadata = { title: 'Мої помилки · Croatia survival' };
 export const dynamic = 'force-dynamic';
 
 /**

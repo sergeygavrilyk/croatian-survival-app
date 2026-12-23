@@ -490,7 +490,7 @@ export default function RoleplayChat({
                 placeholder={listening ? (recognizing ? 'Розпізнаю…' : 'Слухаю…') : 'Ваша відповідь хорватською'}
                 autoComplete="off"
                 disabled={busy}
-                className="min-h-11 min-w-0 flex-1 rounded-control border border-line bg-surface px-4 text-body outline-none focus:border-primary"
+                className="min-h-11 min-w-0 flex-1 rounded-control border border-field bg-surface px-4 text-body outline-none focus:border-primary"
               />
               {micSupported && (
                 <IconButton

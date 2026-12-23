@@ -12,7 +12,7 @@ import {
 import { readAdultContent } from '@/lib/adult-content';
 import { isCoreTrack, isVisibleTrack } from '@/lib/module-track';
 
-export const metadata = { title: 'Перевірки рівня · Croatian Survival App' };
+export const metadata = { title: 'Перевірки рівня · Croatia survival' };
 export const dynamic = 'force-dynamic';
 
 /**

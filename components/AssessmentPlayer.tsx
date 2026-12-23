@@ -346,7 +346,7 @@ function TypeItem({ item, onAnswer }: { item: PlayerItem; onAnswer: (r: ItemResp
         spellCheck={false}
         aria-label="Ваша відповідь хорватською"
         placeholder="Ваша відповідь…"
-        className="min-h-12 w-full rounded-control border-2 border-line bg-surface px-4 text-body-lg focus:border-primary focus:outline-none"
+        className="min-h-12 w-full rounded-control border-2 border-field bg-surface px-4 text-body-lg focus:border-primary focus:outline-none"
       />
       <p className="text-caption text-ink-subtle">Немає хорватських літер на клавіатурі? Можна писати c, s, z, d замість č, ć, š, ž, đ.</p>
       <Button type="submit" block disabled={!value.trim()}>

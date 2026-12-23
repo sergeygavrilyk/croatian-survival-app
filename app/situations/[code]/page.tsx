@@ -11,7 +11,7 @@ type Params = { params: Promise<{ code: string }> };
 
 export async function generateMetadata({ params }: Params) {
   const { code } = await params;
-  return { title: `${isSituationCode(code) ? situationInfo(code).label : 'Ситуація'} · Croatian Survival App` };
+  return { title: `${isSituationCode(code) ? situationInfo(code).label : 'Ситуація'} · Croatia survival` };
 }
 
 /**

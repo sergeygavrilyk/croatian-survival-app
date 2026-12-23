@@ -13,7 +13,7 @@ export default function AuthShell({ title, subtitle, children }: { title: string
             <span className="inline-block origin-[70%_70%] animate-wave">👋</span>
           </span>
           <div>
-            <p className="font-heading text-label text-level-a0-ink">Croatian Survival</p>
+            <p className="font-heading text-label text-level-a0-ink">Croatia survival</p>
             <h1 className="font-heading text-h1">{title}</h1>
             {subtitle && <p className="mt-1 text-body text-ink-muted">{subtitle}</p>}
           </div>
@@ -41,7 +41,7 @@ export function AuthField({
       <input
         id={id}
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className="min-h-12 w-full rounded-control border border-line bg-surface px-4 text-body placeholder:text-ink-subtle focus:border-primary"
+        className="min-h-12 w-full rounded-control border border-field bg-surface px-4 text-body placeholder:text-ink-subtle focus:border-primary"
         {...input}
       />
       {hint && (

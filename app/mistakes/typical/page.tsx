@@ -9,7 +9,7 @@ import { examplesFrom, upToLevel, type TypicalError } from '@/lib/interference';
 import { MISTAKES_SEGMENTS } from '@/lib/navigation';
 import { getSessionUser } from '@/lib/session-user';
 
-export const metadata = { title: 'Типові помилки · Croatian Survival App' };
+export const metadata = { title: 'Типові помилки · Croatia survival' };
 export const dynamic = 'force-dynamic';
 
 /**

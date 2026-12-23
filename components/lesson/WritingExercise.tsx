@@ -234,7 +234,7 @@ export default function WritingExercise({
           aria-describedby={inputError ? 'writing-error' : undefined}
           className={cn(
             'mt-1 w-full border-2 bg-surface px-4 py-3 text-body-lg focus:border-primary focus:outline-none read-only:bg-surface-muted',
-            isMediation ? 'rounded-card rounded-tr-sm border-primary/40' : 'rounded-control border-line',
+            isMediation ? 'rounded-card rounded-tr-sm border-primary/40' : 'rounded-control border-field',
           )}
           placeholder={lang === 'hr' ? 'Dobar dan, …' : 'Там написано, що …'}
         />

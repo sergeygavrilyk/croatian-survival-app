@@ -5,7 +5,7 @@ import Button from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import { NOT_FOUND_COPY } from '@/lib/error-page';
 
-export const metadata = { title: `${NOT_FOUND_COPY.title} · Croatian Survival App` };
+export const metadata = { title: `${NOT_FOUND_COPY.title} · Croatia survival` };
 
 export default function NotFound() {
   return (
