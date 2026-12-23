@@ -575,6 +575,12 @@ test('офлайн без втрат, етап 2: тренажер без інт
       return uid ? Boolean(localStorage.getItem(`cs_offline_trainer_${uid}`)) : false;
     }), { message: 'копія колоди на телефоні' })
     .toBe(true);
+  // Слів на сьогодні може вже не бути — тоді повторюємо наперед (вибір діє до кінця відвідування, також без мережі)
+  const ahead = page.getByRole('button', { name: 'Повторити наперед' });
+  if (await ahead.isVisible()) {
+    await ahead.click();
+    await expect(page.getByRole('button', { name: 'Знаю', exact: true })).toBeVisible();
+  }
 
   await context.setOffline(true);
   try {
@@ -590,6 +596,47 @@ test('офлайн без втрат, етап 2: тренажер без інт
   }
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect.poll(() => queuedKinds(page), { timeout: 60_000, message: 'черга відправлена' }).toEqual([]);
+});
+
+test.describe('тренажер: слів на сьогодні більше немає', () => {
+  // Дати повторень підставляємо у відповідь бази; робоча база не змінюється, крім однієї відповіді «Знаю»
+  test.use({ serviceWorkers: 'block' });
+
+  test('«На сьогодні все»: песик, скільки слів завтра, новий урок і «Повторити наперед»; те саме — після останнього слова', async ({ page }) => {
+    let due = 0;
+    await page.route(/\/rest\/v1\/user_progress\?/, async (route) => {
+      if (route.request().method() !== 'GET') return route.continue();
+      const response = await route.fetch();
+      const rows = (await response.json()) as { next_review_date: string }[];
+      const day = (n: number) => {
+        const d = new Date();
+        d.setDate(d.getDate() + n);
+        d.setHours(12, 0, 0, 0);
+        return d.toISOString();
+      };
+      // due слів чекають зараз, наступні два — завтра, решта — за 10 днів
+      await route.fulfill({ response, json: rows.map((r, i) => ({ ...r, next_review_date: i < due ? day(-2) : day(i < due + 2 ? 1 : 10) })) });
+    });
+    await page.addInitScript(() => localStorage.setItem('cs_trainer_prefs_v2', JSON.stringify({ mode: 'recognize', level: 'ALL' })));
+
+    await page.goto('/trainer');
+    await expect(page.getByLabel('Підготовка карток')).toHaveCount(0, { timeout: 30_000 });
+    test.skip(await page.getByText('Тут з’являться ваші слова').isVisible(), 'у тестового акаунта ще немає слів у повторенні');
+    await expect(page.getByRole('heading', { name: 'На сьогодні все' })).toBeVisible();
+    await expect(page.getByText('Vidimo se sutra!')).toHaveAttribute('lang', 'hr');
+    await expect(page.getByText('Завтра повторимо 2 слова.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Новий урок' })).toHaveAttribute('href', /^\/lesson(s$|\/)/);
+    await page.getByRole('button', { name: 'Повторити наперед' }).click();
+    await expect(page.getByRole('button', { name: 'Знаю', exact: true })).toBeVisible();
+
+    // Одне слово на сьогодні — рівно одна картка, після неї — той самий екран з підсумком
+    due = 1;
+    await page.reload();
+    await expect(page.getByText('1 / 1', { exact: true })).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('button', { name: 'Знаю', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'На сьогодні все' })).toBeVisible();
+    await expect(page.getByText(/^Знаєте 1 з 1 слова\. Завтра повторимо/)).toBeVisible();
+  });
 });
 
 // ------------------------------------------------------------------ помічники

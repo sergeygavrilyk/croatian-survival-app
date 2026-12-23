@@ -40,11 +40,13 @@ interface WriteTrainerProps {
   onFinishSession: () => void;
   /** «Ще слова» на екрані завершення */
   onRestart?: () => void;
+  /** Свій екран завершення (слів на сьогодні більше немає); null — звичайний підсумок */
+  renderDone?: (correct: number, total: number) => React.ReactNode;
 }
 
 const CROATIAN_LETTERS = ['č', 'ć', 'đ', 'š', 'ž'];
 
-export default function WriteTrainer({ cards, onAnswer, onFinishSession, onRestart }: WriteTrainerProps) {
+export default function WriteTrainer({ cards, onAnswer, onFinishSession, onRestart, renderDone }: WriteTrainerProps) {
   const [index, setIndex] = useState(0);
   const [value, setValue] = useState('');
   const [result, setResult] = useState<AnswerCheck | null>(null);
@@ -68,7 +70,9 @@ export default function WriteTrainer({ cards, onAnswer, onFinishSession, onResta
   if (!card) {
     return (
       <div className="px-5 pt-2">
-        <TrainerSessionDone correct={correctCount} total={cards.length} mode="write" onRestart={onRestart} onFinish={onFinishSession} />
+        {renderDone?.(correctCount, cards.length) ?? (
+          <TrainerSessionDone correct={correctCount} total={cards.length} mode="write" onRestart={onRestart} onFinish={onFinishSession} />
+        )}
       </div>
     );
   }

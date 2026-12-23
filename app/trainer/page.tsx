@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { useRouter } from 'next/navigation';
 import { BookOpen, Layers, PenLine, Repeat, WifiOff } from 'lucide-react';
 import FlashcardTrainer, { Flashcard } from '@/components/FlashcardTrainer';
+import TrainerAllDone, { type AllDone } from '@/components/TrainerAllDone';
 import WriteTrainer, { WriteCard } from '@/components/WriteTrainer';
 import { createClient } from '@/utils/supabase/client';
 import { rateFlashcard } from '@/app/actions/srs';
@@ -11,9 +12,10 @@ import { track } from '@/lib/analytics-client';
 import { browserStorage, readOfflineCopy, saveOfflineCopy } from '@/lib/offline-copy';
 import { currentUserId, failedForNetwork, pageOutdated, isBrowserOffline, queueProgress } from '@/lib/offline-client';
 import {
-  buildDeck, deckDueCount, deckKey, dueAtFromRow, isDue, isTrainerDeck, pickSession, rateInDeck, srsFromRow, visibleProgress,
+  buildDeck, deckDueCount, deckKey, dueAtFromRow, dueSession, dueTomorrow, isDue, isTrainerDeck, pickSession, rateInDeck, srsFromRow, visibleProgress,
   DECK_SIZE, type DeckEntry, type ProgressRow, type SessionKind, type TrainerDeck,
 } from '@/lib/trainer-deck';
+import { scheduleReview, type SrsState } from '@/lib/srs';
 import { firstExample, type AnswerCheck } from '@/lib/answer';
 import { readAdultContent } from '@/lib/adult-content';
 import { RECOGNITION_SKILL, recognitionOnlyIds } from '@/lib/recognition';
@@ -35,6 +37,8 @@ type Level = (typeof LEVELS)[number];
  * «Картки» — впізнати слово (свайп); «Написати» — згадати і ввести слово самому (VS-001).
  * В обох режимах — ЛИШЕ слова, які користувач уже вчить (user_progress):
  * слова пройдених уроків і ті, що він сам додав у словник. Нових слів тренажер не підкидає.
+ * Сесія — лише слова «на сьогодні»; коли їх більше немає — «На сьогодні все» (TrainerAllDone), і лише за вибором
+ * людини — «Повторити наперед» (рішення власника 2026-12-23).
  * Вигляд — DESIGN_SYSTEM §3.4, §9.1, §9.2: колір рівня й емодзі теми біля слова.
  *
  * Без мережі (офлайн, етап 2, 2026-11-16): онлайн кожне відкриття зберігає копію колоди на телефоні
@@ -45,7 +49,7 @@ type Card = Flashcard & WriteCard;
 // v2: типовий рівень став «Усі» (старі збережені налаштування з рівнем A1 ігноруємо)
 const PREFS_KEY = 'cs_trainer_prefs_v2';
 const LEXEME_FIELDS = 'id, lemma, ukrainian_translation, part_of_speech, audio_url, examples, cefr, register';
-const PROGRESS_FIELDS = 'lexeme_id, next_review_date, ease_factor, interval_days, repetition_count, lapses, lexemes(register)';
+const PROGRESS_FIELDS = 'lexeme_id, next_review_date, ease_factor, interval_days, repetition_count, lapses, lexemes!inner(register, status)';
 /** Скільки слів беремо з бази за раз (найдавніші «на повторення») */
 const FETCH_LIMIT = 300;
 const THEME_CHUNK = 150;
@@ -136,6 +140,13 @@ const toCard = (item: LexemeRow, theme: WordTheme | undefined): Card => ({
   theme: theme ?? null,
 });
 
+/** Скільки слів чекає ще сьогодні (інші рівні чи режим) і скільки буде завтра. */
+function summarizeDue(schedule: ReadonlyMap<string, { dueAt: number }>): AllDone {
+  const now = new Date();
+  const dueAts = [...schedule.values()].map((s) => s.dueAt);
+  return { elsewhere: dueAts.filter((dueAt) => isDue({ dueAt }, now.getTime())).length, tomorrow: dueTomorrow(dueAts, now) };
+}
+
 export default function TrainerPage() {
   const [cards, setCards] = useState<Card[]>([]);
   const [loading, setLoading] = useState(true);
@@ -153,6 +164,10 @@ export default function TrainerPage() {
   const [sessionKey, setSessionKey] = useState(0);
   // «Ще слова» / «Спробувати ще раз» — нове завантаження
   const [reloadKey, setReloadKey] = useState(0);
+  // «Повторити наперед» — до кінця відвідування: слова, які ще не чекають повторення
+  const [ahead, setAhead] = useState(false);
+  // Слів на сьогодні більше немає (одразу чи після останньої відповіді); null — ще є або повторюємо наперед
+  const [allDone, setAllDone] = useState<AllDone | null>(null);
   // Режим і рівень запамʼятовуються між відвідуваннями (зручність одного користувача).
   // Збережене читаємо лише в браузері (на сервері й під час гідратації — undefined, «ще не готово»).
   const prefsRaw = useSyncExternalStore(noSubscribe, readPrefsRaw, () => undefined);
@@ -162,7 +177,9 @@ export default function TrainerPage() {
   const selectedLevel: Level = levelChoice ?? savedPrefs.level ?? 'ALL';
 
   // Аналітика сесії тренажера
-  const sessionRef = useRef({ startedAt: 0, rated: 0, correct: 0, kind: 'review' as SessionKind });
+  const sessionRef = useRef({ startedAt: 0, rated: 0, correct: 0, kind: 'review' as SessionKind, moreDue: 0 });
+  // Коли повторити кожне слово, яке людина вчить (усі рівні), — щоб знати, чи лишилось щось на сьогодні й скільки буде завтра
+  const scheduleRef = useRef(new Map<string, { dueAt: number; srs: SrsState }>());
   const cardShownAtRef = useRef(0);
   // Копія колоди на телефоні (оновлюється з кожною оцінкою)
   const deckRef = useRef<TrainerDeck | null>(null);
@@ -185,14 +202,31 @@ export default function TrainerPage() {
     // результат старого завантаження ігноруємо, щоб не було подвійних карток і подій.
     let cancelled = false;
 
-    /** Нова сесія: лічильники, подія review_started, картки. */
-    function startSession(cards: Card[], kind: SessionKind, learning: number, due: number, fromPhone: boolean) {
+    /** Нова сесія: лише слова на сьогодні; «Повторити наперед» — і решта вивчених. */
+    function planSession(entries: readonly DeckEntry[], nowMs: number) {
+      const every = pickSession(entries, selectedLevel, mode, nowMs);
+      const session = ahead ? { ...every, moreDue: 0 } : dueSession(entries, selectedLevel, mode, nowMs);
+      // Слова тут є, але жодне не чекає — «На сьогодні все», а не «слів поки немає»
+      return { ...session, nothingDue: session.cards.length === 0 && every.cards.length > 0 };
+    }
+
+    /** Початок сесії: лічильники, подія review_started, картки. */
+    function startSession(
+      session: Omit<ReturnType<typeof planSession>, 'cards'> & { cards: Card[] },
+      learning: number,
+      due: number,
+      schedule: Map<string, { dueAt: number; srs: SrsState }>,
+      fromPhone: boolean,
+    ) {
       if (cancelled) return;
+      const { cards, kind, moreDue } = session;
+      scheduleRef.current = schedule;
+      setAllDone(session.nothingDue ? summarizeDue(schedule) : null);
       setLearningCount(learning);
       setDueCount(due);
       setOffline(fromPhone);
       const now = Date.now();
-      sessionRef.current = { startedAt: now, rated: 0, correct: 0, kind };
+      sessionRef.current = { startedAt: now, rated: 0, correct: 0, kind, moreDue };
       cardShownAtRef.current = now;
       if (cards.length > 0) {
         track('review_started', { level: selectedLevel, count: cards.length, source: kind });
@@ -208,8 +242,9 @@ export default function TrainerPage() {
       if (!copy || copy.data.userId !== userId) return false;
       deckRef.current = copy.data;
       const now = Date.now();
-      const session = pickSession(copy.data.entries, selectedLevel, mode, now);
-      startSession(session.cards as Card[], session.kind, copy.data.learningCount, deckDueCount(copy.data, now), true);
+      const session = planSession(copy.data.entries, now);
+      const schedule = new Map(copy.data.entries.map((e) => [e.card.id, { dueAt: e.dueAt, srs: e.srs }]));
+      startSession({ ...session, cards: session.cards as Card[] }, copy.data.learningCount, deckDueCount(copy.data, now), schedule, true);
       return true;
     }
 
@@ -228,9 +263,9 @@ export default function TrainerPage() {
 
         const nowMs = Date.now();
 
-        // 1. Усі слова, які користувач уже вчить (пройдені в уроках або додані в словник)
+        // 1. Усі слова, які користувач уже вчить (пройдені в уроках або додані в словник); приховані зі словника — ні
         const [{ data: progressData, error: progressError }, adult] = await Promise.all([
-          supabase.from('user_progress').select(PROGRESS_FIELDS).eq('user_id', user.id),
+          supabase.from('user_progress').select(PROGRESS_FIELDS).eq('user_id', user.id).eq('lexemes.status', 'PUBLISHED'),
           readAdultContent(supabase, user.id),
         ]);
 
@@ -266,8 +301,8 @@ export default function TrainerPage() {
           return [entry];
         });
 
-        // 3. Сесія: спершу слова «на сьогодні», потім — решта вивчених (повторити наперед)
-        const session = pickSession(bare, selectedLevel, mode, nowMs);
+        // 3. Сесія: слова «на сьогодні» або, за вибором людини, наперед
+        const session = planSession(bare, nowMs);
         const deckIds = bare.slice(0, DECK_SIZE).map(e => e.card.id);
 
         // 4. Тема слів сесії й копії — емодзі модуля, де слово трапляється в уроках (не критично: без неї — літера)
@@ -299,7 +334,8 @@ export default function TrainerPage() {
         deckRef.current = deck;
         saveOfflineCopy(browserStorage(), deckKey(user.id), deck);
 
-        startSession(session.cards.map(c => themed.get(c.id) ?? (c as Card)), session.kind, progress.length, dueTotal, false);
+        const schedule = new Map(progress.map(p => [p.id, { dueAt: p.dueAt, srs: p.srs }]));
+        startSession({ ...session, cards: session.cards.map(c => themed.get(c.id) ?? (c as Card)) }, progress.length, dueTotal, schedule, false);
       } catch (err) {
         if (!cancelled && startFromPhone(currentUserId())) return;
         console.error('Помилка завантаження тренажера:', err);
@@ -313,7 +349,7 @@ export default function TrainerPage() {
     return () => {
       cancelled = true;
     };
-  }, [supabase, selectedLevel, mode, prefsReady, reloadKey]);
+  }, [supabase, selectedLevel, mode, prefsReady, reloadKey, ahead]);
 
   /** Спільне для обох режимів: підсумок сесії + збереження в SRS. */
   const recordAnswer = async (cardId: string, correct: boolean, responseTimeMs: number) => {
@@ -321,7 +357,16 @@ export default function TrainerPage() {
     const session = sessionRef.current;
     session.rated += 1;
     if (correct) session.correct += 1;
+    const scheduled = scheduleRef.current.get(cardId);
+    if (scheduled) {
+      const next = scheduleReview(scheduled.srs, correct, new Date(now));
+      scheduleRef.current.set(cardId, { dueAt: next.nextReviewDate.getTime(), srs: next });
+    }
     if (session.rated === cards.length) {
+      // Чи лишилось щось на сьогодні: поза сесією або слова, які щойно не згадали
+      const summary = summarizeDue(scheduleRef.current);
+      setDueCount(summary.elsewhere);
+      if (!ahead && session.moreDue === 0 && session.correct === session.rated) setAllDone(summary);
       track('review_completed', {
         level: selectedLevel,
         count: session.rated,
@@ -384,6 +429,10 @@ export default function TrainerPage() {
 
   const reload = () => setReloadKey(k => k + 1);
   const goToday = () => router.push('/');
+  /** Слова на сьогодні лишилися на інших рівнях, а якщо обрано «Усі» — лише для «Карток» (слова «лише впізнавати») */
+  const showRest = () => (selectedLevel === 'ALL' ? setMode('recognize') : setSelectedLevel('ALL'));
+  const allDoneScreen = (correct?: number, total?: number) =>
+    allDone && <TrainerAllDone {...allDone} correct={correct} total={total} onAhead={() => setAhead(true)} onShowRest={showRest} />;
 
   return (
     <div className="min-h-screen pb-28">
@@ -473,6 +522,8 @@ export default function TrainerPage() {
           </div>
         ) : loadError ? (
           <ErrorState onRetry={reload} />
+        ) : cards.length === 0 && allDone ? (
+          allDoneScreen()
         ) : cards.length === 0 ? (
           <EmptyState
             icon={<BookOpen className="size-6" aria-hidden="true" />}
@@ -498,9 +549,9 @@ export default function TrainerPage() {
             }
           />
         ) : mode === 'write' ? (
-          <WriteTrainer key={sessionKey} cards={cards} onAnswer={handleWriteAnswer} onFinishSession={goToday} onRestart={reload} />
+          <WriteTrainer key={sessionKey} cards={cards} onAnswer={handleWriteAnswer} onFinishSession={goToday} onRestart={reload} renderDone={allDoneScreen} />
         ) : (
-          <FlashcardTrainer key={sessionKey} cards={cards} onFinishSession={goToday} onRateCard={handleRateCard} onRestart={reload} />
+          <FlashcardTrainer key={sessionKey} cards={cards} onFinishSession={goToday} onRateCard={handleRateCard} onRestart={reload} renderDone={allDoneScreen} />
         )}
       </main>
     </div>

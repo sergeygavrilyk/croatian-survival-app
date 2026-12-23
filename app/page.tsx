@@ -40,8 +40,9 @@ async function hiddenDueCount(supabase: Awaited<ReturnType<typeof createClient>>
   if (await readAdultContent(supabase, userId)) return 0;
   const { count } = await supabase
     .from('user_progress')
-    .select('id, lexemes!inner(register)', { count: 'exact', head: true })
+    .select('id, lexemes!inner(register, status)', { count: 'exact', head: true })
     .eq('user_id', userId)
+    .eq('lexemes.status', 'PUBLISHED')
     .eq('lexemes.register', 'vulgar')
     .lte('next_review_date', now.toISOString());
   return count ?? 0;
@@ -64,8 +65,10 @@ export default async function TodayPage() {
   const ownData = Promise.all([
     supabase
       .from('user_progress')
-      .select('id', { count: 'exact', head: true })
+      // Лише чинні слова: приховані зі словника «Тренажер» не показує, тож і тут не рахуємо
+      .select('id, lexemes!inner(status)', { count: 'exact', head: true })
       .eq('user_id', user.id)
+      .eq('lexemes.status', 'PUBLISHED')
       .lte('next_review_date', now.toISOString()),
     supabase.from('lesson_progress').select('lesson_id, completed_at').eq('user_id', user.id).eq('status', 'completed'),
     // Активність і 🔥 — усе навчання, підсумки по днях (lib/learning-days.ts)
