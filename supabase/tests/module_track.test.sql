@@ -21,8 +21,8 @@ exception when check_violation or not_null_violation then
 end $$;
 
 select pg_temp.ok((select array_agg(level_code || '.' || order_index || ' ' || track order by order_index) from public.modules
-   where level_code in ('A0', 'A1', 'A2') and track <> 'core') = array['A0.12 extra'],
-  'модулі A0–A2 — core, крім A0.12 (робота, поза рівнем)');
+   where level_code in ('A0', 'A1', 'A2') and track <> 'core') = array['A0.12 extra', 'A0.13 extra'],
+  'модулі A0–A2 — core, крім A0.12 (робота) і A0.13 (навчання) — поза рівнем');
 select pg_temp.ok((select column_default from information_schema.columns
    where table_schema = 'public' and table_name = 'modules' and column_name = 'track') = '''core''::text',
   'новий модуль без виду — core');
