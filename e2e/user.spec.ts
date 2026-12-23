@@ -323,7 +323,7 @@ test('«План на сьогодні»: головна мета → план; 
   await expect(plan.getByRole('listitem').first()).toBeVisible();
 
   await plan.getByRole('button', { name: 'Змінити мету' }).click();
-  await expect(picker.getByRole('link', { name: 'Інші цілі й хвилини на день' })).toHaveAttribute('href', '/onboarding');
+  await expect(picker.getByRole('link', { name: 'Інші цілі й хвилини на день' })).toHaveAttribute('href', '/profile#learning');
   await picker.getByRole('button', { name: 'Закрити' }).click();
   await expect(plan).toBeVisible();
 
@@ -545,6 +545,45 @@ test('профіль: коротко про прогрес → «Мій прог
   await expect(page.getByRole('heading', { level: 2, name: 'Навчання за 7 днів' })).toBeVisible();
   await expect(page.getByText('повторити зараз')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.getByRole('button', { name: 'Назад' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Профіль' })).toBeVisible();
+});
+
+test('профіль → «Навчання»: кожен рядок відкриває свою панель; хвилини зберігаються без онбордингу', async ({ page }) => {
+  await page.goto('/profile#learning');
+  const learning = page.locator('#learning');
+  const panel = page.getByRole('dialog');
+  const open = (row: RegExp) => learning.getByRole('button', { name: row }).click();
+
+  await open(/^Рівень і тест рівня/);
+  await expect(panel.getByRole('heading', { name: 'Рівень' })).toBeVisible();
+  for (const l of ['A0', 'A1', 'A2']) await expect(panel.getByRole('radio', { name: new RegExp(`${l}$`) })).toBeVisible();
+  await expect(panel.getByRole('link', { name: /^Пройти/ })).toHaveAttribute('href', '/onboarding?test=1');
+  await page.keyboard.press('Escape');
+
+  await open(/^Мета/);
+  await expect(panel.getByRole('heading', { name: 'Мета' })).toBeVisible();
+  await expect(panel.getByRole('group', { name: 'Мета навчання' }).getByRole('button')).toHaveCount(6);
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+
+  // Хвилини: змінили, збереглося в базі, повернули, як було
+  const minutes = async () => (await learning.getByRole('button', { name: /^Щоденна ціль/ }).innerText()).match(/\d+ хв/)![0];
+  const before = await minutes();
+  const other = before === '5 хв' ? '30 хв' : '5 хв';
+  for (const value of [other, before]) {
+    await open(/^Щоденна ціль/);
+    await panel.getByRole('radio', { name: new RegExp(`^${value}`) }).click();
+    await panel.getByRole('button', { name: 'Зберегти' }).click();
+    await expect(panel).toHaveCount(0);
+    await page.reload();
+    expect(await minutes()).toBe(value);
+  }
+
+  // «Пройти тест» — одразу тест, без цілей і хвилин; «Назад» — у профіль
+  await page.goto('/onboarding?test=1');
+  await expect(page.getByRole('button', { name: 'Почати тест' })).toBeVisible();
+  await expect(page.getByText('Для чого вам хорватська?')).toHaveCount(0);
   await page.getByRole('button', { name: 'Назад' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Профіль' })).toBeVisible();
 });

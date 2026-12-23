@@ -51,24 +51,34 @@ export interface OnboardingData {
 const TZ_RE = /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}$/;
 const GOAL_KEYS = LEARNING_GOALS.map((g) => g.key) as readonly string[];
 
+/** Цілі без повторів; порожньо чи є невідома — null. */
+export function parseGoals(value: unknown): LearningGoal[] | null {
+  if (!Array.isArray(value) || value.length === 0) return null;
+  const goals = [...new Set(value)];
+  return goals.every((g): g is LearningGoal => typeof g === 'string' && GOAL_KEYS.includes(g)) ? goals : null;
+}
+
+/** Хвилини — лише з DAILY_GOALS; інакше null. */
+export function parseDailyGoal(value: unknown): number | null {
+  return DAILY_GOALS.find((d) => d.minutes === value)?.minutes ?? null;
+}
+
+export function parseLevel(value: unknown): Cefr | null {
+  return typeof value === 'string' && (LEVEL_CODES as readonly string[]).includes(value) ? (value as Cefr) : null;
+}
+
 /** Перевіряє відповіді онбордингу. Повертає дані для profiles або текст помилки. */
 export function validateOnboarding(input: OnboardingInput): { ok: true; data: OnboardingData } | { ok: false; error: string } {
   if (!Array.isArray(input.goals) || input.goals.length === 0) return { ok: false, error: 'Оберіть хоча б одну мету.' };
-  const goals = [...new Set(input.goals)];
-  if (!goals.every((g): g is LearningGoal => typeof g === 'string' && GOAL_KEYS.includes(g))) {
-    return { ok: false, error: 'Невідома мета.' };
-  }
-  const minutes = input.dailyGoalMinutes;
-  if (typeof minutes !== 'number' || !DAILY_GOALS.some((d) => d.minutes === minutes)) {
-    return { ok: false, error: 'Оберіть щоденну ціль.' };
-  }
-  const level = input.level;
-  if (typeof level !== 'string' || !(LEVEL_CODES as readonly string[]).includes(level)) {
-    return { ok: false, error: 'Невідомий рівень.' };
-  }
+  const goals = parseGoals(input.goals);
+  if (!goals) return { ok: false, error: 'Невідома мета.' };
+  const minutes = parseDailyGoal(input.dailyGoalMinutes);
+  if (minutes === null) return { ok: false, error: 'Оберіть щоденну ціль.' };
+  const level = parseLevel(input.level);
+  if (!level) return { ok: false, error: 'Невідомий рівень.' };
   const tz = typeof input.timezone === 'string' && TZ_RE.test(input.timezone) ? input.timezone : null;
   return {
     ok: true,
-    data: { learning_goals: goals, daily_goal_minutes: minutes, current_level: level as Cefr, timezone: tz },
+    data: { learning_goals: goals, daily_goal_minutes: minutes, current_level: level, timezone: tz },
   };
 }
