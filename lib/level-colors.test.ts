@@ -1,5 +1,5 @@
 /**
- * Кольори рівнів, помилки й AI (docs/DESIGN_SYSTEM.md §3.4): текст читається (контраст ≥ 4.5:1, §98),
+ * Кольори рівнів, успіху, помилки й AI (docs/DESIGN_SYSTEM.md §3.4): текст читається (контраст ≥ 4.5:1, §98),
  * а жоден рівень не має кольору помилки. До 2026-12-15 A0 і помилка були одного кольору.
  */
 import { test } from 'node:test';
@@ -44,14 +44,22 @@ function contrast(x: Lab, y: Lab): number {
 
 const WHITE: Lab = [1, 0, 0];
 const TEXT_MIN = 4.5;
+const CONTROL_MIN = 3;
 const LEVEL_TOKENS = LEVEL_CODES.map((code) => `level-${code.toLowerCase()}`);
 
-test('рівні, помилка й AI: білий текст на кольорі та темний на світлому — контраст ≥ 4.5', () => {
-  for (const name of [...LEVEL_TOKENS, 'danger', 'ai']) {
+test('рівні, успіх, помилка й AI: білий текст на кольорі та темний на світлому — контраст ≥ 4.5', () => {
+  for (const name of [...LEVEL_TOKENS, 'success', 'danger', 'ai']) {
     const solid = contrast(token(name), WHITE);
     const soft = contrast(token(`${name}-ink`), token(`${name}-soft`));
     assert.ok(solid >= TEXT_MIN, `${name}: білий текст — ${solid.toFixed(2)}`);
     assert.ok(soft >= TEXT_MIN, `${name}: текст на світлому — ${soft.toFixed(2)}`);
+  }
+});
+
+test('рамку поля вводу видно: контраст ≥ 3 до білого й до фону сторінки', () => {
+  for (const [ground, lab] of [['surface', WHITE], ['canvas', token('canvas')]] as const) {
+    const ratio = contrast(token('field'), lab);
+    assert.ok(ratio >= CONTROL_MIN, `рамка поля на ${ground} — ${ratio.toFixed(2)}`);
   }
 });
 

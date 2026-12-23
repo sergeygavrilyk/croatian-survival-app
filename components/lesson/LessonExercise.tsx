@@ -291,7 +291,7 @@ function TypeExercise({ answer, locked, onAnswer }: { answer: string; locked: bo
         spellCheck={false}
         aria-label="Ваша відповідь хорватською"
         placeholder="Ваша відповідь…"
-        className="min-h-12 w-full rounded-control border-2 border-line bg-surface px-4 text-body-lg focus:border-primary focus:outline-none disabled:opacity-70"
+        className="min-h-12 w-full rounded-control border-2 border-field bg-surface px-4 text-body-lg focus:border-primary focus:outline-none disabled:opacity-70"
       />
       {!locked && (
         <>

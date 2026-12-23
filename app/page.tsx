@@ -15,7 +15,7 @@ import { getSessionUser } from '@/lib/session-user';
 import { readAdultContent } from '@/lib/adult-content';
 import { isCoreTrack } from '@/lib/module-track';
 
-export const metadata = { title: 'Сьогодні · Croatian Survival App' };
+export const metadata = { title: 'Сьогодні · Croatia survival' };
 
 type ModuleRef = { id: string; order_index: number | null; title_ua: string | null; track?: string | null };
 type UnitRef = { order_index: number | null; modules: ModuleRef | ModuleRef[] | null };

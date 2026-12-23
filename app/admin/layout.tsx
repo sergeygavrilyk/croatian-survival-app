@@ -18,7 +18,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className="min-h-screen bg-canvas font-sans">
       <nav className="flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 shadow-sm sm:px-6">
         <p className="font-heading text-h3">
-          <span aria-hidden="true">🛠️</span> Croatian Survival CMS
+          <span aria-hidden="true">🛠️</span> Croatia survival CMS
         </p>
         <Link href="/" className="flex min-h-11 items-center rounded-control px-3 text-label text-primary-ink hover:bg-primary-soft">
           Повернутися в додаток

@@ -5,7 +5,7 @@ import { loadLevelGrammar } from '@/lib/grammar-repo-supabase';
 import type { LevelGrammar } from '@/lib/grammar';
 import { getSessionUser } from '@/lib/session-user';
 
-export const metadata = { title: 'Граматика рівня · Croatian Survival App' };
+export const metadata = { title: 'Граматика рівня · Croatia survival' };
 export const dynamic = 'force-dynamic';
 
 /**

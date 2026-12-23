@@ -21,6 +21,7 @@
   --color-surface-muted: var(--color-slate-100);
   --color-line: var(--color-slate-200);
   --color-line-strong: var(--color-slate-300);  /* рамка порожнього прапорця / радіо */
+  --color-field: var(--color-slate-500);  /* рамка поля вводу: ≥ 3:1 до фону (§98) */
   --color-ink: var(--color-slate-900);
   --color-ink-muted: var(--color-slate-600);
   --color-ink-subtle: var(--color-slate-500);
@@ -34,8 +35,8 @@
   --color-primary-ink: var(--color-blue-700);
 
   /* Зворотний зв'язок */
-  --color-success: var(--color-emerald-600);
-  --color-success-hover: var(--color-emerald-700);
+  --color-success: var(--color-emerald-700);
+  --color-success-hover: var(--color-emerald-800);
   --color-success-soft: var(--color-emerald-50);
   --color-success-line: var(--color-emerald-200);
   --color-success-ink: var(--color-emerald-700);

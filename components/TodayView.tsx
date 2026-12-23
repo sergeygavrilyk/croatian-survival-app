@@ -395,7 +395,7 @@ function QuickTranslateCard() {
           placeholder="Напр.: Як записатися до лікаря?"
           maxLength={300}
           disabled={!online}
-          className="min-h-12 min-w-0 flex-1 rounded-control border border-line bg-surface px-4 text-body placeholder:text-ink-subtle disabled:bg-surface-muted"
+          className="min-h-12 min-w-0 flex-1 rounded-control border border-field bg-surface px-4 text-body placeholder:text-ink-subtle disabled:bg-surface-muted"
         />
         <IconButton
           type="submit"

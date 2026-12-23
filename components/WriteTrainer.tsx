@@ -163,7 +163,7 @@ export default function WriteTrainer({ cards, onAnswer, onFinishSession, onResta
                 ? ok
                   ? 'border-success-line bg-success-soft text-success-ink'
                   : 'border-line bg-surface-muted text-ink'
-                : 'border-line bg-surface focus:border-primary',
+                : 'border-field bg-surface focus:border-primary',
             )}
           />
 

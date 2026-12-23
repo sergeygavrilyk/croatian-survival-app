@@ -87,7 +87,7 @@ export default function GrammarLevelView({ level, grammar }: { level: string; gr
               </span>
             </div>
 
-            <label className="flex min-h-12 items-center gap-2 rounded-control border border-line-strong bg-surface px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
+            <label className="flex min-h-12 items-center gap-2 rounded-control border border-field bg-surface px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
               <Search className="size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
               <span className="sr-only">Пошук правила</span>
               <input

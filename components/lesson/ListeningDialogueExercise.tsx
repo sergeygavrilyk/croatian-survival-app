@@ -239,7 +239,7 @@ export default function ListeningDialogueExercise({
                     placeholder="Цифра або слово…"
                     className={cn(
                       'min-h-12 w-full rounded-control border-2 bg-surface px-4 text-body-lg focus:border-primary focus:outline-none disabled:opacity-80',
-                      done ? (ok ? 'border-success-line' : 'border-danger-line') : 'border-line',
+                      done ? (ok ? 'border-success-line' : 'border-danger-line') : 'border-field',
                     )}
                   />
                   {done && !ok && (

@@ -8,7 +8,7 @@ import { pickReadingLevel, type ReadingLevel } from '@/lib/reading';
 import { levelStyle, levelsPresent } from '@/lib/levels';
 import { getSessionUser } from '@/lib/session-user';
 
-export const metadata = { title: 'Читання · Croatian Survival App' };
+export const metadata = { title: 'Читання · Croatia survival' };
 export const dynamic = 'force-dynamic';
 
 /**

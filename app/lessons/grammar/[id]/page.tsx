@@ -5,7 +5,7 @@ import { loadGrammarTopic, type TopicPageData } from '@/lib/grammar-repo-supabas
 import { newSeed } from '@/lib/random';
 import { getSessionUser } from '@/lib/session-user';
 
-export const metadata = { title: 'Тема граматики · Croatian Survival App' };
+export const metadata = { title: 'Тема граматики · Croatia survival' };
 export const dynamic = 'force-dynamic';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

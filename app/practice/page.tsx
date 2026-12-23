@@ -9,7 +9,7 @@ import { parsePracticeKey, practiceHref } from '@/lib/goal-practice';
 import { readPracticeDialogue, readPracticePhrases } from '@/lib/goal-practice-repo-supabase';
 import { getSessionUser } from '@/lib/session-user';
 
-export const metadata = { title: 'Практика · Croatian Survival App' };
+export const metadata = { title: 'Практика · Croatia survival' };
 export const dynamic = 'force-dynamic';
 
 /** Практика під мету з «Плану на сьогодні»: діалог у «вашій ролі» або набір фраз. Повноекранна, без нижньої панелі. */

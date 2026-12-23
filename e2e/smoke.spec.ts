@@ -76,7 +76,7 @@ test('хибна адреса — 404 і сторінка «Сторінку н�
   expect(res?.status()).toBe(404);
   await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
   await expect(page.getByRole('heading', { level: 1, name: 'Сторінку не знайдено' })).toBeVisible();
-  await expect(page).toHaveTitle('Сторінку не знайдено · Croatian Survival App');
+  await expect(page).toHaveTitle('Сторінку не знайдено · Croatia survival');
   await expect(page.getByText('Ваш прогрес збережено', { exact: false })).toBeVisible();
   await expect(page.getByRole('link', { name: 'На головну' })).toHaveAttribute('href', '/');
   await expect(page.getByRole('link', { name: 'До уроків' })).toHaveAttribute('href', '/lessons');

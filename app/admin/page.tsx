@@ -264,7 +264,7 @@ export default function AdminDashboard() {
       active ? 'bg-surface text-ink shadow-sm' : 'text-ink-muted hover:text-ink',
     );
   const fieldClass =
-    'min-h-12 w-full rounded-control border border-line bg-surface px-4 text-body focus:border-primary focus:outline-none';
+    'min-h-12 w-full rounded-control border border-field bg-surface px-4 text-body focus:border-primary focus:outline-none';
   const labelClass = 'mb-1 block text-label text-ink-muted';
 
   const addForm = (placeholder: string) => (
@@ -279,7 +279,7 @@ export default function AdminDashboard() {
         }}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="min-h-11 min-w-0 flex-1 rounded-control border border-line bg-surface px-3 text-body focus:border-primary focus:outline-none"
+        className="min-h-11 min-w-0 flex-1 rounded-control border border-field bg-surface px-3 text-body focus:border-primary focus:outline-none"
       />
       <IconButton label="Зберегти" onClick={() => void handleCreateCurriculumItem()} className="bg-primary text-white hover:bg-primary-hover hover:text-white">
         <Check className="size-5" aria-hidden="true" />

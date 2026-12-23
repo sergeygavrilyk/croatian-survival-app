@@ -22,7 +22,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Croatian Survival App",
+  title: "Croatia survival",
   description: "Вивчай хорватську мову швидко та ефективно",
   manifest: "/manifest.json",
   appleWebApp: {

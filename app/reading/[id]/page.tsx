@@ -4,7 +4,7 @@ import {
   READING_TEXT_COLUMNS, glossaryLemmas, readingTextFrom, withGlossaryLabels, type GlossaryLexemeRow, type ReadingText,
 } from '@/lib/reading';
 
-export const metadata = { title: 'Читання · Croatian Survival App' };
+export const metadata = { title: 'Читання · Croatia survival' };
 export const dynamic = 'force-dynamic';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

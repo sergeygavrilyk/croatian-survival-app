@@ -13,7 +13,7 @@ import { LEVEL_CODES } from '@/lib/levels';
 import { parseRestorable, restartOptions } from '@/lib/restart';
 import { getSessionUser } from '@/lib/session-user';
 
-export const metadata = { title: 'Профіль · Croatian Survival App' };
+export const metadata = { title: 'Профіль · Croatia survival' };
 
 type LevelRef = { level_code: string | null };
 
