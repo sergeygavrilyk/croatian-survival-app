@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { groupByParent, lessonsHref, pickLessonsLevel } from './curriculum.ts';
+import { currentLesson, groupByParent, lessonsHref, pickLessonsLevel } from './curriculum.ts';
 
 test('pickLessonsLevel: рівень з адреси, інакше A0', () => {
   assert.equal(pickLessonsLevel('A1'), 'A1');
@@ -31,4 +31,17 @@ test('groupByParent: порядок рядків зберігається, по�
   });
   assert.deepEqual(groupByParent([], lessons, 'unit_id'), {});
   assert.deepEqual(groupByParent<{ id: string; unit_id: string }, 'unit_id'>(['u1'], null, 'unit_id'), { u1: [] });
+});
+
+test('currentLesson: перший непройдений урок за програмою; рівень не почато, пройдено, модуль без уроків', () => {
+  const units = { m1: [{ id: 'u1' }, { id: 'u2' }], m2: [], m3: [{ id: 'u3' }] };
+  const lessons = { u1: [{ id: 'a' }, { id: 'b' }], u2: [{ id: 'c' }], u3: [{ id: 'd' }] };
+  const at = (...done: string[]) => currentLesson(['m1', 'm2', 'm3'], units, lessons, new Set(done));
+  assert.deepEqual(at(), { moduleId: 'm1', lessonId: 'a', started: false });
+  assert.deepEqual(at('a', 'b'), { moduleId: 'm1', lessonId: 'c', started: true });
+  assert.deepEqual(at('a', 'b', 'c'), { moduleId: 'm3', lessonId: 'd', started: true }, 'порожній модуль пропускаємо');
+  assert.deepEqual(at('a', 'd'), { moduleId: 'm1', lessonId: 'b', started: true }, 'пропущений урок — раніше за пізніші');
+  assert.equal(at('a', 'b', 'c', 'd'), null, 'рівень пройдено');
+  assert.deepEqual(at('x'), { moduleId: 'm1', lessonId: 'a', started: false }, 'уроки інших рівнів не рахуємо');
+  assert.equal(currentLesson([], {}, {}, new Set()), null);
 });

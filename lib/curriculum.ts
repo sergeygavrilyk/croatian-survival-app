@@ -37,3 +37,28 @@ export function groupByParent<T, K extends keyof T>(
   }
   return out;
 }
+
+/** «Ви тут»: модуль, у якому людина зараз, і урок для кнопки. */
+export interface CurrentLesson {
+  moduleId: string;
+  lessonId: string;
+  /** Чи пройдено на рівні хоч один урок: ні — «Почніть звідси» */
+  started: boolean;
+}
+
+/**
+ * Перший непройдений урок рівня за програмою (той самий порядок, що й nextLesson у lib/today.ts).
+ * `moduleIds` — модулі рівня за порядком, без «Поза рівнем». Рівень пройдено або уроків немає — null.
+ */
+export function currentLesson(
+  moduleIds: readonly string[],
+  unitsByModule: Readonly<Record<string, readonly { id: string }[]>>,
+  lessonsByUnit: Readonly<Record<string, readonly { id: string }[]>>,
+  completed: ReadonlySet<string>,
+): CurrentLesson | null {
+  const lessons = moduleIds.flatMap((moduleId) =>
+    (unitsByModule[moduleId] ?? []).flatMap((u) => (lessonsByUnit[u.id] ?? []).map((l) => ({ moduleId, lessonId: l.id }))),
+  );
+  const next = lessons.find((l) => !completed.has(l.lessonId));
+  return next ? { ...next, started: lessons.some((l) => completed.has(l.lessonId)) } : null;
+}

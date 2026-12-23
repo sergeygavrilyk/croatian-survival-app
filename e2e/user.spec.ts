@@ -21,6 +21,10 @@ test('«Уроки»: A0 за замовчуванням, перемикання
   // перший модуль розгорнуто, у ньому є уроки
   await expect(page.locator('button[aria-expanded="true"]').first()).toBeVisible();
   await expect(page.locator('a[href^="/lesson/"]').first()).toBeVisible();
+  // Модуль, у якому людина зараз, — карткою з кнопкою наступного уроку; «Тренажер» — лише в «Практиці»
+  await expect(page.getByText(/^(Ви тут|Почніть звідси) · модуль A0\.\d+$/)).toBeVisible();
+  await expect(page.getByRole('link', { name: /^(Продовжити урок|Почати перший урок)$/ })).toHaveAttribute('href', /^\/lesson\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('link', { name: 'Тренажер', exact: true })).toHaveCount(0);
 
   // Лише рівні, у яких уже є уроки (з бази); B2 — чернетка
   const levels = page.getByRole('navigation', { name: 'Рівень' });
