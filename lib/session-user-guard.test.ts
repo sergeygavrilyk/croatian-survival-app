@@ -15,6 +15,7 @@ const ALLOWED = [
   'app/lessons/page.tsx',
   'app/mistakes/page.tsx',
   'app/mistakes/typical/page.tsx',
+  'app/mistakes/typical/quiz/page.tsx',
   'app/onboarding/page.tsx',
   'app/page.tsx',
   'app/practice/page.tsx',

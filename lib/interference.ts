@@ -4,7 +4,7 @@
  *
  * Де використовується:
  *  - урок: картка «Українці часто помиляються» на етапі граматики (помилки теми граматики й слів уроку);
- *  - «Практика» → «Помилки» → «Типові помилки»: вправа «Яке речення правильне?».
+ *  - «Практика» → «Помилки» → «Типові помилки»: список з поясненнями, з нього — вправа «Яке речення правильне?».
  *    Неправильна відповідь додає помилку в особисті (user_errors) — вона повториться в «Моїх помилках».
  */
 import { isLevelCode, levelRank } from './levels.ts';
@@ -69,6 +69,49 @@ export function spokenSample(e: Pick<TypicalError, 'category' | 'correct_text'>)
   return word && !/[Ѐ-ӿ]/.test(word) ? word : '';
 }
 
+/** Скільки питань у вправі. */
+export const QUIZ_SIZE = 8;
+
+/** Адреси списку й вправи; вибрана категорія — у параметрі. */
+export function typicalHref(page: 'list' | 'quiz', category: string | null): string {
+  const base = page === 'quiz' ? '/mistakes/typical/quiz' : '/mistakes/typical';
+  return category ? `${base}?category=${category}` : base;
+}
+
+/** Категорія з адреси — лише якщо в ній є помилки; інакше null (усі). */
+export function categoryWithItems(items: ReadonlyArray<Pick<TypicalError, 'category'>>, value: unknown): InterferenceCategory | null {
+  return isCategory(value) && items.some((e) => e.category === value) ? value : null;
+}
+
+/** Скільки карток категорії видно в «Усі», поки не натиснуто «Показати ще». */
+export const PREVIEW_PER_CATEGORY = 2;
+
+export interface CategoryGroup<T> {
+  category: InterferenceCategory;
+  total: number;
+  items: T[];
+  /** Скільки сховано за «Показати ще» */
+  hidden: number;
+}
+
+/**
+ * Список за категоріями в порядку ТЗ. `only` — лише одна категорія, вона показана вся; `full` — категорії,
+ * які людина розгорнула. Одну картку не ховаємо: кнопка зайняла б стільки ж місця.
+ */
+export function groupByCategory<T extends Pick<TypicalError, 'category'>>(
+  items: readonly T[],
+  opts: { only?: string | null; full?: ReadonlySet<string> },
+): Array<CategoryGroup<T>> {
+  return countByCategory(items)
+    .filter((c) => !opts.only || c.category === opts.only)
+    .map(({ category, count }) => {
+      const all = items.filter((e) => e.category === category);
+      const whole = Boolean(opts.only) || opts.full?.has(category) || count <= PREVIEW_PER_CATEGORY + 1;
+      const shown = whole ? all : all.slice(0, PREVIEW_PER_CATEGORY);
+      return { category, total: count, items: shown, hidden: count - shown.length };
+    });
+}
+
 export function quizQuestion(category: string): string {
   return isSpoken(category) ? 'Як правильно вимовляти?' : 'Яке речення правильне?';
 }
@@ -130,7 +173,7 @@ export function pickQuiz<T extends Pick<TypicalError, 'id' | 'category'>>(
   items: readonly T[],
   opts: { category?: string | null; exclude?: ReadonlySet<string>; size?: number; random?: () => number } = {},
 ): T[] {
-  const size = opts.size ?? 8;
+  const size = opts.size ?? QUIZ_SIZE;
   const random = opts.random ?? Math.random;
   const pool = opts.category ? items.filter((e) => e.category === opts.category) : [...items];
   const fresh = shuffle(pool.filter((e) => !opts.exclude?.has(e.id)), random);

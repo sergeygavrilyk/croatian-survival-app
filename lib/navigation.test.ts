@@ -14,7 +14,7 @@ test('нижня панель показується на екранах вкл�
 });
 
 test('нижня панель схована в уроці, на вході й в адмінці', () => {
-  for (const p of ['/lesson/c0000000-0000-0000-0000-000000000001', '/login', '/admin', '/lessonsx', '/trainerx', '/situations/cafe_restaurant/roleplay', '/onboarding', '/reset-password', '/reading/abc', '/assessment/a0-m01', '/lessons/grammar/review', '/lessons/grammar/c0000000-0000-0000-0000-000000000001']) {
+  for (const p of ['/lesson/c0000000-0000-0000-0000-000000000001', '/login', '/admin', '/lessonsx', '/trainerx', '/situations/cafe_restaurant/roleplay', '/onboarding', '/reset-password', '/reading/abc', '/assessment/a0-m01', '/mistakes/typical/quiz', '/lessons/grammar/review', '/lessons/grammar/c0000000-0000-0000-0000-000000000001']) {
     assert.equal(showsBottomNav(p), false, p);
   }
 });
