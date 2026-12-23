@@ -449,7 +449,7 @@ export default function RoleplayChat({
 
       {/* Поле відповіді */}
       {!finished && (
-        <div className="sticky bottom-0 border-t border-line bg-surface/95 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
+        <div className="sticky bottom-0 border-t border-line bg-surface pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
           <div className="mx-auto flex max-w-2xl flex-col gap-2 px-5">
             {showPhrases && phrases.length > 0 && (
               <ul className="flex max-h-32 flex-wrap gap-2 overflow-y-auto" aria-label="Корисні фрази">

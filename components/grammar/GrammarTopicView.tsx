@@ -205,7 +205,7 @@ export default function GrammarTopicView({ data, failed }: { data: TopicPageData
         )}
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-2xl flex-col gap-1">
           {exercises.length > 0 ? (
             <Button block onClick={() => setPracticing(true)}>

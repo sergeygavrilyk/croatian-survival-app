@@ -148,6 +148,20 @@ export function matchesLevel(level: string | null | undefined, filter: string): 
   return filter === ALL_LEVELS || level === filter;
 }
 
+/** Розділи списку за рівнем, від нижчого; рядки без відомого рівня — останнім розділом (level: null). Порядок у розділі — як у списку. */
+export function groupByLevel<T extends { level: string | null }>(items: readonly T[]): Array<{ level: string | null; items: T[] }> {
+  const known = sortedLevels(items.map((i) => i.level));
+  const groups: Array<{ level: string | null; items: T[] }> = known.map((l) => ({ level: l, items: items.filter((i) => i.level === l) }));
+  const rest = items.filter((i) => !i.level || !known.includes(i.level));
+  return rest.length > 0 ? [...groups, { level: null, items: rest }] : groups;
+}
+
+/** Наступний рядок того самого списку; останній або невідомий — null. */
+export function nextById<T extends { id: string }>(items: readonly T[], id: string): T | null {
+  const i = items.findIndex((x) => x.id === id);
+  return i < 0 ? null : (items[i + 1] ?? null);
+}
+
 /** Групи ситуацій на екрані «Ситуації» (радісний стиль 2026-10-20): щодня → дім і здоров’я → дорога → документи й робота → думки, навчання й культура (B1). */
 export const SITUATION_GROUPS: ReadonlyArray<{ key: string; label: string; codes: readonly string[] }> = [
   { key: 'everyday', label: 'Щодня', codes: ['basics', 'shopping', 'cafe_restaurant', 'small_talk'] },

@@ -454,6 +454,40 @@ test('ситуація: діалоги фільтруються за рівне�
   await expect(page.getByText(/ · рівень A1$/)).toBeHidden();
 });
 
+test('ситуація: діалоги — спершу назви; відкритий діалог, наступний і «Назад» до того самого рядка', async ({ page }) => {
+  await page.goto('/situations/basics');
+  await page.getByRole('tab', { name: /^Діалоги/ }).click();
+  const rows = page.locator('button[id^="dialogue-"]');
+  expect(await rows.count()).toBeGreaterThan(10);
+  await expect(page.getByRole('heading', { level: 2, name: /^A0 · / })).toBeVisible();
+
+  const row = rows.nth(8);
+  const id = (await row.getAttribute('id'))!.replace('dialogue-', '');
+  await row.click();
+  await expect(page).toHaveURL(new RegExp(`\\?d=${id}$`));
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  const lines = page.locator('main ol > li');
+  expect(await lines.count()).toBeGreaterThan(1);
+  const translation = lines.first().locator('p').nth(1);
+  await expect(translation).toBeVisible();
+  await page.getByRole('button', { name: 'Без перекладу' }).click();
+  await expect(translation).toHaveCount(0);
+
+  // Наступний діалог замінює цей в історії: один крок «Назад» — і знову список
+  await page.getByRole('button', { name: /^Далі: / }).click();
+  await expect(page).not.toHaveURL(new RegExp(id));
+  await page.goBack();
+  await expect(page).toHaveURL(/\/situations\/basics$/);
+  await expect(page.getByRole('tab', { name: /^Діалоги/, selected: true })).toBeVisible();
+  await expect(rows.nth(9)).toBeFocused();
+
+  // За посиланням: «Назад» у шапці веде до списку, а не з ситуації
+  await page.goto(`/situations/basics?d=${id}`);
+  await page.getByRole('button', { name: 'Назад' }).click();
+  await expect(rows.nth(8)).toBeVisible();
+  await expect(page).toHaveURL(/\/situations\/basics$/);
+});
+
 test('ситуація: фрази фільтруються за рівнем, «Перевір себе» — лише вибрані', async ({ page }) => {
   await page.goto('/situations/basics');
   await expect(page.getByRole('tab', { name: /^Фрази/, selected: true })).toBeVisible();
@@ -1018,8 +1052,10 @@ test('вступи без абзаців правил: перевірка, сп�
   await page.goto('/situations/basics');
   const roleplay = page.getByRole('link', { name: /Рольова гра/ });
   await expect(roleplay).toBeVisible();
+  // Рольова гра — в одному місці, після фраз (UI-011)
   await page.getByRole('tab', { name: /^Діалоги/ }).click();
-  await expect(roleplay).toBeVisible();
+  await expect(roleplay).toBeHidden();
+  await page.getByRole('tab', { name: /^Фрази/ }).click();
   await roleplay.click();
   await expect(page).toHaveURL(/\/situations\/basics\/roleplay$/);
   await expect(page.getByText('Текстом або голосом · до 8 ваших реплік')).toBeVisible();
