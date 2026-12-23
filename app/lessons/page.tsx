@@ -2,6 +2,8 @@ import { createClient } from '@/utils/supabase/server';
 import LessonsView, { type CurriculumLesson, type CurriculumModule, type CurriculumUnit } from '@/components/LessonsView';
 import { groupByParent, pickLessonsLevel } from '@/lib/curriculum';
 import { levelTestLinks, type LevelTestLinks } from '@/lib/assessment';
+import { loadLessonLevels } from '@/lib/curriculum-repo-supabase';
+import type { LevelCode } from '@/lib/levels';
 import { getSessionUser } from '@/lib/session-user';
 import { readAdultContent } from '@/lib/adult-content';
 import { splitByTrack } from '@/lib/module-track';
@@ -24,11 +26,12 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
   let lessonsByUnit: Record<string, CurriculumLesson[]> = {};
   let completedIds: string[] = [];
   let tests: LevelTestLinks = { any: false, final: false, moduleIds: [] };
+  let levels: LevelCode[] = [];
   let failed = false;
 
   try {
     const supabase = await createClient();
-    const [{ user, adult }, modulesRes, testsRes] = await Promise.all([
+    const [{ user, adult }, modulesRes, testsRes, lessonLevels] = await Promise.all([
       getSessionUser(supabase).then(async (u) => ({ user: u, adult: await readAdultContent(supabase, u?.id) })),
       supabase
         .from('modules')
@@ -44,7 +47,9 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
         .in('kind', ['module', 'mid', 'final'])
         .eq('status', 'PUBLISHED')
         .limit(100),
+      loadLessonLevels(supabase),
     ]);
+    levels = lessonLevels;
     if (modulesRes.error) throw modulesRes.error;
     // Збій запиту перевірок не ховає уроки — просто без кнопок перевірок
     if (testsRes.error) console.error('Помилка завантаження перевірок рівня:', testsRes.error.message);
@@ -95,6 +100,7 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
     <LessonsView
       key={level}
       level={level}
+      levels={levels}
       modules={modules}
       beyond={beyond}
       unitsByModule={unitsByModule}

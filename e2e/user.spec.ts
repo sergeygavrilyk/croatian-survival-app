@@ -22,7 +22,10 @@ test('«Уроки»: A0 за замовчуванням, перемикання
   await expect(page.locator('button[aria-expanded="true"]').first()).toBeVisible();
   await expect(page.locator('a[href^="/lesson/"]').first()).toBeVisible();
 
+  // Лише рівні, у яких уже є уроки (з бази); B2 — чернетка
   const levels = page.getByRole('navigation', { name: 'Рівень' });
+  for (const l of ['A0', 'A1', 'A2']) await expect(levels.getByRole('link', { name: l, exact: true })).toBeVisible();
+  await expect(levels.getByRole('link', { name: 'B2', exact: true })).toHaveCount(0);
   await levels.getByRole('link', { name: 'A1', exact: true }).click();
   await expect(page).toHaveURL(/\/lessons\?level=A1$/);
   await expect(page.getByText(/^A1 · /)).toBeVisible();
@@ -39,6 +42,7 @@ test('«Граматика рівня»: з «Уроків» → теми A1 →
   await page.getByRole('link', { name: /Граматика рівня A1/ }).click();
   await expect(page).toHaveURL(/\/lessons\/grammar\?level=A1$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Граматика рівня' })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('navigation', { name: 'Рівень' }).getByRole('link', { name: 'A1', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByText(/^Пройдено \d+ з \d+$/)).toBeVisible();
 
   await page.getByRole('searchbox').fill('akuzativ');

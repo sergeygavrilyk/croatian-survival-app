@@ -4,7 +4,9 @@ import PageHeader from '@/components/ui/PageHeader';
 import SegmentedLinks from '@/components/ui/SegmentedLinks';
 import ErrorState from '@/components/ui/ErrorState';
 import AssessmentListView, { type AssessmentListItem } from '@/components/AssessmentListView';
-import { levelStyle, levelsPresent } from '@/lib/levels';
+import { lessonsHref } from '@/lib/curriculum';
+import { levelTabs } from '@/lib/level-tabs';
+import { levelsPresent } from '@/lib/levels';
 import {
   displayOrder, kindTitle, levelStatus, levelTestSubtitle, midLastModule, moduleTestTitle, pickAssessmentLevel, summarizeAttempts,
   type AttemptRow,
@@ -84,19 +86,18 @@ export default async function AssessmentsPage({ searchParams }: { searchParams: 
   });
   const status = levelStatus(coreTests.map((t) => ({ id: t.id as string, kind: t.kind as string })), summaries);
   // Вибраний рівень — залитий своїм кольором, як на «Уроках» (DESIGN_SYSTEM §3.4)
-  const levelTabs = available.map((l) => ({ href: `/lessons/tests?level=${l}`, label: l, activeClassName: levelStyle(l).solid }));
+  const testsHref = (l: string) => `/lessons/tests?level=${l}`;
 
   return (
     <div className="min-h-screen pb-28">
-      <PageHeader title="Перевірки рівня" backHref="/lessons" />
+      <PageHeader title="Перевірки рівня" backHref={lessonsHref(level)}>
+        {available.length > 1 && level && <SegmentedLinks items={levelTabs(available, testsHref)} activeHref={testsHref(level)} label="Рівень" />}
+      </PageHeader>
       <main className="mx-auto max-w-md px-4 py-4">
         {testsRes.error ? (
           <ErrorState text="Не вдалося завантажити перевірки. Перевірте інтернет і оновіть сторінку." />
         ) : (
           <>
-            {levelTabs.length > 1 && level && (
-              <SegmentedLinks items={levelTabs} activeHref={`/lessons/tests?level=${level}`} label="Рівень" className="mb-4" />
-            )}
             <AssessmentListView level={level} items={items} status={status} />
           </>
         )}

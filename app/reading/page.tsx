@@ -5,7 +5,8 @@ import SegmentedLinks from '@/components/ui/SegmentedLinks';
 import ErrorState from '@/components/ui/ErrorState';
 import ReadingListView, { type ReadingListItem, type ReadingModule } from '@/components/ReadingListView';
 import { pickReadingLevel, type ReadingLevel } from '@/lib/reading';
-import { levelStyle, levelsPresent } from '@/lib/levels';
+import { levelTabs } from '@/lib/level-tabs';
+import { levelsPresent } from '@/lib/levels';
 import { getSessionUser } from '@/lib/session-user';
 
 export const metadata = { title: 'Читання · Croatia survival' };
@@ -54,7 +55,7 @@ export default async function ReadingPage({ searchParams }: { searchParams: Prom
   for (const p of progressRes.data ?? []) {
     progress[p.text_id as string] = { correct: p.correct_count as number, total: p.question_count as number };
   }
-  const levelTabs = available.map((l) => ({ href: `/reading?level=${l}`, label: l, activeClassName: levelStyle(l).solid }));
+  const readingHref = (l: string) => `/reading?level=${l}`;
 
   return (
     <div className="min-h-screen pb-28">
@@ -67,8 +68,8 @@ export default async function ReadingPage({ searchParams }: { searchParams: Prom
           <ErrorState text="Не вдалося завантажити тексти. Перевірте інтернет і оновіть сторінку." />
         ) : (
           <>
-            {levelTabs.length > 1 && (
-              <SegmentedLinks items={levelTabs} activeHref={`/reading?level=${level}`} label="Рівень текстів" className="mb-4" />
+            {available.length > 1 && (
+              <SegmentedLinks items={levelTabs(available, readingHref)} activeHref={readingHref(level)} label="Рівень текстів" className="mb-4" />
             )}
             <ReadingListView level={level} items={items} modules={modules} progress={progress} />
           </>

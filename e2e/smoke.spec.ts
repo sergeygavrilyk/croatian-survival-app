@@ -27,6 +27,8 @@ test('вхід: форма українською, перемикач «Реєс
   await expect(page.getByLabel('Email')).toBeVisible();
   await expect(page.getByLabel('Пароль')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Увійти' })).toBeVisible();
+  await expect(page.locator('img[src="/mascot/pjegica.svg"]')).toBeVisible();
+  await expect(page.getByText(/^Кава, робота, нові друзі/)).toBeVisible();
 
   await page.getByRole('button', { name: 'Реєстрація' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Почнімо!' })).toBeVisible();
@@ -81,6 +83,12 @@ test('хибна адреса — 404 і сторінка «Сторінку н�
   await expect(page.getByRole('link', { name: 'На головну' })).toHaveAttribute('href', '/');
   await expect(page.getByRole('link', { name: 'До уроків' })).toHaveAttribute('href', '/lessons');
   await expect(page.getByText(/could not be found/i)).toHaveCount(0);
+  // Сцена з талісманом: не обрано — Pjegica; 🔊 на 404 немає (сторінку бачать і без входу, а озвучення — лише після входу)
+  const scene = page.locator('img[src="/mascot/scenes/404-pjegica.svg"]');
+  await expect(scene).toBeVisible();
+  expect(await scene.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.getByText('Izgubili smo se!')).toHaveAttribute('lang', 'hr');
+  await expect(page.getByRole('button', { name: 'Прослухати' })).toHaveCount(0);
 });
 
 test('PWA зібрано: маніфест і service worker віддаються', async ({ request }) => {

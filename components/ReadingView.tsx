@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { BookmarkPlus, CircleCheck, CircleX, Hourglass, Languages, Lightbulb, Square, Volume2, X } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
@@ -10,6 +9,7 @@ import AudioButton from '@/components/ui/AudioButton';
 import WordLabels from '@/components/ui/WordLabels';
 import { DEFAULT_LABELS } from '@/lib/lexeme-labels';
 import IconButton from '@/components/ui/IconButton';
+import PageHeader from '@/components/ui/PageHeader';
 import LevelBadge from '@/components/ui/LevelBadge';
 import SessionDone from '@/components/ui/SessionDone';
 import { levelStyle } from '@/lib/levels';
@@ -38,7 +38,6 @@ export default function ReadingView({
   onComplete: (correct: number, total: number, durationMs: number) => Promise<SaveResult>;
   onSaveWord: (lemma: string) => Promise<SaveResult>;
 }) {
-  const router = useRouter();
   const glossary = useMemo(() => glossaryIndex(text.glossary), [text.glossary]);
   const lines = useMemo(() => paragraphs(text.body_hr), [text.body_hr]);
   const isSign = text.text_type === 'sign';
@@ -124,14 +123,9 @@ export default function ReadingView({
   const selectedState = selected ? saveState[selected.lemma] : undefined;
 
   return (
-    <div className="mx-auto min-h-screen max-w-2xl px-5 pb-40 pt-[calc(1rem+env(safe-area-inset-top))]">
-      <div className="mb-4 flex items-center gap-2">
-        <IconButton label="Закрити текст" onClick={() => router.push(listHref)}>
-          <X className="size-6" aria-hidden="true" />
-        </IconButton>
-        <LevelBadge level={text.cefr} />
-        <span className="text-label text-ink-muted">{textTypeLabel(text.text_type)}</span>
-      </div>
+    <>
+      <PageHeader title={text.title_ua} backHref={listHref} closeMode />
+      <div className="mx-auto min-h-screen max-w-2xl px-5 pt-5 pb-40">
 
       <div className="mb-4 flex items-start gap-4">
         <span
@@ -141,10 +135,15 @@ export default function ReadingView({
           {textTypeIcon(text.text_type)}
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="font-heading text-h1 break-words">{text.title_ua}</h1>
-          <Hr as="p" className="mb-1 text-body-lg text-ink-muted">
+          <p className="mb-1 flex items-center gap-2">
+            <LevelBadge level={text.cefr} />
+            <span className="text-label text-ink-muted">{textTypeLabel(text.text_type)}</span>
+          </p>
+          <Hr as="h2" className="font-heading text-h2 break-words">
             {text.title_hr}
           </Hr>
+          {/* У шапці довга назва обрізається — тут вона повністю */}
+          <p className="mb-1 text-body text-ink-muted">{text.title_ua}</p>
           <p className="text-caption text-ink-muted">
             ~{readingMinutes(text.word_count)} хв · {text.word_count} слів{known ? ` · ${known}` : ''}
           </p>
@@ -353,6 +352,7 @@ export default function ReadingView({
           )}
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }

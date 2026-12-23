@@ -6,6 +6,7 @@ import { createClient } from '@/utils/supabase/client';
 import { MIN_PASSWORD_LENGTH, authErrorUk, newPasswordProblem } from '@/lib/auth';
 import { cn } from '@/lib/ui';
 import AuthShell, { AuthField, AuthMessage } from '@/components/AuthShell';
+import Hr from '@/components/ui/Hr';
 import Button, { buttonClasses } from '@/components/ui/Button';
 
 const LINK_ERROR = 'Посилання з листа недійсне або застаріле. Надішліть новий лист і відкрийте його на цьому ж пристрої.';
@@ -93,7 +94,11 @@ export default function LoginPage() {
   return (
     <AuthShell
       title={isSignUp ? 'Почнімо!' : 'Раді вас бачити!'}
-      subtitle="Хорватська для українців: від першого «Bok!» до розмови з лікарем."
+      subtitle={
+        <>
+          Кава, робота, нові друзі – усе починається з «<Hr>Bok!</Hr>»
+        </>
+      }
     >
       <div role="group" aria-label="Вхід чи реєстрація" className="grid grid-cols-2 gap-1 rounded-control bg-surface-muted p-1">
         {([

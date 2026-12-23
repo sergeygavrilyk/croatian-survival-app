@@ -7,7 +7,8 @@ import { BookOpen, Check, ChevronDown, ChevronRight, ClipboardCheck, Dumbbell, P
 import { assessmentSlug, type LevelTestLinks } from '@/lib/assessment';
 import { lessonsHref } from '@/lib/curriculum';
 import { grammarLevelHref, grammarReviewHref } from '@/lib/grammar';
-import { LEVEL_CODES, assessmentIcon, levelStyle, moduleIcon } from '@/lib/levels';
+import { levelTabs } from '@/lib/level-tabs';
+import { assessmentIcon, levelStyle, moduleIcon } from '@/lib/levels';
 import { moduleTrack } from '@/lib/module-track';
 import { moduleCardTitles } from '@/lib/reading';
 import { cn } from '@/lib/ui';
@@ -17,6 +18,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
 import Hr from '@/components/ui/Hr';
 import ProgressBar from '@/components/ui/ProgressBar';
+import SegmentedLinks from '@/components/ui/SegmentedLinks';
 
 export interface CurriculumModule {
   id: string;
@@ -53,6 +55,7 @@ export interface CurriculumLesson {
  */
 export default function LessonsView({
   level: activeLevel,
+  levels,
   modules,
   beyond,
   unitsByModule,
@@ -62,6 +65,8 @@ export default function LessonsView({
   failed,
 }: {
   level: string;
+  /** Рівні, у яких уже є уроки (з бази) */
+  levels: readonly string[];
   modules: CurriculumModule[];
   /** «Поза рівнем»: додаткові й 18+ (вже лише видимі людині) */
   beyond: CurriculumModule[];
@@ -111,24 +116,7 @@ export default function LessonsView({
         </div>
         <OfflinePendingNote className="items-start" />
 
-        <nav aria-label="Рівень" className="flex rounded-control bg-surface-muted p-1">
-          {LEVEL_CODES.map((level) => {
-            const active = activeLevel === level;
-            return (
-              <Link
-                key={level}
-                href={lessonsHref(level)}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'flex min-h-11 flex-1 items-center justify-center rounded-control px-2 text-label transition-colors duration-150',
-                  active ? cn(levelStyle(level).solid, 'shadow-sm') : 'text-ink-muted hover:text-ink',
-                )}
-              >
-                {level}
-              </Link>
-            );
-          })}
-        </nav>
+        {levels.length > 1 && <SegmentedLinks items={levelTabs(levels, lessonsHref)} activeHref={lessonsHref(activeLevel)} label="Рівень" />}
       </header>
 
       <main className="mx-auto flex max-w-2xl flex-col gap-4 px-5">

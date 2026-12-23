@@ -1,7 +1,11 @@
 // Талісман-далматинець (lib/mascot.ts). Запуск: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_MASCOT, MASCOTS, MASCOT_KINDS, mascotInfo, parseMascot, readStoredMascot, storeMascot } from './mascot.ts';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  DEFAULT_MASCOT, MASCOTS, MASCOT_KINDS, MASCOT_SCENES, mascotInfo, parseMascot, readStoredMascot, sceneSrc, storeMascot, type MascotSceneName,
+} from './mascot.ts';
 
 test('Талісман: Pjegica, Šime або Točka; інше — не обрано; старі female / male з макетів → Pjegica / Šime', () => {
   for (const k of MASCOT_KINDS) assert.equal(parseMascot(k), k);
@@ -32,4 +36,15 @@ test('Талісман у браузері: збереження й читанн
   assert.equal(readStoredMascot(broken), null);
   assert.doesNotThrow(() => storeMascot(broken, 'sime'));
   assert.equal(readStoredMascot(null), null);
+});
+
+test('Сцени порожніх сторінок: малюнок є для кожного талісмана, репліка — латиницею, переклад — українською', () => {
+  for (const scene of Object.keys(MASCOT_SCENES) as MascotSceneName[]) {
+    for (const kind of MASCOT_KINDS) {
+      assert.ok(existsSync(join(import.meta.dirname, '../public', sceneSrc(scene, kind))), `${scene}: ${kind}`);
+    }
+    assert.doesNotMatch(MASCOT_SCENES[scene].hr, /[а-яіїєґ]/i);
+    assert.match(MASCOT_SCENES[scene].ua, /[а-яіїєґ]/i);
+  }
+  assert.equal(sceneSrc('404', null), '/mascot/scenes/404-pjegica.svg');
 });
