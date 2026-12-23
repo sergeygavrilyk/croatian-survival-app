@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CircleCheck, CircleDashed, CircleX, Eye, Lightbulb, Mic, ScrollText, Square } from 'lucide-react';
+import { CircleCheck, CircleDashed, CircleX, Eye, Lightbulb, Mic, ScrollText, Square, Volume2 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Hr from '@/components/ui/Hr';
 import AudioButton from '@/components/ui/AudioButton';
+import QuestionText from '@/components/ui/QuestionText';
+import { usePlayText } from '@/components/usePlayText';
 import { micHelpHere, speechInput } from '@/utils/speech-input';
 import { SpeechError, type ListeningSession } from '@/lib/speech-provider';
 import { BUSY_HELP, DEAF_HELP, LIMIT_HELP } from '@/lib/speech-session';
@@ -14,14 +16,20 @@ import {
   answerStarter,
   checkWriting,
   friendReply,
-  MAX_ANSWER,
+  countWords,
+  maxAnswer,
   pointsCountLabel,
   pointsHiddenUntilCheck,
   withoutStarter,
+  wordCountLabel,
   type WritingCheck,
   type WritingTask,
 } from '@/lib/writing';
 import type { PracticeOutcome } from '@/lib/lesson-flow';
+import { nowMs } from '@/lib/clock';
+import { currentUserId } from '@/lib/offline-client';
+import { browserStorage } from '@/lib/offline-copy';
+import { readDraft, saveDraft } from '@/lib/writing-draft';
 import { cn } from '@/lib/ui';
 
 /** Спроба письма / переказу — LessonPlayer зберігає її (writing_attempts / mediation_attempts, лише текст). */
@@ -39,20 +47,26 @@ export interface WritingAttempt {
  * Переказ — як переписка (2026-12-08): текст хорватською → питання друга → ваша відповідь; у переказі hr → ua
  * «головне» видно лише після перевірки (до неї — «Підказка» по одній думці), у полі — початок речення,
  * після перевірки відповідає друг. Зараховано з підказкою — verdict «hint» у exercise_completed.
+ * Довгий текст (task.long, B1): план замість пунктів, лічильник слів, чернетка на телефоні. «Перевірити» показує план і
+ * чек-лист, текст ще можна правити; зразок — окремою кнопкою, тоді й зберігаємо спробу (одну, а не кожну перевірку).
  */
 export default function WritingExercise({
   task,
+  exerciseId,
   onNext,
   onAttempt,
 }: {
   task: WritingTask;
+  exerciseId: string;
   onNext: (outcome: PracticeOutcome, verdict?: string) => void;
   onAttempt?: (attempt: WritingAttempt) => void;
 }) {
   const lang = answerLang(task);
   const isMediation = task.type === 'mediation';
   const hidePoints = pointsHiddenUntilCheck(task);
-  const [text, setText] = useState(() => answerStarter(task));
+  const long = task.long;
+  const limit = maxAnswer(task);
+  const [text, setText] = useState(() => (long && readDraft(browserStorage(), currentUserId(), exerciseId, nowMs())) || answerStarter(task));
   const [revealed, setRevealed] = useState(0);
   /** Уже перевіряли — «головне» лишається на виду, навіть коли людина дописує відповідь */
   const [tried, setTried] = useState(false);
@@ -67,10 +81,13 @@ export default function WritingExercise({
   const sessionRef = useRef<ListeningSession | null>(null);
   const voiceSupported = useMemo(() => speechInput.isSupported(), []);
   const solved = check?.correct === true;
-  const finished = solved || showModel;
+  const finished = showModel || (solved && !long);
 
   useEffect(() => speechInput.prepare?.(), []);
   useEffect(() => () => sessionRef.current?.abort(), []);
+  useEffect(() => {
+    if (long) saveDraft(browserStorage(), currentUserId(), exerciseId, text, nowMs());
+  }, [long, exerciseId, text]);
 
   const insertHint = (word: string) => {
     const el = areaRef.current;
@@ -78,7 +95,7 @@ export default function WritingExercise({
     const end = el?.selectionEnd ?? text.length;
     const before = text.slice(0, start);
     const pad = before && !/\s$/.test(before) ? ' ' : '';
-    const next = (before + pad + word + ' ' + text.slice(end)).slice(0, MAX_ANSWER);
+    const next = (before + pad + word + ' ' + text.slice(end)).slice(0, limit);
     setText(next);
     setCheck(null);
     requestAnimationFrame(() => {
@@ -102,7 +119,7 @@ export default function WritingExercise({
       const { transcripts } = await session.result;
       const said = transcripts[0]?.trim();
       if (said) {
-        setText((t) => (t.trim() ? `${t.trim()} ${said}` : said).slice(0, MAX_ANSWER));
+        setText((t) => (t.trim() ? `${t.trim()} ${said}` : said).slice(0, limit));
         setVoiceUsed(true);
         setCheck(null);
       } else setVoiceError('Нічого не почули. Спробуйте ще раз або напишіть.');
@@ -120,6 +137,7 @@ export default function WritingExercise({
   };
 
   const ownText = withoutStarter(task, text).trim();
+  const words = long ? countWords(text) : 0;
 
   const submit = () => {
     if (!ownText) {
@@ -134,12 +152,12 @@ export default function WritingExercise({
     setInputError(null);
     setCheck(r);
     setTried(true);
-    if (r.correct) onAttempt?.({ text, check: r, outcome: 'correct', inputMode: voiceUsed ? 'voice' : 'typed' });
+    if (r.correct && !long) onAttempt?.({ text, check: r, outcome: 'correct', inputMode: voiceUsed ? 'voice' : 'typed' });
   };
 
   const revealModel = () => {
     setShowModel(true);
-    if (check && ownText) onAttempt?.({ text, check, outcome: 'wrong', inputMode: voiceUsed ? 'voice' : 'typed' });
+    if (check && ownText) onAttempt?.({ text, check, outcome: check.correct ? 'correct' : 'wrong', inputMode: voiceUsed ? 'voice' : 'typed' });
   };
 
   const skip = () => {
@@ -151,6 +169,11 @@ export default function WritingExercise({
     onNext('skipped');
   };
 
+  const next = () => {
+    if (long) saveDraft(browserStorage(), currentUserId(), exerciseId, '', nowMs());
+    onNext(solved ? 'correct' : 'wrong', solved && revealed > 0 ? 'hint' : undefined);
+  };
+
   const showPointList = !hidePoints || tried || finished;
   const answerLabel = isMediation
     ? lang === 'hr' ? 'Ви — хорватською' : 'Ви — другові'
@@ -158,6 +181,11 @@ export default function WritingExercise({
 
   return (
     <div className="flex flex-col gap-4">
+      {long && (
+        <p className="text-body text-ink-muted">
+          {long.minWords}–{long.maxWords} слів, приблизно 20 хвилин. Можна пропустити: урок зарахується, а чернетка лишиться на цьому пристрої.
+        </p>
+      )}
       {isMediation && task.source_hr && (
         <ChatBubble avatar={<ScrollText className="size-4" aria-hidden="true" />} name="Текст хорватською" tone="source">
           <div className="flex items-start gap-2">
@@ -174,7 +202,7 @@ export default function WritingExercise({
 
       {showPointList ? (
         <section aria-label="Що має бути у відповіді">
-          <p className="text-label text-ink-muted">{isMediation ? 'Головне, що треба передати' : 'Має бути в повідомленні'}</p>
+          <p className="text-label text-ink-muted">{isMediation ? 'Головне, що треба передати' : long ? 'План тексту' : 'Має бути в повідомленні'}</p>
           <PointList task={task} check={check} />
         </section>
       ) : (
@@ -219,8 +247,8 @@ export default function WritingExercise({
           lang={lang === 'hr' ? 'hr' : 'uk'}
           value={text}
           readOnly={finished}
-          maxLength={MAX_ANSWER}
-          rows={3}
+          maxLength={limit}
+          rows={long ? 12 : 3}
           onChange={(e) => {
             setText(e.target.value);
             setInputError(null);
@@ -231,13 +259,18 @@ export default function WritingExercise({
             if (text === answerStarter(task)) e.currentTarget.setSelectionRange(text.length, text.length);
           }}
           aria-invalid={inputError ? true : undefined}
-          aria-describedby={inputError ? 'writing-error' : undefined}
+          aria-describedby={cn(inputError && 'writing-error', long && 'writing-words') || undefined}
           className={cn(
             'mt-1 w-full border-2 bg-surface px-4 py-3 text-body-lg focus:border-primary focus:outline-none read-only:bg-surface-muted',
             isMediation ? 'rounded-card rounded-tr-sm border-primary/40' : 'rounded-control border-line',
           )}
           placeholder={lang === 'hr' ? 'Dobar dan, …' : 'Там написано, що …'}
         />
+        {long && (
+          <p id="writing-words" className={cn('mt-1 text-label', words >= long.minWords ? 'text-success-ink' : 'text-ink-muted')}>
+            {wordCountLabel(long, words)}
+          </p>
+        )}
         {inputError && (
           <p id="writing-error" role="alert" className="mt-1 text-label text-danger-ink">{inputError}</p>
         )}
@@ -258,10 +291,13 @@ export default function WritingExercise({
       {check && !hidePoints && (
         <div role="status" className={cn('rounded-card px-4 py-3', solved ? 'bg-success-soft text-success-ink' : 'bg-warning-soft text-warning-ink')}>
           <p className="font-semibold">
-            {solved
+            {long
+              ? longVerdict(check, long.minWords)
+              : solved
               ? task.type === 'mediation' ? 'Друг усе зрозумів.' : 'Усі пункти є — повідомлення зрозуміле.'
               : `Є ${check.done} з ${check.total}. Допишіть те, чого бракує, і перевірте ще раз.`}
           </p>
+          {long && <p className="mt-1 text-body">Граматику застосунок тут не перевіряє. Перевірте текст за списком нижче, потім порівняйте зі зразком.</p>}
           {check.diacritics.length > 0 && (
             <p className="mt-1 text-body">
               Діакритики:{' '}
@@ -276,11 +312,15 @@ export default function WritingExercise({
         </div>
       )}
 
+      {long && (tried || finished) && <SelfCheck items={long.checklist} />}
+
       {finished && (
         <Card className="flex flex-col gap-2">
           <p className="text-label text-ink-muted">{task.models.length > 1 ? 'Зразки' : 'Зразок'}</p>
           {task.models.map((m) =>
-            lang === 'hr' ? (
+            long ? (
+              <LongModel key={m} text={m} />
+            ) : lang === 'hr' ? (
               <div key={m} className="flex items-start gap-2">
                 <Hr as="p" className="min-w-0 flex-1 text-body-lg italic break-words">{m}</Hr>
                 <AudioButton text={m} />
@@ -293,14 +333,20 @@ export default function WritingExercise({
       )}
 
       {finished ? (
-        <Button block autoFocus onClick={() => onNext(solved ? 'correct' : 'wrong', solved && revealed > 0 ? 'hint' : undefined)}>
+        <Button block autoFocus onClick={next}>
           Далі
         </Button>
       ) : (
         <div className="flex flex-col gap-2">
-          <Button block onClick={submit}>
-            Перевірити
-          </Button>
+          {solved ? (
+            <Button block onClick={revealModel}>
+              <Eye className="size-4" aria-hidden="true" /> Показати зразок
+            </Button>
+          ) : (
+            <Button block onClick={submit}>
+              Перевірити
+            </Button>
+          )}
           {voiceSupported && (
             <Button block variant="secondary" onClick={dictate} aria-pressed={listening}>
               {listening ? <Square className="size-4" aria-hidden="true" /> : <Mic className="size-4" aria-hidden="true" />}
@@ -317,6 +363,47 @@ export default function WritingExercise({
           </Button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Підсумок перевірки довгого тексту: чого бракує — пунктів плану чи слів. */
+function longVerdict(check: WritingCheck, minWords: number): string {
+  const plan = `План: ${check.done} з ${check.total}.`;
+  if (check.correct) return `${plan} Обсяг достатній.`;
+  if (check.enoughWords) return `${plan} Допишіть те, чого бракує, і перевірте ще раз.`;
+  return `${plan} Для повного тексту потрібно щонайменше ${minWords} слів, зараз — ${check.words}.`;
+}
+
+/** Самоперевірка довгого тексту: людина ставить позначки сама, на результат вони не впливають. */
+function SelfCheck({ items }: { items: string[] }) {
+  return (
+    <fieldset>
+      <legend className="text-label text-ink-muted">Перевірте себе</legend>
+      <div className="mt-1 flex flex-col">
+        {items.map((item) => (
+          <label key={item} className="flex min-h-11 items-center gap-3 py-1.5 text-body">
+            <input type="checkbox" className="size-5 shrink-0 accent-primary" />
+            <span>
+              <QuestionText text={item} />
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Зразок довгого тексту: абзаци й озвучення всього тексту. */
+function LongModel({ text }: { text: string }) {
+  const { playing, toggle } = usePlayText(text);
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <Hr as="p" className="whitespace-pre-line text-body-lg break-words">{text}</Hr>
+      <Button size="sm" variant="secondary" onClick={toggle} aria-pressed={playing}>
+        {playing ? <Square className="size-4" aria-hidden="true" /> : <Volume2 className="size-4" aria-hidden="true" />}
+        {playing ? 'Зупинити' : 'Прослухати'}
+      </Button>
     </div>
   );
 }

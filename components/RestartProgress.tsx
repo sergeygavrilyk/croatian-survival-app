@@ -15,15 +15,17 @@ import { pendingCount } from '@/lib/offline-queue';
 import type { RestartOption, RestartScope, RestorableProgress } from '@/lib/restart';
 import { deckKey } from '@/lib/trainer-deck';
 import { cn } from '@/lib/ui';
+import { clearDrafts } from '@/lib/writing-draft';
 
 const summary = (lessons: number, words: number) =>
   `${countUk(lessons, ['урок', 'уроки', 'уроків'])} і ${countUk(words, ['слово', 'слова', 'слів'])}`;
 
-/** Збережене на телефоні показувало б старий прогрес: сторінки, колода тренажера, недокінчені уроки. */
+/** Збережене на телефоні показувало б старий прогрес: сторінки, колода тренажера, недокінчені уроки, чернетки. */
 async function forgetLocalCopies(): Promise<void> {
   const userId = currentUserId();
   if (userId) browserStorage()?.removeItem(deckKey(userId));
   clearLessonPlaces(browserStorage(), userId);
+  clearDrafts(browserStorage(), userId);
   await clearPageCaches().catch(() => {});
 }
 

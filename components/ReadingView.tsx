@@ -15,11 +15,11 @@ import SessionDone from '@/components/ui/SessionDone';
 import { levelStyle } from '@/lib/levels';
 import { track } from '@/lib/analytics-client';
 import {
-  glossaryIndex, isCroatianOption, knownLabel, paragraphs, readingMinutes, scoreAnswers, seededShuffle, speechChunks, textTypeIcon, textTypeLabel, tokenize,
+  glossaryIndex, isCroatianOption, knownLabel, paragraphs, readingMinutes, scoreAnswers, seededShuffle, textTypeIcon, textTypeLabel, tokenize,
   type GlossaryEntry, type ReadingText,
 } from '@/lib/reading';
 import { cn } from '@/lib/ui';
-import { playCroatian, stopCroatianAudio } from '@/utils/speech';
+import { usePlayText } from './usePlayText';
 
 /** Результат збереження; `queued` — мережі немає, збережено в черзі на телефоні (офлайн без втрат). */
 export type SaveResult = { ok: true; queued?: boolean } | { ok: false; error: string };
@@ -52,48 +52,14 @@ export default function ReadingView({
   const [saveState, setSaveState] = useState<Record<string, 'saving' | 'saved' | 'queued' | string>>({});
   const [completeError, setCompleteError] = useState<string | null>(null);
   const [completeQueued, setCompleteQueued] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const stopRef = useRef(false);
   const startedAtRef = useRef(0); // ставимо в ефекті нижче
 
   useEffect(() => {
     startedAtRef.current = Date.now();
     track('reading_started', { source: 'reading', level: text.cefr, count: text.word_count, skill: 'reading' });
-    return () => {
-      stopRef.current = true;
-      stopCroatianAudio();
-    };
   }, [text.id, text.cefr, text.word_count]);
 
-  // Озвучення всього тексту шматками (TTS не приймає довгих рядків); «Стоп» — зупинити
-  const play = () => {
-    if (playing) {
-      stopRef.current = true;
-      stopCroatianAudio();
-      setPlaying(false);
-      return;
-    }
-    const chunks = speechChunks(text.body_hr);
-    stopRef.current = false;
-    setPlaying(true);
-    const next = (i: number) => {
-      if (stopRef.current || i >= chunks.length) {
-        setPlaying(false);
-        return;
-      }
-      // один звук на весь застосунок: 🔊 біля слова або новий ▶ зупиняє читання тексту
-      playCroatian(chunks[i], {
-        raw: true,
-        onEnded: () => next(i + 1),
-        onError: () => setPlaying(false),
-        onStop: () => {
-          stopRef.current = true;
-          setPlaying(false);
-        },
-      });
-    };
-    next(0);
-  };
+  const { playing, toggle: play } = usePlayText(text.body_hr);
 
   const save = async (entry: GlossaryEntry) => {
     setSaveState((s) => ({ ...s, [entry.lemma]: 'saving' }));

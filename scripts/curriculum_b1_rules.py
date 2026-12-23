@@ -10,7 +10,8 @@
   * 20–25 одиниць, з них щонайменше 5 сталих словосполучень (pos 'ph', два слова й більше);
   * кожне слово — з мітками: (лема, переклад, pos, forms, приклад, {'register', 'regionality', 'usage_tags'});
   * не більше 2 слів з уроків нижчих рівнів (L['known']);
-  * у «Прослухайте» одне запитання — з короткою відповіддю (в усіх модулях B1).
+  * у «Прослухайте» одне запитання — з короткою відповіддю (в усіх модулях B1);
+  * L['long_write'] — довгий текст на 100–150 слів: рівно один на основний модуль (1–14), в останньому уроці (writing_long.py).
 """
 from __future__ import annotations
 
@@ -24,6 +25,7 @@ import gen_curriculum_a2_v2 as A2  # noqa: E402
 from full_lessons import Place  # noqa: E402
 from lexeme_checks import check_labels  # noqa: E402
 from lexeme_register import check_register  # noqa: E402
+from writing_long import check_long, load_sample  # noqa: E402
 
 LEVEL = 'B1'
 WORDS_RANGE = (20, 25)
@@ -31,6 +33,7 @@ OLD_MAX = 2
 MIN_COLLOCATIONS = 5
 SCENE_ROLES = ['neutral', 'problem', 'friends']
 ZIVI_RANGE = (1, 3)
+CORE_MODULES = range(1, 15)  # «Сленг» і «18+» — без довгого тексту
 
 
 def is_collocation(entry) -> bool:
@@ -59,6 +62,11 @@ class CourseB1(A2.CourseA2):
             self.errors.append(f'{w}: сталих словосполучень {n} (має бути щонайменше {MIN_COLLOCATIONS})')
         if len(L.get('known', [])) > OLD_MAX:
             self.errors.append(f'{w}: слів з нижчих рівнів {len(L["known"])} (не більше {OLD_MAX})')
+        last = key[0] in CORE_MODULES and key[1] == max(o for m, o in self.lessons if m == key[0])
+        if last != ('long_write' in L):
+            self.errors.append(f'{w}: ' + ('немає довгого тексту (останній урок модуля)' if last else 'довгий текст — лише в останньому уроці модуля'))
+        if 'long_write' in L:
+            self.errors += [f'{w} / довгий текст: {e}' for e in check_long(L['long_write'])]
         for v in L['vocab']:
             if len(v) != 6:
                 self.errors.append(f'{w}: «{v[0]}»: немає міток')
@@ -86,6 +94,7 @@ def _sample() -> dict:
         v = vocab[i]
         vocab[i] = (f'{v[0]} proba', v[1], 'ph', *v[3:])
     L.update(vocab=vocab, scene_roles=list(SCENE_ROLES), zivi=[turns[2][1].split()[0]])
+    L['long_write'] = load_sample()
     L['listening']['questions'][1] = ('Скільки євро коштує ніч з людини?', '30', ['trideset'], 2)
     return L
 
@@ -117,6 +126,9 @@ def selftest() -> int:
     case('забагато знайомих', 'з нижчих рівнів 3', known=['a', 'b', 'c'])
     case('невідома ситуація', 'невідома ситуація', situation='nema_takve')
     case('без короткої відповіді', 'коротка відповідь', listening=copy.deepcopy(A2.MODULES[1].LESSONS[0]['listening']))
+    case('без довгого тексту', 'немає довгого тексту')
+    del cases['без довгого тексту'][0]['long_write']
+    case('зіпсований довгий текст', 'пунктів плану 2', long_write={**good['long_write'], 'points': good['long_write']['points'][:2]})
     bad = 0
     for name, (lesson, needle) in cases.items():
         errs = _errors(lesson)

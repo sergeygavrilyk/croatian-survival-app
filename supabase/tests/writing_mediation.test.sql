@@ -61,6 +61,12 @@ select pg_temp.ok(pg_temp.n($q$select 1 from wx where exercise_type = 'mediation
 select pg_temp.ok(pg_temp.n($q$select 1 from public.lesson_items li join public.exercises e on e.id = li.item_id
   where li.item_type = 'exercise' and e.exercise_type in ('write_message', 'mediation') and li.required$q$) = 0,
   'письмо й переказ — необов’язкові (можна пропустити)');
+-- Довгий текст (task.long): 100–150 слів, план із 4–5 пунктів, не більше одного в уроці
+select pg_temp.ok(pg_temp.n($q$select 1 from wx where task ? 'long' and (exercise_type <> 'write_message'
+  or (task -> 'long' ->> 'min_words')::int is distinct from 100 or (task -> 'long' ->> 'max_words')::int is distinct from 150
+  or jsonb_array_length(task -> 'points') not between 4 and 5)$q$) = 0, 'довгий текст: 100–150 слів, 4–5 пунктів плану');
+select pg_temp.ok(pg_temp.n($q$select lesson_id from wx where task ? 'long' group by lesson_id having count(*) > 1$q$) = 0,
+  'довгий текст — не більше одного в уроці');
 select pg_temp.ok(pg_temp.raises($q$insert into public.exercises (exercise_type, question_text, correct_answer, task)
   values ('write_message', 'Тест', 'Test.', '{"points": [], "models": ["Test."]}'::jsonb)$q$), 'завдання без пунктів — не приймається');
 select pg_temp.ok(pg_temp.raises($q$insert into public.exercises (exercise_type, question_text, correct_answer, task)
@@ -93,6 +99,14 @@ select pg_temp.ok(pg_temp.raises($q$insert into public.writing_attempts (user_id
   values ('b1900000-0000-4000-8000-0000000000b1', 'Bok', 1, 1, 'correct')$q$), 'A не може записати спробу від імені B');
 select pg_temp.ok(pg_temp.raises($q$insert into public.writing_attempts (user_id, text, points_total, points_ok, outcome)
   values ('a1900000-0000-4000-8000-0000000000a1', 'Bok', 1, 2, 'correct')$q$), 'виконаних пунктів не більше, ніж усього');
+-- M37: довгий текст — до 1500 знаків, переказ — як і раніше, до 1000
+insert into public.writing_attempts (user_id, text, points_total, points_ok, outcome)
+values ('a1900000-0000-4000-8000-0000000000a1', repeat('a', 1500), 5, 5, 'correct');
+select pg_temp.ok(pg_temp.n($q$select 1 from public.writing_attempts where length(text) = 1500$q$) = 1, 'письмо: 1500 знаків зберігається');
+select pg_temp.ok(pg_temp.raises($q$insert into public.writing_attempts (user_id, text, points_total, points_ok, outcome)
+  values ('a1900000-0000-4000-8000-0000000000a1', repeat('a', 1501), 5, 5, 'correct')$q$), 'письмо: 1501 знак — ні');
+select pg_temp.ok(pg_temp.raises($q$insert into public.mediation_attempts (user_id, direction, text, points_total, points_ok, outcome)
+  values ('a1900000-0000-4000-8000-0000000000a1', 'ua_hr', repeat('a', 1001), 1, 1, 'correct')$q$), 'переказ: 1001 знак — ні');
 select pg_temp.ok(pg_temp.raises($q$update public.writing_attempts set text = 'x'$q$)
   or pg_temp.n($q$select 1 from public.writing_attempts where text = 'x'$q$) = 0, 'спробу не можна змінити');
 

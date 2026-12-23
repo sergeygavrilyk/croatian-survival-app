@@ -6,6 +6,7 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Hr from '@/components/ui/Hr';
 import AudioButton from '@/components/ui/AudioButton';
+import QuestionText from '@/components/ui/QuestionText';
 import FeedbackBanner, { type FeedbackKind } from '@/components/ui/FeedbackBanner';
 import { speakCroatian, playCroatian } from '@/utils/speech';
 import { speechInput, micHelpHere } from '@/utils/speech-input';
@@ -121,6 +122,7 @@ export default function LessonExercise({
   const [result, setResult] = useState<Result | null>(null);
   const type = exercise.exercise_type;
   const writingTask = useMemo(() => (isWritingType(type) ? parseWritingTask(type, exercise.task) : null), [type, exercise.task]);
+  const longText = writingTask?.long !== undefined;
   const listeningTask = useMemo(() => (type === LISTENING_TYPE ? parseListeningTask(exercise.task) : null), [type, exercise.task]);
   const answer = exercise.correct_answer;
   const answerIsHr = !isUkrainian(answer);
@@ -139,7 +141,7 @@ export default function LessonExercise({
     <div className="flex flex-col gap-4 animate-fade-in-up">
       <div>
         <p className="text-label text-ink-muted">
-          <span aria-hidden="true">{TYPE_EMOJI[type] ?? '✏️'}</span> {TITLES[type] ?? 'Вправа'}
+          <span aria-hidden="true">{longText ? '📝' : TYPE_EMOJI[type] ?? '✏️'}</span> {longText ? 'Напишіть текст' : TITLES[type] ?? 'Вправа'}
           {retry && <span className="ml-2 rounded-full bg-warning-soft px-2 py-0.5 text-caption text-warning-ink">ще раз</span>}
         </p>
         {split ? (
@@ -163,7 +165,7 @@ export default function LessonExercise({
         )}
       </div>
 
-      {writingTask && <WritingExercise task={writingTask} onNext={(o, v) => onNext(o, v)} onAttempt={onWritingAttempt} />}
+      {writingTask && <WritingExercise task={writingTask} exerciseId={exercise.id} onNext={(o, v) => onNext(o, v)} onAttempt={onWritingAttempt} />}
       {listeningTask && <ListeningDialogueExercise task={listeningTask} onNext={(o, d) => onNext(o, undefined, d)} />}
 
       {(type === 'multiple_choice' || type === 'fill_in_the_blank') && (
@@ -197,22 +199,6 @@ export default function LessonExercise({
         </div>
       )}
     </div>
-  );
-}
-
-/** Питання може містити хорватське слово в «лапках» — його позначаємо lang="hr". */
-function QuestionText({ text }: { text: string }) {
-  const parts = text.split(/(«[^»]*»)/);
-  return (
-    <>
-      {parts.map((p, i) =>
-        p.startsWith('«') && !isUkrainian(p) ? (
-          <Hr key={i}>{p}</Hr>
-        ) : (
-          <span key={i}>{p}</span>
-        ),
-      )}
-    </>
   );
 }
 

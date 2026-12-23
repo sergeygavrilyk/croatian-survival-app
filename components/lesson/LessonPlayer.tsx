@@ -23,7 +23,7 @@ import { speakCroatian } from '@/utils/speech';
 import { track } from '@/lib/analytics-client';
 import { finishSpeakingSession, recordSpeakingAttempt, startSpeakingSession } from '@/app/actions/speaking';
 import { recordWritingAttempt } from '@/app/actions/writing';
-import { isWritingType, parseWritingTask } from '@/lib/writing';
+import { isLongWriting, isWritingType, parseWritingTask } from '@/lib/writing';
 import { LISTENING_TYPE, parseListeningTask } from '@/lib/listening';
 import type { ListeningDetails } from './ListeningDialogueExercise';
 import { evaluateSpeech, isUnderstood } from '@/lib/speaking';
@@ -484,6 +484,7 @@ export default function LessonPlayer({
         lesson_id: lesson.id,
         exercise_id: current.id,
         exercise_type: current.exercise_type,
+        ...(isLongWriting(current.exercise_type, current.task) ? { kind: 'long' } : {}),
         success: outcome === 'correct',
         attempt: retry ? 2 : 1,
         duration_ms: nowMs() - exerciseStartRef.current,

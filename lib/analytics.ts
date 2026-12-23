@@ -111,7 +111,8 @@ export interface EventProps {
   slow_used?: boolean;
   /** «Граматика рівня»: тема, яку тренують (lib/grammar.ts) */
   grammar_topic_id?: string;
-  /** Офлайн-черга: вид дії (offline_queued), скільки не прийнято сервером і скільки найдовше чекала (offline_synced);
+  /** exercise_completed: kind = long — довгий текст (lib/writing.ts).
+   *  Офлайн-черга: вид дії (offline_queued), скільки не прийнято сервером і скільки найдовше чекала (offline_synced);
    *  offline_prefetched: kind — lessons / lessons_situations, count — збережено сторінок, failed — не вдалося */
   kind?: string;
   failed?: number;

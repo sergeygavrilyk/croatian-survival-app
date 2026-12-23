@@ -1,17 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   answerLang,
   answerStarter,
   checkWriting,
+  countWords,
+  DEFAULT_CHECKLIST,
   diacriticHints,
   friendReply,
+  isLongWriting,
+  maxAnswer,
   mediationHeading,
   parseWritingTask,
   pointDone,
   pointsCountLabel,
   pointsHiddenUntilCheck,
   withoutStarter,
+  wordCountLabel,
   wordsOf,
   type WritingTask,
 } from './writing.ts';
@@ -158,4 +164,66 @@ test('pointsCountLabel: відмінки', () => {
 test('friendReply: усе передали / чогось бракує', () => {
   assert.equal(friendReply({ correct: true }), 'Ясно, дякую!');
   assert.equal(friendReply({ correct: false }), 'А що ще там написано?');
+});
+
+// Зразок довгого тексту — спільний із правилами генератора (scripts/writing_long.py)
+const sample = JSON.parse(readFileSync(new URL('../scripts/writing_long_sample.json', import.meta.url), 'utf8')) as {
+  situation: string; points: Array<[string, string[][]]>; hints: string[]; models: string[];
+};
+const longRaw = {
+  situation_ua: sample.situation,
+  points: sample.points.map(([ua, keys]) => ({ ua, keys })),
+  hints: sample.hints,
+  models: sample.models,
+  long: { min_words: 100, max_words: 150 },
+};
+const letter = parseWritingTask('write_message', longRaw)!;
+
+test('довгий текст: розбір, типовий і свій чек-лист, зіпсований формат — null', () => {
+  assert.deepEqual(letter.long, { minWords: 100, maxWords: 150, checklist: [...DEFAULT_CHECKLIST] });
+  assert.deepEqual(parseWritingTask('write_message', { ...longRaw, long: { ...longRaw.long, checklist: ['Дати по порядку'] } })!.long!.checklist, ['Дати по порядку']);
+  assert.equal(doctor.long, undefined);
+  for (const long of [null, 'так', {}, { min_words: 150, max_words: 100 }, { min_words: 0, max_words: 100 }, { min_words: 99.5, max_words: 150 }]) {
+    assert.equal(parseWritingTask('write_message', { ...longRaw, long }), null, JSON.stringify(long));
+  }
+  assert.equal(parseWritingTask('mediation', { ...longRaw, direction: 'ua_hr' }), null, 'переказ довгим не буває');
+  assert.equal(isLongWriting('write_message', longRaw), true);
+  assert.equal(isLongWriting('mediation', longRaw), false);
+  assert.equal(isLongWriting('write_message', null), false);
+});
+
+test('довгий текст: зразок зараховано; усі пункти, але мало слів — ні', () => {
+  const r = checkWriting(letter, sample.models[0]);
+  assert.equal(r.correct, true);
+  assert.ok(r.words >= 100 && r.words <= 150, `слів ${r.words}`);
+  assert.deepEqual(r.diacritics, []);
+  const short = checkWriting(letter, 'Hvala! U pravu si, ali se ne slažem. Prvo, skupo je. Drugo, daleko je. Predlažem Zadar.');
+  assert.equal(short.done, short.total);
+  assert.equal(short.enoughWords, false);
+  assert.equal(short.correct, false);
+  const offTopic = checkWriting(letter, 'more '.repeat(120));
+  assert.equal(offTopic.enoughWords, true);
+  assert.equal(offTopic.correct, false);
+});
+
+test('коротке повідомлення: кількість слів на результат не впливає', () => {
+  assert.equal(checkWriting(doctor, 'Ja sam Olena, sutra ne mogu doći, drugi termin?').enoughWords, true);
+});
+
+test('countWords і підпис лічильника', () => {
+  assert.equal(countWords('  Dobar dan — u 10.30, e-mail:\n\nda!  '), 6);
+  assert.equal(countWords(' — … '), 0);
+  assert.equal(wordCountLabel(letter.long!, 87), '87 слів з 100');
+  assert.equal(wordCountLabel(letter.long!, 121), '121 слово — достатньо');
+  assert.equal(wordCountLabel(letter.long!, 162), '162 слова — більше за 150, спробуйте скоротити');
+});
+
+test('межа довжини: 1000 знаків, для довгого тексту — 1500', () => {
+  assert.equal(maxAnswer(doctor), 1000);
+  assert.equal(maxAnswer(letter), 1500);
+});
+
+test('diacriticHints: «vas», «nas», «sto» — справжні слова, їх не виправляємо', () => {
+  assert.deepEqual(diacriticHints('Vidimo vas, čeka nas sto ljudi', ['vaš', 'naš', 'što']), []);
+  assert.deepEqual(diacriticHints('vasa kuca', ['vaša kuća']).map((d) => d.correct), ['vaša', 'kuća']);
 });

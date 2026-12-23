@@ -7,6 +7,7 @@
  * Ключ пункту — список основ слів, які мають бути в тексті (у будь-якому порядку); пункт виконано, якщо збігся хоч один ключ.
  * Основа збігається з початком слова («termin» → termin, termina, terminom); «=» в кінці — лише ціле слово («ne=»).
  */
+import { countUk } from './format.ts';
 import { normalizeCroatian } from './srs.ts';
 
 export const WRITING_TYPES = ['write_message', 'mediation'] as const;
@@ -21,8 +22,18 @@ export interface WritingPoint {
   keys: string[][];
 }
 
+/** Довгий текст (B1): лист, біографія, скарга на 100–150 слів. Граматику не перевіряємо — людина звіряє себе за чек-листом. */
+export interface LongText {
+  minWords: number;
+  maxWords: number;
+  /** Що людина перевіряє сама; хорватські слова — у «лапках» */
+  checklist: string[];
+}
+
 export interface WritingTask {
   type: WritingType;
+  /** Є — вправа «Напишіть текст» (лише write_message) */
+  long?: LongText;
   /** Ситуація українською (write_message) або коротка інструкція */
   situation_ua: string;
   /** Хорватський текст, який треба переказати (mediation hr_ua): вивіска, SMS, оголошення */
@@ -48,6 +59,30 @@ export function answerLang(task: Pick<WritingTask, 'type' | 'direction'>): Writi
   return task.type === 'mediation' && task.direction === 'hr_ua' ? 'ua' : 'hr';
 }
 
+/** Чек-лист самоперевірки, якщо в завданні немає свого. */
+export const DEFAULT_CHECKLIST: readonly string[] = [
+  'Є вступ і кінець',
+  'Думки зв’язано: «jer», «zato», «ali»',
+  'Часи правильні: що було, що є, що буде',
+  'Звертання ввічливе й однакове всюди: «ti» або «Vi»',
+  'Текст перечитано вголос',
+];
+
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v > 0;
+
+function parseLong(raw: unknown): LongText | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  if (!isCount(r.min_words) || !isCount(r.max_words) || r.min_words > r.max_words) return null;
+  const own = strings(r.checklist);
+  return { minWords: r.min_words, maxWords: r.max_words, checklist: own.length ? own : [...DEFAULT_CHECKLIST] };
+}
+
+/** Чи це довгий текст — без повного розбору завдання (для аналітики). */
+export function isLongWriting(type: string, raw: unknown): boolean {
+  return type === 'write_message' && parseLong((raw as { long?: unknown } | null | undefined)?.long) !== null;
+}
+
 const strings = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string' && s.trim() !== '').map((s) => s.trim()) : [];
 
@@ -69,8 +104,12 @@ export function parseWritingTask(type: string, raw: unknown): WritingTask | null
   if (!points.length || !models.length || !situation) return null;
   if (type === 'mediation' && !direction) return null;
   if (type === 'mediation' && direction === 'hr_ua' && typeof r.source_hr !== 'string') return null;
+  // «long» є, але зіпсоване — пропускаємо вправу, а не видаємо її за коротке повідомлення
+  const long = r.long === undefined ? undefined : type === 'write_message' ? parseLong(r.long) : null;
+  if (long === null) return null;
   return {
     type,
+    ...(long ? { long } : {}),
     situation_ua: situation,
     ...(typeof r.source_hr === 'string' && r.source_hr.trim() ? { source_hr: r.source_hr.trim() } : {}),
     ...(typeof r.friend_ua === 'string' && r.friend_ua.trim() ? { friend_ua: r.friend_ua.trim() } : {}),
@@ -108,6 +147,22 @@ export function pointDone(words: readonly string[], point: WritingPoint, lang: W
   return point.keys.some((key) => key.every((stem) => stemMatches(words, stem, lang)));
 }
 
+/** Скільки слів у тексті, як рахує людина: «10.30» і «e-mail» — по одному, тире — не слово. */
+export function countWords(text: string): number {
+  return text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+}
+
+/** Підпис лічильника під полем довгого тексту. */
+export function wordCountLabel(long: Pick<LongText, 'minWords' | 'maxWords'>, count: number): string {
+  const words = countUk(count, ['слово', 'слова', 'слів']);
+  if (count < long.minWords) return `${words} з ${long.minWords}`;
+  if (count <= long.maxWords) return `${words} — достатньо`;
+  return `${words} — більше за ${long.maxWords}, спробуйте скоротити`;
+}
+
+/** Справжні слова без діакритик, які легко сплутати з іншими («vas» і «vaš»): їх не виправляємо. */
+const REAL_WITHOUT_MARKS: ReadonlySet<string> = new Set(['nas', 'vas', 'sto', 'zao', 'reci', 'posto', 'suma']);
+
 export interface DiacriticHint {
   written: string;
   correct: string;
@@ -128,7 +183,7 @@ export function diacriticHints(text: string, vocabulary: readonly string[]): Dia
   const seen = new Set<string>();
   for (const raw of text.split(/[^\p{L}]+/u)) {
     const w = raw.toLowerCase();
-    if (!w || seen.has(w)) continue;
+    if (!w || seen.has(w) || REAL_WITHOUT_MARKS.has(w)) continue;
     seen.add(w);
     const correct = known.get(normalizeCroatian(w));
     if (correct && correct !== w) out.push({ written: raw, correct });
@@ -141,7 +196,10 @@ export interface WritingCheck {
   points: Array<{ ua: string; done: boolean }>;
   done: number;
   total: number;
-  /** Усі пункти є — вправу зараховано */
+  /** Слів у відповіді; для довгого тексту має бути не менше minWords */
+  words: number;
+  enoughWords: boolean;
+  /** Усі пункти є (і досить слів) — вправу зараховано */
   correct: boolean;
   diacritics: DiacriticHint[];
   /** Майже порожньо — просимо дописати, не оцінюємо */
@@ -197,15 +255,24 @@ export function checkWriting(task: WritingTask, text: string): WritingCheck {
   const tooShort = words.length < 2;
   const points = task.points.map((p) => ({ ua: p.ua, done: !tooShort && pointDone(words, p, lang) }));
   const done = points.filter((p) => p.done).length;
+  const count = countWords(text);
+  const enoughWords = !task.long || count >= task.long.minWords;
   return {
     points,
     done,
     total: points.length,
-    correct: !tooShort && done === points.length,
+    words: count,
+    enoughWords,
+    correct: !tooShort && enoughWords && done === points.length,
     diacritics: lang === 'hr' ? diacriticHints(text, [...task.hints, ...task.models]) : [],
     tooShort,
   };
 }
 
-/** Межа довжини відповіді (та сама, що в базі: writing_attempts.text ≤ 1000). */
+/** Межа довжини відповіді, знаків. У базі: writing_attempts.text ≤ 1500 (M37), mediation_attempts.text ≤ 1000. */
 export const MAX_ANSWER = 1000;
+export const MAX_LONG_ANSWER = 1500;
+
+export function maxAnswer(task: Pick<WritingTask, 'long'>): number {
+  return task.long ? MAX_LONG_ANSWER : MAX_ANSWER;
+}

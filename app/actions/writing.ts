@@ -1,7 +1,7 @@
 'use server';
 
 import { createClient } from '@/utils/supabase/server';
-import { checkWriting, MAX_ANSWER, parseWritingTask } from '@/lib/writing';
+import { checkWriting, maxAnswer, parseWritingTask } from '@/lib/writing';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Outcome = 'correct' | 'wrong' | 'skipped';
@@ -22,8 +22,7 @@ export async function recordWritingAttempt(input: {
 }): Promise<boolean> {
   try {
     if (!UUID_RE.test(input.exerciseId) || !isOutcome(input.outcome) || typeof input.text !== 'string') return false;
-    const text = input.text.trim().slice(0, MAX_ANSWER);
-    if (!text) return false;
+    if (!input.text.trim()) return false;
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return false;
@@ -37,6 +36,7 @@ export async function recordWritingAttempt(input: {
     if (exError || !ex) return false;
     const task = parseWritingTask(ex.exercise_type as string, ex.task);
     if (!task) return false;
+    const text = input.text.trim().slice(0, maxAnswer(task));
     const check = checkWriting(task, text);
     // «правильно» лише якщо сервер теж бачить усі пункти
     const outcome: Outcome = input.outcome === 'correct' && !check.correct ? 'wrong' : input.outcome;

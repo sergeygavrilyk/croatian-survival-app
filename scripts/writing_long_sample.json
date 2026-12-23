@@ -1,0 +1,112 @@
+{
+  "situation": "Даша радить вам переїхати із Задара до Загреба: там більше роботи. Ви не згодні. Напишіть їй листа: поясніть чому й запропонуйте інше рішення.",
+  "points": [
+    [
+      "подякуйте за пораду",
+      [
+        [
+          "hval"
+        ],
+        [
+          "zahvalj"
+        ]
+      ]
+    ],
+    [
+      "скажіть, що ви не згодні",
+      [
+        [
+          "ne slažem"
+        ],
+        [
+          "ne bih se složi"
+        ],
+        [
+          "drukčije misl"
+        ],
+        [
+          "drugačije misl"
+        ],
+        [
+          "mislim drukčije"
+        ],
+        [
+          "mislim drugačije"
+        ]
+      ]
+    ],
+    [
+      "визнайте, у чому Даша має рацію",
+      [
+        [
+          "u pravu"
+        ],
+        [
+          "istina"
+        ],
+        [
+          "točno"
+        ],
+        [
+          "razumijem"
+        ]
+      ]
+    ],
+    [
+      "назвіть щонайменше дві причини",
+      [
+        [
+          "prvo",
+          "drugo"
+        ],
+        [
+          "jer",
+          "osim toga"
+        ],
+        [
+          "jer",
+          "također"
+        ],
+        [
+          "zato što",
+          "osim toga"
+        ],
+        [
+          "s jedne strane",
+          "s druge strane"
+        ]
+      ]
+    ],
+    [
+      "запропонуйте інше рішення",
+      [
+        [
+          "predlaž"
+        ],
+        [
+          "prijedlog"
+        ],
+        [
+          "mogli bismo"
+        ],
+        [
+          "mogle bismo"
+        ],
+        [
+          "možemo"
+        ]
+      ]
+    ]
+  ],
+  "hints": [
+    "ne slažem se",
+    "u pravu si",
+    "prvo",
+    "drugo",
+    "ipak",
+    "predlažem"
+  ],
+  "models": [
+    "Draga Dašo,\n\nhvala ti na savjetu i na dugom pismu. Dobro sam razmislila, ali se ne slažem da je selidba u Zagreb najbolje rješenje.\n\nU pravu si da u Zagrebu ima više posla i da su plaće veće. Ipak, mislim da bismo tamo teže živjeli. Prvo, stanovi su puno skuplji nego u Zadru, pa bi nam na kraju mjeseca ostalo manje novca. Drugo, djeca su se ovdje napokon navikla na školu i našla prijatelje. Ne želim da opet počinju od početka.\n\nZato predlažem nešto drugo. Do ljeta ću tražiti posao koji mogu raditi od kuće. Ako ga ne nađem, ponovno ćemo razgovarati o Zagrebu.\n\nŠto ti misliš o tome? Javi mi se kad budeš imala vremena.\n\nPuno te pozdravlja\nOlena"
+  ]
+}

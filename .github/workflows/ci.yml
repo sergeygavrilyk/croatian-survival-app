@@ -204,6 +204,7 @@ jobs:
           python3 -B scripts/lexeme_checks.py --selftest
           python3 -B scripts/hint_checks.py --selftest
           python3 -B scripts/curriculum_b1_rules.py --selftest
+          python3 -B scripts/writing_long.py --selftest
           for f in scripts/writing_data_*.py; do b=$(basename "$f" .py); python3 -B scripts/gen_writing.py "${b#writing_data_}" --hints > /dev/null; done
       - name: Клієнт psql
         if: steps.scope.outputs.skip != 'true'
