@@ -192,6 +192,43 @@ test('вкладки на телефоні 360 px: сторінка не шир�
   }
 });
 
+test('«Типові помилки»: список з поясненнями → категорія → вправа з неї → назад до категорії; телефон і планшет', async ({ page }) => {
+  for (const [width, height] of [[360, 740], [820, 1180], [1180, 820]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/mistakes/typical');
+    // перша картка вже відкрита — пояснення видно без вправи
+    await expect(page.getByRole('main').getByRole('button', { expanded: true })).toHaveCount(1);
+    await expect(page.getByRole('link', { name: /^Перевірити себе · \d+ питан/ })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `ширина сторінки при ${width}`).toBeLessThanOrEqual(width);
+  }
+
+  await expect(async () => {
+    await page.getByRole('group', { name: 'Категорія помилок' }).getByRole('button', { name: /^Рід/ }).click();
+    await expect(page).toHaveURL(/category=gender/, { timeout: 2000 });
+  }).toPass();
+  const cards = page.getByRole('main').getByRole('listitem');
+  const card = cards.first();
+  await card.getByRole('button', { expanded: false }).click();
+  await expect(card.getByRole('button', { name: /^Прослухати/ }).first()).toBeVisible();
+  // правильні речення категорії — щоб відповісти правильно й не додавати помилок тестовому акаунту
+  const correct = await page.getByRole('main').locator('span[lang="hr"].font-semibold').allTextContents();
+
+  await page.getByRole('link', { name: /^Перевірити себе/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Перевірити себе' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Головна навігація' })).toHaveCount(0);
+  const options = page.getByRole('group', { name: 'Варіанти відповіді' }).getByRole('button');
+  await expect(options).toHaveCount(2);
+  const right = (await options.allTextContents()).find((t) => correct.includes(t.trim()));
+  expect(right, 'правильний варіант — зі списку категорії').toBeTruthy();
+  await page.getByRole('button', { name: right!.trim(), exact: true }).click();
+  await expect(page.getByText('Правильно!')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Далі|Завершити)$/ })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Назад' }).click();
+  await expect(page).toHaveURL(/\/mistakes\/typical\?category=gender$/);
+  await expect(page.getByRole('button', { name: /^Рід/, pressed: true })).toBeVisible();
+});
+
 test('місце в уроці: закрили посеред вправ — «Продовжити» з тієї самої вправи, «Почати спочатку» — зі слів', async ({ page }) => {
   test.slow();
   const lessonUrl = `/lesson/${TEST_LESSON_ID}`;

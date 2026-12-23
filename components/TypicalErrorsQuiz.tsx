@@ -1,30 +1,40 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookCheck, CircleCheck, CircleX } from 'lucide-react';
+import { CircleCheck, CircleX } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
-import EmptyState from '@/components/ui/EmptyState';
+import AudioButton from '@/components/ui/AudioButton';
 import FeedbackBanner from '@/components/ui/FeedbackBanner';
 import ProgressBar from '@/components/ui/ProgressBar';
 import SessionDone from '@/components/ui/SessionDone';
-import TypicalErrorCard from '@/components/TypicalErrorCard';
+import TypicalErrorExplanation from '@/components/TypicalErrorExplanation';
 import { answerTypicalError } from '@/app/actions/interference';
 import { track } from '@/lib/analytics-client';
-import { categoryIcon, categoryLabel, countByCategory, isSpoken, pickQuiz, quizOptions, quizQuestion, type TypicalError } from '@/lib/interference';
+import {
+  categoryIcon, categoryLabel, isSpoken, pickQuiz, QUIZ_SIZE, quizOptions, quizQuestion, spokenSample, typicalHref, type TypicalError,
+} from '@/lib/interference';
 import { nowMs } from '@/lib/clock';
 import { seededRandom } from '@/lib/random';
 import { cn } from '@/lib/ui';
 
-const SESSION_SIZE = 8;
-
 /**
- * «Практика» → «Помилки» → «Типові помилки українців» (§19): вправа «Яке речення правильне?».
- * Після відповіді — картка з поясненням. Неправильна відповідь додає помилку в «Мої помилки»
+ * «Типові помилки українців» (§19): вправа «Яке речення правильне?» — усі категорії або одна.
+ * Після відповіді — пояснення з прикладами. Неправильна відповідь додає помилку в «Мої помилки»
  * (її там треба буде скласти з плиток), щоб вона повторилась пізніше.
  */
-export default function TypicalErrorsQuiz({ items, savedIds, seed }: { items: TypicalError[]; savedIds: string[]; seed: string }) {
-  const [category, setCategory] = useState<string | null>(null);
+export default function TypicalErrorsQuiz({
+  items,
+  category,
+  savedIds,
+  seed,
+}: {
+  items: TypicalError[];
+  /** Лише ця категорія; null — усі */
+  category: string | null;
+  savedIds: string[];
+  seed: string;
+}) {
   const [round, setRound] = useState(0);
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState<boolean | null>(null);
@@ -38,30 +48,18 @@ export default function TypicalErrorsQuiz({ items, savedIds, seed }: { items: Ty
     shownAtRef.current = Date.now(); // перше питання показане
   }, []);
 
-  const counts = useMemo(() => countByCategory(items), [items]);
-  // Новий набір — при зміні категорії або «Ще раз» (round); savedNow навмисно не в залежностях,
+  // Новий набір — після «Ще раз» (round); savedNow навмисно не в залежностях,
   // щоб набір не змінювався посеред сесії
   const session = useMemo(
     // seed від сервера: набір і варіанти однакові на сервері й у браузері (інакше помилка React #418)
-    () => pickQuiz(items, { category, exclude: savedNow, size: SESSION_SIZE, random: seededRandom(`${seed}:${category ?? 'all'}:${round}`) }),
+    () => pickQuiz(items, { category, exclude: savedNow, size: QUIZ_SIZE, random: seededRandom(`${seed}:${category ?? 'all'}:${round}`) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [items, category, round, seed],
   );
   const item = session[index];
   const options = useMemo(() => (item ? quizOptions(item, seededRandom(`${seed}:${item.id}:${round}`)) : []), [item, seed, round]);
 
-  if (items.length === 0) {
-    return (
-      <EmptyState
-        icon={<BookCheck className="size-6" aria-hidden="true" />}
-        title="Каталог помилок ще порожній"
-        text="Тут з’являться типові помилки українців у хорватській: оманливі слова, відмінки, порядок слів."
-      />
-    );
-  }
-
-  const restart = (nextCategory: string | null = category) => {
-    setCategory(nextCategory);
+  const restart = () => {
     setRound((r) => r + 1);
     setIndex(0);
     setChoice(null);
@@ -103,34 +101,10 @@ export default function TypicalErrorsQuiz({ items, savedIds, seed }: { items: Ty
     shownAtRef.current = Date.now();
   };
 
-  const chips = (
-    <div className="scroll-row scroll-fade -mx-5 flex gap-2 px-5 pb-1" role="group" aria-label="Категорія помилок">
-      {[{ category: null as string | null, count: items.length }, ...counts].map((c) => {
-        const active = c.category === category;
-        return (
-          <button
-            key={c.category ?? 'all'}
-            type="button"
-            aria-pressed={active}
-            onClick={() => restart(c.category)}
-            className={cn(
-              'flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-label transition-colors duration-150',
-              active ? 'border-primary bg-primary-soft text-primary-ink' : 'border-line bg-surface text-ink-muted hover:text-ink',
-            )}
-          >
-            <span aria-hidden="true">{c.category ? categoryIcon(c.category) : '✨'}</span>
-            {c.category ? categoryLabel(c.category) : 'Усі'} · {c.count}
-          </button>
-        );
-      })}
-    </div>
-  );
-
   // Підсумок
   if (!item) {
     return (
       <div className="flex flex-col gap-4">
-        {chips}
         <SessionDone
           correct={correctCount}
           total={session.length}
@@ -139,8 +113,8 @@ export default function TypicalErrorsQuiz({ items, savedIds, seed }: { items: Ty
               <Button block onClick={() => restart()}>
                 Ще раз
               </Button>
-              <Button block variant="secondary" href="/mistakes">
-                Мої помилки
+              <Button block variant="secondary" href={typicalHref('list', category)}>
+                До списку помилок
               </Button>
             </>
           }
@@ -153,26 +127,23 @@ export default function TypicalErrorsQuiz({ items, savedIds, seed }: { items: Ty
   }
 
   const spoken = isSpoken(item.category);
+  const audio = spoken ? spokenSample(item) : item.correct_text;
 
   return (
     <div className="flex flex-col gap-4">
-      {chips}
       <div className="flex items-center gap-3">
         <ProgressBar value={index} max={session.length} label="Прогрес вправи" className="flex-1" />
         <span className="font-heading text-label tabular-nums text-ink-muted">
-          {index + 1} / {session.length}
+          {index + 1} з {session.length}
         </span>
       </div>
 
-      <Card className="flex items-center gap-3">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-card bg-warning-soft text-2xl leading-none" aria-hidden="true">
-          {categoryIcon(item.category)}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-label text-ink-muted">{categoryLabel(item.category)}</p>
-          <p className="font-heading text-h3">{quizQuestion(item.category)}</p>
-        </div>
-      </Card>
+      <div>
+        <p className="text-label text-ink-muted">
+          <span aria-hidden="true">{categoryIcon(item.category)}</span> {categoryLabel(item.category)}
+        </p>
+        <h2 className="mt-1 font-heading text-h2">{quizQuestion(item.category)}</h2>
+      </div>
 
       <div className="flex flex-col gap-2" role="group" aria-label="Варіанти відповіді">
         {options.map((o) => {
@@ -205,8 +176,13 @@ export default function TypicalErrorsQuiz({ items, savedIds, seed }: { items: Ty
 
       {choice !== null && (
         <>
-          <FeedbackBanner kind={choice ? 'exact' : 'wrong'} expected={choice ? undefined : item.correct_text} />
-          <TypicalErrorCard error={item} heading={null} />
+          <FeedbackBanner kind={choice ? 'exact' : 'wrong'} expected={choice ? undefined : item.correct_text}>
+            {audio && <AudioButton text={audio} label={`Прослухати «${audio}»`} className="-my-2 -mr-2" />}
+          </FeedbackBanner>
+          <Card className="p-4">
+            <h3 className="mb-2 font-heading text-h3">{item.title_ua}</h3>
+            <TypicalErrorExplanation error={item} />
+          </Card>
           {saved === 'saved' && (
             <p className="text-label text-ink-muted" role="status">
               Додано в «Мої помилки» — повторимо пізніше.

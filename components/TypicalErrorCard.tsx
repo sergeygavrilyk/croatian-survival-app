@@ -2,12 +2,13 @@ import { CircleCheck, CircleX, Lightbulb } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import Hr from '@/components/ui/Hr';
 import AudioButton from '@/components/ui/AudioButton';
+import TypicalErrorExplanation from '@/components/TypicalErrorExplanation';
 import { categoryIcon, categoryLabel, isSpoken, spokenSample, type TypicalError } from '@/lib/interference';
 import { cn } from '@/lib/ui';
 
 /**
  * Картка типової помилки українців (§19): «неправильно» → «правильно», пояснення й приклади.
- * Використовується в уроці (етап «Граматика») і після відповіді у вправі «Типові помилки».
+ * Використовується в уроці (етап «Граматика») і на екрані теми граматики.
  * Стан передається іконкою й текстом, не лише кольором (§98).
  */
 export default function TypicalErrorCard({
@@ -59,23 +60,7 @@ export default function TypicalErrorCard({
         </div>
       </div>
 
-      <p className="text-body">{error.explanation_ua}</p>
-
-      {error.examples.length > 0 && (
-        <ul className="flex flex-col gap-1 border-t border-line pt-3">
-          {error.examples.map((ex) => (
-            <li key={ex.hr} className="flex items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <Hr as="p" className="text-body font-semibold">
-                  {ex.hr}
-                </Hr>
-                <p className="text-label font-normal text-ink-muted">{ex.ua}</p>
-              </div>
-              <AudioButton text={ex.hr} label={`Прослухати «${ex.hr}»`} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <TypicalErrorExplanation error={error} />
     </Card>
   );
 }
