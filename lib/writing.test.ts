@@ -108,6 +108,14 @@ test('diacriticHints: без повторів, не більше 5, правил
   assert.deepEqual(diacriticHints('doći', ['doći']), []);
 });
 
+test('diacriticHints: «vas» і «nas» — правильні слова, а «sto» замість «što» виправляємо', () => {
+  assert.deepEqual(diacriticHints('Molim Vas, nazovite nas', ['vaš broj', 'naš stan']), []);
+  assert.deepEqual(diacriticHints('Sto radi nasa susjeda?', ['Što radi naša susjeda?']), [
+    { written: 'Sto', correct: 'što' },
+    { written: 'nasa', correct: 'naša' },
+  ]);
+});
+
 test('переказ hr → ua: «головне» ховаємо до спроби, короткий заголовок, початок речення', () => {
   assert.equal(pointsHiddenUntilCheck(sign), true);
   assert.equal(mediationHeading(sign), 'Поясніть українською');

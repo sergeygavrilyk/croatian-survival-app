@@ -108,6 +108,12 @@ export function pointDone(words: readonly string[], point: WritingPoint, lang: W
   return point.keys.some((key) => key.every((stem) => stemMatches(words, stem, lang)));
 }
 
+/**
+ * «vas» і «nas» — часті правильні слова, а не «vaš» і «naš» без діакритик: їх не виправляємо.
+ * Інші пари (sto / što, zao / žao) лишаємо: там пропущена діакритика значно ймовірніша.
+ */
+const REAL_WITHOUT_MARKS: ReadonlySet<string> = new Set(['nas', 'vas']);
+
 export interface DiacriticHint {
   written: string;
   correct: string;
@@ -128,7 +134,7 @@ export function diacriticHints(text: string, vocabulary: readonly string[]): Dia
   const seen = new Set<string>();
   for (const raw of text.split(/[^\p{L}]+/u)) {
     const w = raw.toLowerCase();
-    if (!w || seen.has(w)) continue;
+    if (!w || seen.has(w) || REAL_WITHOUT_MARKS.has(w)) continue;
     seen.add(w);
     const correct = known.get(normalizeCroatian(w));
     if (correct && correct !== w) out.push({ written: raw, correct });
