@@ -3,9 +3,9 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { BookOpen, Check, ChevronDown, ChevronRight, ClipboardCheck, Dumbbell, Play, Puzzle, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, ChevronDown, ChevronRight, ClipboardCheck, Play, Puzzle, Sparkles } from 'lucide-react';
 import { assessmentSlug, type LevelTestLinks } from '@/lib/assessment';
-import { lessonsHref } from '@/lib/curriculum';
+import { currentLesson, lessonsHref, type CurrentLesson } from '@/lib/curriculum';
 import { grammarLevelHref, grammarReviewHref } from '@/lib/grammar';
 import { levelTabs } from '@/lib/level-tabs';
 import { assessmentIcon, levelStyle, moduleIcon } from '@/lib/levels';
@@ -51,7 +51,7 @@ export interface CurriculumLesson {
  * З 2026-10-27: угорі — «Граматика рівня», у кінці рівня — «Підсумок граматики» перед фінальною перевіркою.
  * Кожен рівень — свій колір, кожен модуль — тематична іконка (lib/levels.ts, рішення власника 2026-10-20).
  * З 2026-10-21 дані бере сервер (app/lessons/page.tsx, §75): рівень — в адресі (?level=A1),
- * тут — лише розгортання модулів. Офлайн (§76) — сторінку, як і решту, кешує PWA.
+ * тут — лише розгортання модулів. З 2026-12-23 модуль, у якому людина зараз, — першим, карткою «Ви тут» з кнопкою. Офлайн (§76) — сторінку, як і решту, кешує PWA.
  */
 export default function LessonsView({
   level: activeLevel,
@@ -61,6 +61,7 @@ export default function LessonsView({
   unitsByModule,
   lessonsByUnit,
   completedIds: completed,
+  progressFailed,
   tests,
   failed,
 }: {
@@ -73,15 +74,20 @@ export default function LessonsView({
   unitsByModule: Record<string, CurriculumUnit[]>;
   lessonsByUnit: Record<string, CurriculumLesson[]>;
   completedIds: string[];
+  /** Прогрес не завантажився — не вгадуємо, де людина */
+  progressFailed: boolean;
   /** Опубліковані перевірки рівня (з бази) */
   tests: LevelTestLinks;
   failed: boolean;
 }) {
   const router = useRouter();
   const [, startRetry] = useTransition();
-  // Перший модуль рівня розгорнуто, як і раніше
-  const [expandedModuleId, setExpandedModuleId] = useState<string | null>(modules[0]?.id ?? null);
   const completedIds = new Set(completed);
+  const current = progressFailed ? null : currentLesson(modules.map((m) => m.id), unitsByModule, lessonsByUnit, completedIds);
+  const here = modules.find((m) => m.id === current?.moduleId);
+  const ordered = here ? [here, ...modules.filter((m) => m !== here)] : modules;
+  // Розгорнуто перший у списку: де людина зараз, а якщо рівень пройдено — перший модуль рівня
+  const [expandedModuleId, setExpandedModuleId] = useState<string | null>(ordered[0]?.id ?? null);
 
   const assessed = tests.any;
   const lv = levelStyle(activeLevel);
@@ -89,6 +95,7 @@ export default function LessonsView({
     <ModuleCard
       key={mod.id}
       mod={mod}
+      current={mod === here ? current : null}
       isExpanded={mod.id === expandedModuleId}
       onToggle={() => setExpandedModuleId(mod.id === expandedModuleId ? null : mod.id)}
       unitsByModule={unitsByModule}
@@ -101,18 +108,12 @@ export default function LessonsView({
   return (
     <div className="min-h-screen pb-28">
       <header className="mx-auto flex max-w-2xl flex-col gap-4 px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="font-heading text-h1">Уроки</h1>
-            <p className={cn('text-label', lv.ink)}>
-              {activeLevel} · {lv.name}
-            </p>
-            <p className="text-label font-normal text-ink-muted">{lv.goal}</p>
-          </div>
-          <Button href="/trainer" variant="secondary" size="sm">
-            <Dumbbell className="size-4" aria-hidden="true" />
-            Тренажер
-          </Button>
+        <div>
+          <h1 className="font-heading text-h1">Уроки</h1>
+          <p className={cn('text-label', lv.ink)}>
+            {activeLevel} · {lv.name}
+          </p>
+          <p className="text-label font-normal text-ink-muted">{lv.goal}</p>
         </div>
         <OfflinePendingNote className="items-start" />
 
@@ -172,7 +173,7 @@ export default function LessonsView({
               )}
             </div>
 
-            {modules.map((mod) => moduleCard(mod))}
+            {ordered.map((mod) => moduleCard(mod))}
 
             <div className="mt-2 flex items-center gap-3" aria-hidden="true">
               <span className="h-px flex-1 bg-line-strong" />
@@ -230,9 +231,10 @@ export default function LessonsView({
   );
 }
 
-/** Модуль: картка з прогресом, розгортається в юніти й уроки. */
+/** Модуль: картка з прогресом, розгортається в юніти й уроки. `current` — картка «Ви тут» з кнопкою наступного уроку. */
 function ModuleCard({
   mod,
+  current,
   isExpanded,
   onToggle,
   unitsByModule,
@@ -241,6 +243,7 @@ function ModuleCard({
   tests,
 }: {
   mod: CurriculumModule;
+  current: CurrentLesson | null;
   isExpanded: boolean;
   onToggle: () => void;
   unitsByModule: Record<string, CurriculumUnit[]>;
@@ -260,8 +263,9 @@ function ModuleCard({
     <div
       key={mod.id}
       className={cn(
-        'overflow-hidden rounded-card border bg-surface shadow-sm transition-colors duration-150',
-        isExpanded ? lv.line : 'border-line',
+        'overflow-hidden bg-surface shadow-sm transition-colors duration-150',
+        current ? 'rounded-hero border-2' : 'rounded-card border',
+        current || isExpanded ? lv.line : 'border-line',
       )}
     >
       <button
@@ -283,13 +287,13 @@ function ModuleCard({
           )}
         </span>
         <span className="min-w-0 flex-1">
-          <span className={cn('flex flex-wrap items-center gap-2 text-caption uppercase tracking-wide', lv.ink)}>
-                {head.kicker}
+          <span className={cn('flex flex-wrap items-center gap-2 text-caption', current ? 'font-semibold' : 'uppercase tracking-wide', lv.ink)}>
+                {current ? `${current.started ? 'Ви тут' : 'Почніть звідси'} · модуль ${mod.level_code}.${mod.order_index}` : head.kicker}
                 {moduleTrack(mod.track) === 'adult' && (
                   <span className="rounded-full bg-ink px-2 py-0.5 text-surface">18+</span>
                 )}
               </span>
-          <span className="block font-heading text-h3 break-words line-clamp-2">{head.title}</span>
+          <span className={cn('block font-heading break-words line-clamp-2', current ? 'text-h2' : 'text-h3')}>{head.title}</span>
           {head.subtitle && (
             <Hr className="block text-label font-normal text-ink-muted line-clamp-1">{head.subtitle}</Hr>
           )}
@@ -313,6 +317,15 @@ function ModuleCard({
           aria-hidden="true"
         />
       </button>
+
+      {current && (
+        <div className="px-4 pb-4">
+          <Button href={`/lesson/${current.lessonId}`} block>
+            {current.started ? 'Продовжити урок' : 'Почати перший урок'}
+            <ArrowRight className="size-5" aria-hidden="true" />
+          </Button>
+        </div>
+      )}
 
       {isExpanded && (
         <div id={panelId} className="animate-fade-in-up border-t border-line p-4">

@@ -25,6 +25,7 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
   let unitsByModule: Record<string, CurriculumUnit[]> = {};
   let lessonsByUnit: Record<string, CurriculumLesson[]> = {};
   let completedIds: string[] = [];
+  let progressFailed = false;
   let tests: LevelTestLinks = { any: false, final: false, moduleIds: [] };
   let levels: LevelCode[] = [];
   let failed = false;
@@ -90,6 +91,7 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
 
     unitsByModule = groupByParent(moduleIds, units, 'module_id');
     lessonsByUnit = groupByParent(unitIds, (lessonsRes.data ?? []) as CurriculumLesson[], 'unit_id');
+    progressFailed = Boolean(progressRes.error);
     completedIds = ((progressRes.error ? [] : progressRes.data) ?? []).map((row) => (row as { lesson_id: string }).lesson_id);
   } catch (err) {
     console.error('Помилка завантаження уроків:', err instanceof Error ? err.message : err);
@@ -106,6 +108,7 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
       unitsByModule={unitsByModule}
       lessonsByUnit={lessonsByUnit}
       completedIds={completedIds}
+      progressFailed={progressFailed}
       tests={tests}
       failed={failed}
     />
