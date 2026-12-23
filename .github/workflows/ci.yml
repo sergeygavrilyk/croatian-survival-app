@@ -91,7 +91,7 @@ jobs:
   e2e-browsers:
     name: E2E без входу в інших браузерах (Android 360 px, iPhone)
     # Паралельно з `app`: ті самі сценарії без входу з тегом @ui у Chromium (360 px, темна тема, процесор ×4)
-    # і WebKit (iPhone). Поки не в обов'язкових перевірках правила «Protect main» (рішення власника 2026-12-10).
+    # і WebKit (iPhone). З 2026-12-23 — обов'язкова перевірка правила «Protect main» (назву роботи не змінювати).
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
