@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildDeck, deckDueCount, deckKey, DECK_SIZE, dueAtFromRow, dueSession, dueTomorrow, isTrainerDeck, pickSession, rateInDeck, srsFromRow,
+  buildDeck, cefrFromRow, deckDueCount, deckKey, DECK_SIZE, dueAtFromRow, dueSession, dueTomorrow, isTrainerDeck, levelsWithDue, pickSession, rateInDeck, srsFromRow,
   type DeckEntry, type TrainerDeck,
   visibleProgress,
 } from './trainer-deck.ts';
@@ -136,4 +136,14 @@ test('скільки слів завтра: від «зараз» до кінц�
   assert.equal(dueTomorrow([], now), 0);
   // Щойно згадане вперше слово — завтра
   assert.equal(dueTomorrow([scheduleReview(NEW_CARD, true, now).nextReviewDate.getTime()], now), 1);
+});
+
+test('вибір рівня: лише рівні зі словами людини, за порядком, скільки чекає на кожному', () => {
+  const now = NOW.getTime();
+  const words = [entry(1, -HOUR, 'A1'), entry(2, HOUR, 'A0'), entry(3, -HOUR, 'A1'), entry(4, -HOUR, null)];
+  assert.deepEqual(levelsWithDue(words, now), [{ level: 'A0', due: 0 }, { level: 'A1', due: 2 }]);
+  assert.deepEqual(levelsWithDue([], now), []);
+  assert.equal(cefrFromRow({ lexemes: { register: 'standard', cefr: 'A2' } }), 'A2');
+  assert.equal(cefrFromRow({ lexemes: [{ cefr: 'A1' }] }), 'A1');
+  assert.equal(cefrFromRow({ lexemes: null }), null);
 });
