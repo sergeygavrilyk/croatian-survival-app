@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   apiCacheRule,
+  dialogueCacheRule,
   PAGE_CACHE_MAX_AGE_SECONDS,
   PAGE_CACHE_MAX_ENTRIES,
   PAGE_CACHE_NAMES,
@@ -103,4 +104,17 @@ test('правило «apis» замінює стандартне; звук /api
   assert.equal(api('/api/auth/callback', req('navigate')), false);
   assert.equal(api('/lesson/x', req('navigate')), false);
   assert.equal(api('/api/vitals', req('cors'), false), false, 'чужий сайт');
+});
+
+test('діалоги «Ситуацій»: свій кеш на 200 діалогів і 30 днів, лише повні відповіді; уроків і решти API не стосується', () => {
+  const rule = asInServiceWorker(dialogueCacheRule);
+  assert.equal(rule('/api/dialogues/c0000000-0000-0000-0000-000000000001', req('cors')), true);
+  assert.equal(rule('/api/dialogues/c0000000-0000-0000-0000-000000000001', req('cors'), false), false, 'чужий сайт');
+  for (const path of ['/api/vitals', '/api/tts?text=kava', '/situations/basics', '/lesson/x']) assert.equal(rule(path, req('cors')), false, path);
+  assert.deepEqual(dialogueCacheRule.options, {
+    cacheName: 'dialogues',
+    networkTimeoutSeconds: 5,
+    expiration: { maxEntries: 200, maxAgeSeconds: 30 * 24 * 60 * 60 },
+    cacheableResponse: { statuses: [200] },
+  });
 });

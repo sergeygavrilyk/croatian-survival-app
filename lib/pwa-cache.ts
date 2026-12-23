@@ -96,6 +96,23 @@ export const pageCacheRules: PageCacheRule[] = [
 ];
 
 /**
+ * Репліки діалогів «Ситуацій» (lib/dialogue-lines.ts): діалог, відкритий раз з інтернетом, відкривається й без нього —
+ * 30 днів, до 200 останніх. У `apis` вони витісняли б одне одного (там лише 16 відповідей на добу). Лише повні відповіді
+ * (200): «немає» чи збій у кеш не потрапляють. Вихід з акаунта кеш не чистить: діалоги для всіх однакові.
+ */
+export const dialogueCacheRule = {
+  urlPattern: ({ url, sameOrigin }: UrlPatternArgs) => sameOrigin && url.pathname.startsWith('/api/dialogues/'),
+  handler: 'NetworkFirst' as const,
+  method: 'GET' as const,
+  options: {
+    cacheName: 'dialogues',
+    networkTimeoutSeconds: PAGE_NETWORK_TIMEOUT_SECONDS,
+    expiration: { maxEntries: PAGE_CACHE_MAX_ENTRIES, maxAgeSeconds: PAGE_CACHE_MAX_AGE_SECONDS },
+    cacheableResponse: { statuses: [200] },
+  },
+};
+
+/**
  * Запити до /api/ — як у стандартному правилі `apis`, яке це замінює (та сама назва кешу), але без /api/tts: звук
  * програвач бере напряму з мережі. Він просить файл частинами (Range → 206), а копія цілого файлу з кешу service worker
  * на iPhone не грає; офлайн звуку однаково немає (§76). Без /api/stt: дозвіл на розпізнавання має бути свіжим.

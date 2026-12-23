@@ -3,7 +3,7 @@ import withPWAInit from "@ducanh2912/next-pwa";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import packageJson from "./package.json";
 import { buildAppVersion } from "./lib/app-version.ts";
-import { apiCacheRule, pageCacheRules } from "./lib/pwa-cache.ts";
+import { apiCacheRule, dialogueCacheRule, pageCacheRules } from "./lib/pwa-cache.ts";
 import { securityHeaders } from "./lib/security-headers.ts";
 import { serverActionKey } from "./lib/server-action-key.ts";
 
@@ -24,7 +24,7 @@ const withPWA = withPWAInit({
   extendDefaultRuntimeCaching: true,
   workboxOptions: {
     disableDevLogs: true,
-    runtimeCaching: [...pageCacheRules, apiCacheRule],
+    runtimeCaching: [...pageCacheRules, dialogueCacheRule, apiCacheRule],
   },
 });
 

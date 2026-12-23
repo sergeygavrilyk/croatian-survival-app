@@ -2,22 +2,27 @@
 
 import { useEffect, useRef } from 'react';
 import { ArrowRight, ChevronRight, Eye, EyeOff } from 'lucide-react';
+import { dialogueStore, useDialogueTurns } from '@/components/useDialogueTurns';
+import { useOnline } from '@/components/useOnline';
 import AudioButton from '@/components/ui/AudioButton';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
+import ErrorState from '@/components/ui/ErrorState';
 import Hr from '@/components/ui/Hr';
 import LevelBadge from '@/components/ui/LevelBadge';
 import PageHeader from '@/components/ui/PageHeader';
+import Skeleton from '@/components/ui/Skeleton';
+import type { DialogueTurn } from '@/lib/dialogue-lines';
 import { levelStyle } from '@/lib/levels';
 import { groupByLevel } from '@/lib/situations';
 import { cn } from '@/lib/ui';
 
+/** Рядок списку: лише назва. Репліки приходять, коли діалог відкрили (lib/dialogue-lines.ts). */
 export interface SituationDialogue {
   id: string;
   title_ua: string | null;
   title_hr: string | null;
   level: string | null;
-  turns: Array<{ id: string; speaker_name: string; hr_text: string; ua_translation: string }>;
 }
 
 /** id рядка діалогу в списку — туди повертається фокус після «Назад». */
@@ -39,6 +44,9 @@ export function DialogueTitles({ dialogues, onOpen }: { dialogues: SituationDial
                   <button
                     type="button"
                     id={dialogueRowId(d.id)}
+                    // Мишка над рядком чи палець торкнувся — репліки вже в дорозі
+                    onPointerEnter={() => dialogueStore.preload(d.id)}
+                    onPointerDown={() => dialogueStore.preload(d.id)}
                     onClick={() => onOpen(d.id)}
                     className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 hover:bg-surface-muted focus-visible:-outline-offset-2"
                   >
@@ -65,6 +73,7 @@ export function DialogueTitles({ dialogues, onOpen }: { dialogues: SituationDial
 /** Один діалог: репліки-хмаринки, переклад можна сховати, внизу — наступний діалог списку. */
 export function DialogueScreen({
   dialogue,
+  initialTurns,
   next,
   showTranslation,
   onToggleTranslation,
@@ -72,6 +81,8 @@ export function DialogueScreen({
   onNext,
 }: {
   dialogue: SituationDialogue;
+  /** Репліки із сервера — коли сторінку відкрито одразу на цьому діалозі (`?d=<id>`) */
+  initialTurns: DialogueTurn[] | null;
   /** Наступний у списку (з урахуванням вибраного рівня); null — останній */
   next: SituationDialogue | null;
   showTranslation: boolean;
@@ -86,8 +97,17 @@ export function DialogueScreen({
     main.current?.focus({ preventScroll: true });
   }, [dialogue.id]);
 
+  const { turns, failed, retry } = useDialogueTurns(dialogue.id, initialTurns);
+  const online = useOnline();
+  const ready = turns !== null;
+  const nextId = next?.id ?? null;
+  // Наступний діалог — наперед, щоб «Далі» відкривало одразу
+  useEffect(() => {
+    if (ready && nextId) dialogueStore.preload(nextId);
+  }, [ready, nextId]);
+
   const title = dialogue.title_ua || dialogue.title_hr || 'Діалог';
-  const speakers = [...new Set(dialogue.turns.map((t) => t.speaker_name))];
+  const speakers = [...new Set(turns?.map((t) => t.speaker_name))];
 
   return (
     <div className="min-h-screen pb-28">
@@ -108,25 +128,21 @@ export function DialogueScreen({
           </Button>
         </div>
 
-        <ol className="flex flex-col gap-3">
-          {dialogue.turns.map((t) => {
-            const right = speakers.indexOf(t.speaker_name) % 2 === 1;
-            return (
-              <li key={t.id} className={cn('flex flex-col', right ? 'items-end' : 'items-start')}>
-                <span className="mb-1 px-1 text-caption text-ink-muted">{t.speaker_name}</span>
-                <div className={cn('flex max-w-[90%] items-start gap-2 rounded-card px-4 py-3', right ? 'bg-primary-soft' : 'bg-surface-muted')}>
-                  <div className="min-w-0">
-                    <Hr as="p" className="text-body-lg break-words">
-                      {t.hr_text}
-                    </Hr>
-                    {showTranslation && <p className="mt-0.5 text-label font-normal text-ink-muted">{t.ua_translation}</p>}
-                  </div>
-                  <AudioButton text={t.hr_text} className="-mr-2 -mt-1" />
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+        {turns ? (
+          <DialogueLines turns={turns} speakers={speakers} showTranslation={showTranslation} />
+        ) : failed ? (
+          <ErrorState
+            title={online ? 'Не вдалося завантажити діалог' : 'Цей діалог відкриється з інтернетом'}
+            text={
+              online
+                ? 'Перевірте інтернет і спробуйте ще раз.'
+                : 'Без мережі працюють діалоги, які ви вже відкривали, і всі діалоги збережених уроків.'
+            }
+            onRetry={retry}
+          />
+        ) : (
+          <LinesLoading />
+        )}
 
         {next ? (
           <Button variant="secondary" block className="mt-6" onClick={() => onNext(next.id)}>
@@ -139,6 +155,42 @@ export function DialogueScreen({
           </Button>
         )}
       </main>
+    </div>
+  );
+}
+
+function DialogueLines({ turns, speakers, showTranslation }: { turns: DialogueTurn[]; speakers: string[]; showTranslation: boolean }) {
+  return (
+    <ol className="flex flex-col gap-3">
+      {turns.map((t) => {
+        const right = speakers.indexOf(t.speaker_name) % 2 === 1;
+        return (
+          <li key={t.id} className={cn('flex flex-col', right ? 'items-end' : 'items-start')}>
+            <span className="mb-1 px-1 text-caption text-ink-muted">{t.speaker_name}</span>
+            <div className={cn('flex max-w-[90%] items-start gap-2 rounded-card px-4 py-3', right ? 'bg-primary-soft' : 'bg-surface-muted')}>
+              <div className="min-w-0">
+                <Hr as="p" className="text-body-lg break-words">
+                  {t.hr_text}
+                </Hr>
+                {showTranslation && t.ua_translation && <p className="mt-0.5 text-label font-normal text-ink-muted">{t.ua_translation}</p>}
+              </div>
+              <AudioButton text={t.hr_text} className="-mr-2 -mt-1" />
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Місце під репліки, поки вони їдуть: сторінка не стрибає. */
+function LinesLoading() {
+  return (
+    <div role="status" className="flex flex-col gap-3">
+      <span className="sr-only">Завантаження діалогу…</span>
+      {[0, 1, 2, 3].map((i) => (
+        <Skeleton key={i} className={cn('h-20 w-3/4', i % 2 === 1 && 'self-end')} />
+      ))}
     </div>
   );
 }

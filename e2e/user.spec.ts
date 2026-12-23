@@ -484,8 +484,12 @@ test('ситуація: діалоги — спершу назви; відкри
   await row.click();
   await expect(page).toHaveURL(new RegExp(`\\?d=${id}$`));
   await expect(page.getByRole('tab')).toHaveCount(0);
+  // Репліки приходять, коли діалог відкрили, — рівно стільки, скільки їх у базі
   const lines = page.locator('main ol > li');
-  expect(await lines.count()).toBeGreaterThan(1);
+  await expect(lines.nth(1)).toBeVisible();
+  const answer = (await (await page.request.get(`/api/dialogues/${id}`)).json()) as { total: number; turns: unknown[] };
+  expect(answer.turns).toHaveLength(answer.total);
+  await expect(lines).toHaveCount(answer.total);
   const translation = lines.first().locator('p').nth(1);
   await expect(translation).toBeVisible();
   await page.getByRole('button', { name: 'Без перекладу' }).click();
@@ -499,11 +503,42 @@ test('ситуація: діалоги — спершу назви; відкри
   await expect(page.getByRole('tab', { name: /^Діалоги/, selected: true })).toBeVisible();
   await expect(rows.nth(9)).toBeFocused();
 
-  // За посиланням: «Назад» у шапці веде до списку, а не з ситуації
+  // За посиланням репліки вже на сторінці, без окремого запиту; «Назад» у шапці веде до списку, а не з ситуації
+  const asked: string[] = [];
+  page.on('request', (r) => r.url().endsWith(`/api/dialogues/${id}`) && asked.push(r.url()));
   await page.goto(`/situations/basics?d=${id}`);
+  await expect(lines).toHaveCount(answer.total);
+  expect(asked).toEqual([]);
   await page.getByRole('button', { name: 'Назад' }).click();
   await expect(rows.nth(8)).toBeVisible();
   await expect(page).toHaveURL(/\/situations\/basics$/);
+});
+
+test('ситуація: репліки не прийшли або прийшли не всі — повідомлення й «Спробувати ще раз», а не обрізаний діалог', async ({ page }) => {
+  let broken: 'cut' | 'down' | null = 'cut';
+  await page.route('**/api/dialogues/*', async (route) => {
+    if (broken === 'down') return route.abort('internetdisconnected');
+    if (!broken) return route.continue();
+    const res = await route.fetch();
+    const body = (await res.json()) as { total: number; turns: unknown[] };
+    return route.fulfill({ response: res, json: { ...body, turns: body.turns.slice(0, -1) } });
+  });
+  await page.goto('/situations/basics');
+  await page.getByRole('tab', { name: /^Діалоги/ }).click();
+  await page.locator('button[id^="dialogue-"]').first().click();
+  const failed = page.getByRole('heading', { name: 'Не вдалося завантажити діалог' });
+  const lines = page.locator('main ol > li');
+  await expect(failed, 'бракує останньої репліки').toBeVisible();
+  await expect(lines).toHaveCount(0);
+
+  broken = 'down';
+  await page.getByRole('button', { name: 'Спробувати ще раз' }).click();
+  await expect(failed, 'немає зв’язку').toBeVisible();
+
+  broken = null;
+  await page.getByRole('button', { name: 'Спробувати ще раз' }).click();
+  await expect(lines.nth(1)).toBeVisible();
+  await expect(failed).toBeHidden();
 });
 
 test('ситуація: фрази фільтруються за рівнем, «Перевір себе» — лише вибрані', async ({ page }) => {
@@ -1029,6 +1064,97 @@ test('офлайн наперед (§76): наступні уроки модул
     await context.setOffline(false);
   }
 });
+
+test('діалоги без інтернету (§76): в уроках — усі, в ситуації — відкриті раніше', async ({ page, context, request }) => {
+  test.slow();
+  const sw = await request.get('/sw.js');
+  test.skip(!sw.ok(), 'PWA вимкнено (npm run dev) — офлайн перевіряємо лише у збірці: npm run e2e');
+
+  await page.goto('/lessons');
+  await waitForServiceWorker(page);
+  await page.evaluate(() => localStorage.removeItem('cs_offline_prefetch_v1'));
+
+  // Урок відкрили лише на вступі, до діалогів не дійшли; наступний урок телефон зберіг сам
+  const lessonPath = `/lesson/${TEST_LESSON_ID}`;
+  await page.goto(lessonPath);
+  await expect(page.getByRole('button', { name: 'Почати урок' }).or(page.getByRole('button', { name: 'Почати спочатку' }))).toBeVisible();
+  const dialogues = await page.evaluate((key) => {
+    const raw = localStorage.getItem(key);
+    const data = raw ? (JSON.parse(raw) as { data?: { dialogues?: { lines: { hr_text: string }[] }[] } }).data : undefined;
+    return (data?.dialogues ?? []).map((d) => d.lines.map((l) => l.hr_text));
+  }, `cs_offline_lesson_${TEST_LESSON_ID}`);
+  expect(dialogues.length, 'діалоги уроку').toBeGreaterThan(0);
+  const savedLessons = () =>
+    page.evaluate(
+      async (self) => (await (await caches.open('pages')).keys()).map((k) => new URL(k.url).pathname).filter((p) => p.startsWith('/lesson/') && p !== self),
+      lessonPath,
+    );
+  await expect.poll(async () => (await savedLessons()).length, { timeout: 30_000, message: 'наступний урок у кеші' }).toBeGreaterThan(0);
+  const nextLesson = (await savedLessons())[0];
+
+  // У ситуації відкрили один діалог
+  await page.goto('/situations/basics');
+  await page.getByRole('tab', { name: /^Діалоги/ }).click();
+  const rows = page.locator('button[id^="dialogue-"]');
+  const openedId = (await rows.first().getAttribute('id'))!;
+  await rows.first().click();
+  const lines = page.locator('main ol > li');
+  await expect(lines.nth(1)).toBeVisible();
+  const lineCount = await lines.count();
+  await expect
+    .poll(() => page.evaluate(async () => (await (await caches.open('dialogues')).keys()).length), { message: 'репліки в кеші' })
+    .toBeGreaterThan(0);
+  await page.close();
+
+  await context.setOffline(true);
+  try {
+    // Урок, який відкривали: кожен діалог, кожна репліка
+    const opened = await context.newPage();
+    await opened.goto(lessonPath);
+    await openLessonDialogue(opened);
+    for (const [i, expected] of dialogues.entries()) {
+      await expect(opened.getByText(`Діалог ${i + 1} з ${dialogues.length}`)).toBeVisible();
+      const shown = opened.locator('main ol > li p[lang="hr"]');
+      await expect(shown).toHaveText(expected);
+      if (i + 1 < dialogues.length) await stepTo(opened, 'Наступний діалог', opened.getByText(`Діалог ${i + 2} з ${dialogues.length}`));
+    }
+    await opened.close();
+
+    // Урок, якого ще не відкривали: діалоги теж є
+    const ahead = await context.newPage();
+    await ahead.goto(nextLesson);
+    await openLessonDialogue(ahead);
+    await expect(ahead.locator('main ol > li').nth(1), `${nextLesson}: діалог без мережі`).toBeVisible();
+    await ahead.close();
+
+    // Ситуація: відкритий раніше діалог — повний; невідкритий — зрозуміле повідомлення
+    const situation = await context.newPage();
+    await situation.goto('/situations/basics');
+    await situation.getByRole('tab', { name: /^Діалоги/ }).click();
+    await situation.locator(`[id="${openedId}"]`).click();
+    await expect(situation.locator('main ol > li')).toHaveCount(lineCount);
+    await situation.getByRole('button', { name: 'Назад' }).click();
+    await situation.locator('button[id^="dialogue-"]').last().click();
+    await expect(situation.getByRole('heading', { name: 'Цей діалог відкриється з інтернетом' })).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+/** Від вступу уроку через слова до першого діалогу. */
+async function openLessonDialogue(page: Page) {
+  await page.getByRole('button', { name: /^(Почати урок|Почати спочатку)$/ }).click();
+  await expect(page.getByRole('heading', { name: 'Слова уроку' })).toBeVisible();
+  await stepTo(page, 'Далі', page.getByText(/^Діалог 1 з \d+$/));
+}
+
+/** Головна кнопка кроку уроку. Другий дотик < 350 мс урок навмисно не рахує, тож за потреби натискаємо ще раз. */
+async function stepTo(page: Page, button: string, target: Locator) {
+  await expect(async () => {
+    if (!(await target.isVisible())) await page.getByRole('button', { name: button, exact: true }).click();
+    await expect(target).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
+}
 
 test('оновлення застосунку (§76): збережені сторінки оновлюються самі й відкриваються без інтернету', async ({ page, context, request }) => {
   test.slow();

@@ -3,30 +3,35 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
 import { isSituationCode, situationInfo } from '@/lib/situations';
 import { getScenario } from '@/lib/roleplay';
+import { isDialogueId } from '@/lib/dialogue-lines';
+import { readDialogueTurns } from '@/lib/dialogue-lines-repo-supabase';
 import { newSeed } from '@/lib/random';
 import { PREFETCH_HEADER, isPrefetchRequest } from '@/lib/offline-prefetch';
 import SituationView, { type SituationDialogue, type SituationPhrase } from '@/components/SituationView';
 
-type Params = { params: Promise<{ code: string }> };
+type Params = { params: Promise<{ code: string }>; searchParams: Promise<{ d?: string | string[] }> };
 
-export async function generateMetadata({ params }: Params) {
+export async function generateMetadata({ params }: Pick<Params, 'params'>) {
   const { code } = await params;
   return { title: `${isSituationCode(code) ? situationInfo(code).label : 'Ситуація'} · Croatia survival` };
 }
 
 /**
- * Ситуація: фрази й діалоги однієї теми (docs/DESIGN_SYSTEM.md §9.4). Лише PUBLISHED.
+ * Ситуація: фрази й назви діалогів однієї теми (docs/DESIGN_SYSTEM.md §9.4). Лише PUBLISHED.
+ * Репліки сторінка не вантажить: вони приходять, коли діалог відкрили (/api/dialogues/<id>); відкрито одразу за
+ * посиланням (`?d=<id>`) — репліки цього діалогу вже на сторінці.
  * Збереження наперед для офлайну (§76, рішення власника 2026-11-16: «всі фрази всіх ситуацій»): запит із
  * заголовком X-Offline-Prefetch отримує сторінку лише з фразами, а діалоги — числом (вони лише з інтернетом).
- * Відкрита онлайн сторінка — повна і в кеші замінює цю копію.
+ * Відкрита онлайн сторінка — з назвами діалогів і в кеші замінює цю копію.
  */
-export default async function SituationPage({ params }: Params) {
+export default async function SituationPage({ params, searchParams }: Params) {
   const { code } = await params;
+  const { d } = await searchParams;
   if (!isSituationCode(code)) notFound();
   if (isPrefetchRequest((await headers()).get(PREFETCH_HEADER))) return phrasesOnlyPage(code);
 
   const supabase = await createClient();
-  const [phrasesRes, convRes] = await Promise.all([
+  const [phrasesRes, convRes, openedTurns] = await Promise.all([
     supabase
       .from('phrases')
       .select('id, text_hr, ukrainian_translation, cefr')
@@ -42,23 +47,13 @@ export default async function SituationPage({ params }: Params) {
       // спершу простіші (A0 → A1), а в межах рівня — за порядком уроків
       .order('level', { ascending: true, nullsFirst: false })
       .order('order_index', { ascending: true }),
+    // Необов'язково: збій — екран сам спробує ще раз через /api/dialogues
+    isDialogueId(d) ? readDialogueTurns(supabase, d).then((turns) => turns && { id: d, turns }, () => null) : null,
   ]);
 
-  const conversations = convRes.data ?? [];
-  const turnsRes = conversations.length
-    ? await supabase
-        .from('conversation_turns')
-        .select('id, conversation_id, speaker_name, hr_text, ua_translation, order_index')
-        .in('conversation_id', conversations.map((c) => c.id))
-        .order('order_index', { ascending: true })
-    : { data: [], error: null };
-
-  const loadError = Boolean(phrasesRes.error || convRes.error || turnsRes.error);
+  const loadError = Boolean(phrasesRes.error || convRes.error);
   const phrases: SituationPhrase[] = phrasesRes.data ?? [];
-  const dialogues: SituationDialogue[] = conversations.map((c) => ({
-    ...c,
-    turns: (turnsRes.data ?? []).filter((t) => t.conversation_id === c.id),
-  }));
+  const dialogues: SituationDialogue[] = convRes.data ?? [];
 
   if (!loadError && phrases.length === 0 && dialogues.length === 0) notFound();
 
@@ -68,6 +63,7 @@ export default async function SituationPage({ params }: Params) {
       situation={situationInfo(code)}
       phrases={phrases}
       dialogues={dialogues}
+      openedTurns={openedTurns}
       loadError={loadError}
       roleplay={scenario ? { goalUa: scenario.goalUa } : null}
       seed={newSeed()}
