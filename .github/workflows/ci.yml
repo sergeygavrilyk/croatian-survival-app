@@ -91,7 +91,7 @@ jobs:
   e2e-browsers:
     name: E2E без входу в інших браузерах (Android 360 px, iPhone)
     # Паралельно з `app`: ті самі сценарії без входу з тегом @ui у Chromium (360 px, темна тема, процесор ×4)
-    # і WebKit (iPhone). З 2026-12-23 — обов'язкова перевірка правила «Protect main» (назву роботи не змінювати).
+    # і WebKit (iPhone, iPad). З 2026-12-23 — обов'язкова перевірка правила «Protect main» (назву роботи не змінювати).
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -145,8 +145,8 @@ jobs:
           sudo apt-get autoclean -q > /dev/null
           sudo rm -rf "$DEBS/partial" "$DEBS/lock"
           sudo chown -R "$(id -u):$(id -g)" "$DEBS"
-      - name: E2E без входу (Android 360 px, iPhone)
-        run: npx playwright test --project=smoke-android-360 --project=smoke-iphone
+      - name: E2E без входу (Android 360 px, iPhone, iPad)
+        run: npx playwright test --project=smoke-android-360 --project=smoke-iphone --project=smoke-ipad
       - name: Звіт E2E (якщо впало)
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

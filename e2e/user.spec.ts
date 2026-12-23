@@ -192,6 +192,18 @@ test('вкладки на телефоні 360 px: сторінка не шир�
   }
 });
 
+test('планшет і повернутий телефон: вкладки не ширші за екран, нижню панель видно всю', async ({ page }) => {
+  for (const [width, height] of [[810, 1080], [1080, 810], [740, 360]]) {
+    await page.setViewportSize({ width, height });
+    for (const path of ['/', '/lessons', '/trainer', '/dictionary', '/situations', '/profile']) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path}, ${width} px`).toBeLessThanOrEqual(width);
+      await expect(page.getByRole('navigation', { name: 'Головна навігація' }).getByRole('link', { name: 'Профіль' })).toBeInViewport({ ratio: 1 });
+    }
+  }
+});
+
 test('«Типові помилки»: список з поясненнями → категорія → вправа з неї → назад до категорії; телефон і планшет', async ({ page }) => {
   for (const [width, height] of [[360, 740], [820, 1180], [1180, 820]]) {
     await page.setViewportSize({ width, height });

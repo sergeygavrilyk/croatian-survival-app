@@ -34,7 +34,7 @@ export default defineConfig({
   projects: [
     { name: 'smoke', testMatch: /smoke\.spec\.ts/ },
     // Інші браузери й ширини — лише сценарії зі сторінкою (тег @ui), без входу. Тримаємо за рушієм і шириною,
-    // а не за моделями телефонів: Android 360 px (Chromium, темна тема, процесор ×4) і iPhone (WebKit — усі браузери на iOS).
+    // а не за моделями телефонів: Android 360 px (Chromium, темна тема, процесор ×4), iPhone і iPad (WebKit — усі браузери на iOS).
     {
       name: 'smoke-android-360',
       testMatch: /smoke\.spec\.ts/,
@@ -47,6 +47,13 @@ export default defineConfig({
       testMatch: /smoke\.spec\.ts/,
       grep: /@ui/,
       use: { ...devices['iPhone 17'], reducedMotion: 'reduce' },
+    },
+    // Планшет (рішення власника 2026-12-23): iPad 810 × 1080 у Safari; поворот екрана — у самому сценарії
+    {
+      name: 'smoke-ipad',
+      testMatch: /smoke\.spec\.ts/,
+      grep: /@ui/,
+      use: { ...devices['iPad (gen 7)'], reducedMotion: 'reduce' },
     },
     { name: 'setup', testMatch: /auth\.setup\.ts/ },
     {

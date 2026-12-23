@@ -132,12 +132,15 @@ export default function LoginPage() {
         ))}
       </div>
 
-      {/* Кольори кнопки — з правил Google (світла: біла, рамка #747775, текст #1F1F1F) */}
+      {/* Вигляд — з правил Google: біла (знак «G» — лише на білому, 20 px, без змін), рамка #747775, текст #1F1F1F.
+          public/icons/google-g.png — з офіційного архіву signin-assets.zip */}
       <button
         type="button"
         onClick={() => void handleGoogle()}
-        className="flex min-h-12 w-full items-center justify-center rounded-control border border-[#747775] bg-white px-5 font-heading text-label text-[#1f1f1f] transition-colors duration-150 hover:bg-surface-muted active:scale-[0.98]"
+        className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-control border border-[#747775] bg-white px-5 font-heading text-label text-[#1f1f1f] transition-shadow duration-150 hover:shadow-md active:scale-[0.98]"
       >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icons/google-g.png" width={20} height={20} alt="" className="size-5 shrink-0" />
         Продовжити з Google
       </button>
       <div className="flex items-center gap-3" aria-hidden="true">
