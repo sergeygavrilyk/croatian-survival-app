@@ -1,4 +1,5 @@
 import { expect, test as base } from '@playwright/test';
+import { HAS_USER } from './env';
 import { slowCpu } from './perf';
 
 /**
@@ -134,4 +135,12 @@ test('Web Vitals: /api/vitals приймає замір без входу й х�
   const big = await request.post('/api/vitals', { data: { name: 'LCP', value: 1200, pad: 'x'.repeat(5000) } });
   expect(big.status()).toBe(204);
   expect((await request.get('/api/vitals')).status()).toBe(405);
+});
+
+test('/api/health: база не відповідає (підставна адреса) — 503 без подробиць і без кешу', async ({ request }) => {
+  test.skip(HAS_USER, 'є .env.local зі справжньою базою — її перевіряє user.spec.ts');
+  const res = await request.get('/api/health');
+  expect(res.status()).toBe(503);
+  expect(await res.json()).toEqual({ status: 'error' });
+  expect(res.headers()['cache-control']).toContain('no-store');
 });

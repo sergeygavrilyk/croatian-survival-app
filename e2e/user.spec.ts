@@ -8,6 +8,12 @@ import { overTarget, readTiming, throttle, timingTable, writeStepSummary, type P
  */
 test.skip(!HAS_USER, NO_USER_REASON);
 
+test('/api/health: робоча база відповідає — 200 ok (адреса монітора доступності)', async ({ request }) => {
+  const res = await request.get('/api/health');
+  expect(res.status()).toBe(200);
+  expect(await res.json()).toEqual({ status: 'ok' });
+});
+
 test('«Уроки»: A0 за замовчуванням, перемикання рівня через адресу, «Назад» повертає A0', async ({ page }) => {
   await page.goto('/lessons');
   await expect(page.getByRole('heading', { level: 1, name: 'Уроки' })).toBeVisible();
