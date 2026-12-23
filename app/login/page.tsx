@@ -3,13 +3,12 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
-import { MIN_PASSWORD_LENGTH, authErrorUk, newPasswordProblem } from '@/lib/auth';
+import { MIN_PASSWORD_LENGTH, authErrorUk, googleRedirectUrl, loginErrorUk, newPasswordProblem } from '@/lib/auth';
 import { cn } from '@/lib/ui';
 import AuthShell, { AuthField, AuthMessage } from '@/components/AuthShell';
 import Hr from '@/components/ui/Hr';
 import Button, { buttonClasses } from '@/components/ui/Button';
 
-const LINK_ERROR = 'Посилання з листа недійсне або застаріле. Надішліть новий лист і відкрийте його на цьому ж пристрої.';
 const noSubscribe = () => () => {};
 
 /** Вхід і реєстрація (DESIGN_SYSTEM §3.4, §8): тексти помилок — українською (lib/auth.ts). */
@@ -23,15 +22,15 @@ export default function LoginPage() {
   const router = useRouter();
   const [supabase] = useState(() => createClient());
 
-  // Повернення з недійсного посилання з листа (/auth/confirm → /login?error=link). Адресу читаємо
-  // лише в браузері (на сервері — false), повідомлення ховаємо після першої дії користувача.
-  const fromBadLink = useSyncExternalStore(
+  // Повернення з недійсного посилання з листа чи незавершеного входу через Google (/auth/confirm → /login?error=…).
+  // Адресу читаємо лише в браузері (на сервері — null), повідомлення ховаємо після першої дії користувача.
+  const returnedWith = useSyncExternalStore(
     noSubscribe,
-    () => new URLSearchParams(window.location.search).get('error') === 'link',
-    () => false,
+    () => new URLSearchParams(window.location.search).get('error'),
+    () => null,
   );
   const [linkErrorSeen, setLinkErrorSeen] = useState(false);
-  const shownError = error ?? (fromBadLink && !linkErrorSeen ? LINK_ERROR : null);
+  const shownError = error ?? (linkErrorSeen ? null : loginErrorUk(returnedWith));
 
   const switchMode = (signUp: boolean) => {
     setIsSignUp(signUp);
@@ -73,6 +72,19 @@ export default function LoginPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  /** Google → Supabase → /auth/confirm?via=google. Новій людині акаунт створюється сам, тож кнопка одна для входу й реєстрації. */
+  const handleGoogle = async () => {
+    setLinkErrorSeen(true);
+    setNotice(null);
+    setError(navigator.onLine ? null : authErrorUk('network'));
+    if (!navigator.onLine) return;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: googleRedirectUrl(window.location.origin), queryParams: { prompt: 'select_account' } },
+    });
+    if (error) setError(authErrorUk(error.message));
   };
 
   const handleResetPassword = async () => {
@@ -118,6 +130,20 @@ export default function LoginPage() {
             {label}
           </button>
         ))}
+      </div>
+
+      {/* Кольори кнопки — з правил Google (світла: біла, рамка #747775, текст #1F1F1F) */}
+      <button
+        type="button"
+        onClick={() => void handleGoogle()}
+        className="flex min-h-12 w-full items-center justify-center rounded-control border border-[#747775] bg-white px-5 font-heading text-label text-[#1f1f1f] transition-colors duration-150 hover:bg-surface-muted active:scale-[0.98]"
+      >
+        Продовжити з Google
+      </button>
+      <div className="flex items-center gap-3" aria-hidden="true">
+        <span className="h-px flex-1 bg-line-strong" />
+        <span className="text-label font-normal text-ink-muted">або з email</span>
+        <span className="h-px flex-1 bg-line-strong" />
       </div>
 
       <form onSubmit={handleAuth} className="flex flex-col gap-4">

@@ -11,6 +11,7 @@ const OTP_TYPES: EmailOtpType[] = ['recovery', 'signup', 'invite', 'magiclink', 
  *   ?token_hash=…&type=recovery — працює в будь-якому браузері (рекомендований шаблон листа);
  *   ?code=…                    — стандартний лист Supabase (PKCE), працює в тому ж браузері,
  *                                 де просили лист.
+ * Сюди ж повертає вхід через Google (?via=google&code=…; скасовано — ?via=google&error=…).
  * Після успіху — сесія в cookies і перехід на `next` (для пароля — /reset-password).
  */
 export async function GET(request: NextRequest) {
@@ -33,8 +34,8 @@ export async function GET(request: NextRequest) {
     console.error('auth/confirm exchangeCode:', error.message);
   }
 
-  // Посилання недійсне, застаріле або відкрите в іншому браузері
+  // Посилання недійсне, застаріле або відкрите в іншому браузері; вхід через Google скасовано чи не вдався
   const fail = new URL('/login', origin);
-  fail.searchParams.set('error', 'link');
+  fail.searchParams.set('error', searchParams.get('via') === 'google' ? 'google' : 'link');
   return NextResponse.redirect(fail);
 }
