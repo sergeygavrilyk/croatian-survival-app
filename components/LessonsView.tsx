@@ -141,7 +141,7 @@ export default function LessonsView({
           <EmptyState
             icon={<BookOpen className="size-6" aria-hidden="true" />}
             title={`Уроки рівня ${activeLevel} ще готуються`}
-            text="Поки що вчіть уроки A0 і A1 — вони вже відкриті."
+            text="Поки що вчіть уроки попередніх рівнів — вони вже відкриті."
             action={
               <Button variant="secondary" href={lessonsHref('A0')}>
                 До уроків A0

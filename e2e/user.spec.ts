@@ -141,6 +141,37 @@ test('«Послухати носія»: після повернення уро�
   await expect(page.getByRole('button', { name: 'Продовжити', exact: true })).toBeVisible();
 });
 
+test('урок: подвійний дотик на «Почати урок» лишає на словах, головна кнопка не стрибає, «Назад» — ліворуч від неї', async ({ page }) => {
+  await page.goto(`/lesson/${TEST_LESSON_ID}`);
+  const start = page.getByRole('button', { name: 'Почати урок' });
+  await expect(start).toBeVisible();
+  const startBox = (await start.boundingBox())!;
+  await start.dblclick();
+
+  await expect(page.getByRole('heading', { name: 'Слова уроку' })).toBeVisible();
+  const next = page.getByRole('button', { name: 'Далі', exact: true });
+  const back = page.getByRole('button', { name: 'Назад', exact: true });
+  const nextBox = (await next.boundingBox())!;
+  const backBox = (await back.boundingBox())!;
+  expect(Math.abs(nextBox.y - startBox.y), 'головна кнопка — на тій самій висоті').toBeLessThanOrEqual(2);
+  expect(backBox.x + backBox.width, '«Назад» — ліворуч').toBeLessThanOrEqual(nextBox.x);
+
+  await page.waitForTimeout(400); // довше за DOUBLE_TAP_MS — це вже новий дотик
+  await back.click();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Слова уроку' })).toHaveCount(0);
+});
+
+test('вкладки на телефоні 360 px: сторінка не ширша за екран, нижню панель видно всю', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const path of ['/', '/lessons', '/trainer', '/dictionary', '/situations', '/profile']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path}: ширина сторінки`).toBeLessThanOrEqual(360);
+    await expect(page.getByRole('navigation', { name: 'Головна навігація' }).getByRole('link', { name: 'Профіль' })).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test('місце в уроці: закрили посеред вправ — «Продовжити» з тієї самої вправи, «Почати спочатку» — зі слів', async ({ page }) => {
   test.slow();
   const lessonUrl = `/lesson/${TEST_LESSON_ID}`;

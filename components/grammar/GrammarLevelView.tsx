@@ -136,7 +136,7 @@ export default function GrammarLevelView({ level, grammar }: { level: string; gr
           <EmptyState
             icon={<Puzzle className="size-6" aria-hidden="true" />}
             title={`Граматика рівня ${level} ще готується`}
-            text="Вона з’явиться разом з уроками рівня. Поки що повторюйте граматику A0 і A1."
+            text="Вона з’явиться разом з уроками рівня. Поки що повторюйте граматику попередніх рівнів."
             action={
               <Button variant="secondary" href={grammarLevelHref('A1')}>
                 До граматики A1

@@ -512,25 +512,28 @@ function ActivityChart({ summary }: { summary: ProgressSummary }) {
         ))}
       </ul>
 
-      <table className="sr-only">
-        <caption>Навчальні дії за останні 7 днів: уроки, вправи, повторення, читання</caption>
-        <thead>
-          <tr>
-            <th scope="col">День</th>
-            <th scope="col">Дій</th>
-          </tr>
-        </thead>
-        <tbody>
-          {summary.activity.map((d) => (
-            <tr key={d.date}>
-              <th scope="row">
-                {d.label}, {d.date}
-              </th>
-              <td>{d.count}</td>
+      {/* sr-only — на обгортці: таблиця ігнорує width: 1px і розтягувала сторінку ширше за телефон */}
+      <div className="sr-only">
+        <table>
+          <caption>Навчальні дії за останні 7 днів: уроки, вправи, повторення, читання</caption>
+          <thead>
+            <tr>
+              <th scope="col">День</th>
+              <th scope="col">Дій</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {summary.activity.map((d) => (
+              <tr key={d.date}>
+                <th scope="row">
+                  {d.label}, {d.date}
+                </th>
+                <td>{d.count}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Card>
   );
 }

@@ -148,6 +148,16 @@ test('прогрес: слова, повторення і активність �
   assert.equal(s.activeDays, 3);
 });
 
+test('прогрес: підсумок дня рахується всіма діями, а не одним рядком (як на «Сьогодні»)', () => {
+  const s = summarizeProgress({
+    now: new Date('2026-12-23T17:00:00Z'), timeZone: 'Europe/Zagreb', lessonsCompleted: 0, cards: [],
+    reviews: [{ created_at: '2026-12-22T20:00:00Z', actions: 2141 }, { created_at: '2026-12-23T16:00:00Z', actions: 478 }],
+  });
+  assert.deepEqual(s.activity.slice(-2).map((d) => d.count), [2141, 478]);
+  assert.equal(s.reviews7, 2619);
+  assert.equal(s.activeDays, 2);
+});
+
 test('прогрес: невідомий часовий пояс → UTC, без падіння', () => {
   assert.equal(dayKey(new Date('2026-10-12T23:30:00Z'), 'Mars/Base'), '2026-10-12');
 });

@@ -1,7 +1,6 @@
 /**
  * Прогрес користувача (екран «Профіль»): чиста логіка без БД.
- * Слова: user_progress; активність: srs_reviews; уроки: lesson_progress.
- * «Сьогодні»: activityWeek / learningStreak — усе навчання (analytics_events + srs_reviews).
+ * Слова: user_progress; уроки: lesson_progress; активність (і «Сьогодні») — усе навчання, lib/learning-days.ts.
  */
 import { LEVEL_CODES } from './levels.ts';
 
@@ -15,7 +14,8 @@ export interface ProgressInput {
   now: Date;
   timeZone?: string | null;
   cards: ReadonlyArray<ProgressCard>;
-  reviews: ReadonlyArray<{ created_at: string }>;
+  /** Навчальні дії; `actions` — скільки їх у рядку (підсумок дня), без нього — одна */
+  reviews: ReadonlyArray<{ created_at: string; actions?: number }>;
   lessonsCompleted: number;
 }
 
@@ -92,7 +92,7 @@ export function summarizeProgress(input: ProgressInput): ProgressSummary {
     const t = Date.parse(r.created_at);
     if (Number.isNaN(t)) continue;
     const k = dayKey(new Date(t), input.timeZone);
-    if (counts.has(k)) counts.set(k, counts.get(k)! + 1);
+    if (counts.has(k)) counts.set(k, counts.get(k)! + (r.actions ?? 1));
   }
   const activity = keys.map((k) => ({
     date: k,
