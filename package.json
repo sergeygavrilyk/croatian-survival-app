@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "e2e": "playwright test --project=smoke --project=setup --project=user",
     "e2e:smoke": "playwright test --project=smoke",
-    "e2e:smoke:all": "playwright test --project=smoke --project=smoke-android-360 --project=smoke-iphone",
+    "e2e:smoke:all": "playwright test --project=smoke --project=smoke-android-360 --project=smoke-iphone --project=smoke-ipad",
     "test": "node --test --experimental-strip-types \"lib/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },

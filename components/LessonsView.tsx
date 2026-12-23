@@ -139,36 +139,43 @@ export default function LessonsView({
           />
         ) : (
           <>
-            <div className={cn('grid gap-3', assessed && 'sm:grid-cols-2')}>
+            {/* Телефон — дві маленькі плитки в ряд (лише іконка й слово), ширше — з поясненням */}
+            <div className={cn('grid gap-3', assessed && 'grid-cols-2')}>
               <Link
                 href={grammarLevelHref(activeLevel)}
+                aria-label={`Граматика рівня ${activeLevel}`}
                 className={cn(
-                  'flex min-h-16 items-center gap-3 rounded-card border-2 bg-surface p-4 shadow-sm transition-colors duration-150 hover:bg-surface-muted',
+                  'flex min-h-14 items-center gap-2 rounded-card border bg-surface px-3 py-2 shadow-sm sm:min-h-16 sm:gap-3 sm:border-2 sm:p-4 transition-colors duration-150 hover:bg-surface-muted',
                   lv.line,
                 )}
               >
-                <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full', lv.solid)}>
+                <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-full sm:size-10', lv.solid)}>
                   <Puzzle className="size-5" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-heading text-h3 text-ink">Граматика рівня {activeLevel}</span>
-                  <span className="block text-label font-normal text-ink-muted">Усі правила рівня в одному місці</span>
+                  <span className="block font-heading text-label text-ink sm:text-h3">
+                    Граматика<span className="hidden sm:inline"> рівня {activeLevel}</span>
+                  </span>
+                  <span className="hidden text-label font-normal text-ink-muted sm:block">Усі правила рівня в одному місці</span>
                 </span>
-                <ChevronRight className="size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
+                <ChevronRight className="hidden size-5 shrink-0 text-ink-subtle sm:block" aria-hidden="true" />
               </Link>
               {assessed && (
                 <Link
                   href={`/lessons/tests?level=${activeLevel}`}
-                  className="flex min-h-16 items-center gap-3 rounded-card border border-line bg-surface p-4 shadow-sm transition-colors duration-150 hover:bg-surface-muted"
+                  aria-label={`Перевірки рівня ${activeLevel}`}
+                  className="flex min-h-14 items-center gap-2 rounded-card border border-line bg-surface px-3 py-2 sm:min-h-16 sm:gap-3 sm:p-4 shadow-sm transition-colors duration-150 hover:bg-surface-muted"
                 >
-                  <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full', lv.soft, lv.ink)}>
+                  <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-full sm:size-10', lv.soft, lv.ink)}>
                     <ClipboardCheck className="size-5" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-heading text-h3 text-ink">Перевірки рівня {activeLevel}</span>
-                    <span className="block text-label font-normal text-ink-muted">Після модуля, середина й фінал: розумію, кажу, спілкуюся, переказую</span>
+                    <span className="block font-heading text-label text-ink sm:text-h3">
+                      Перевірки<span className="hidden sm:inline"> рівня {activeLevel}</span>
+                    </span>
+                    <span className="hidden text-label font-normal text-ink-muted sm:block">Після модуля, середина й фінал: розумію, кажу, спілкуюся, переказую</span>
                   </span>
-                  <ChevronRight className="size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
+                  <ChevronRight className="hidden size-5 shrink-0 text-ink-subtle sm:block" aria-hidden="true" />
                 </Link>
               )}
             </div>

@@ -36,6 +36,23 @@ test('вхід: форма українською, перемикач «Реєс
   await expect(page.getByRole('button', { name: 'Створити акаунт' })).toBeVisible();
 });
 
+test('поворот екрана: вхід і 404 не ширші за екран, кнопки видно', UI, async ({ page }) => {
+  const size = page.viewportSize()!;
+  for (const viewport of [size, { width: size.height, height: size.width }]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/login');
+    const logo = page.locator('img[src="/icons/google-g.png"]');
+    await expect(logo).toBeVisible();
+    expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Увійти', exact: true }).scrollIntoViewIfNeeded();
+    await expect(page.getByRole('button', { name: 'Увійти', exact: true })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `вхід, ${viewport.width} px`).toBeLessThanOrEqual(viewport.width);
+    await page.goto('/nema-takve-stranice');
+    await expect(page.getByRole('link', { name: 'До уроків' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `404, ${viewport.width} px`).toBeLessThanOrEqual(viewport.width);
+  }
+});
+
 test('вхід через Google: кнопка веде до Google через Supabase і повертає на цей сайт; скасовано — зрозуміле повідомлення', UI, async ({ page, baseURL }) => {
   // До Google не ходимо: перевіряємо адресу, на яку веде кнопка
   await page.route(/\/auth\/v1\/authorize/, (route) => route.fulfill({ contentType: 'text/html', body: '<h1>Google</h1>' }));
@@ -125,6 +142,8 @@ test('PWA зібрано: маніфест і service worker віддаютьс�
   const json = (await manifest.json()) as { name?: string; icons?: unknown[] };
   expect(json.name).toBeTruthy();
   expect(json.icons?.length).toBeGreaterThan(0);
+  // Екран можна повертати (планшети, рішення власника 2026-12-23)
+  expect((json as { orientation?: string }).orientation).toBeUndefined();
   for (const icon of json.icons as { src: string }[]) {
     const res = await request.get(icon.src);
     expect(res.status(), icon.src).toBe(200);
