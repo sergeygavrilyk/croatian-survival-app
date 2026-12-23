@@ -422,6 +422,24 @@ test('словник: позначка категорії на картці й �
   await expect(row).toBeVisible();
 });
 
+test('читання: «Далі почитайте» або «усе прочитано», прочитані — згорнуті', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/reading?level=A2');
+  const next = page.getByTestId('reading-next');
+  await expect(next.or(page.getByTestId('reading-all-read'))).toBeVisible();
+  if ((await next.count()) > 0) {
+    // Текст із картки не повторюється в списку нижче
+    const href = (await next.getByRole('link', { name: 'Читати' }).getAttribute('href'))!;
+    await expect(page.locator(`a[href="${href}"]`)).toHaveCount(1);
+  }
+  const read = page.locator('details a[href^="/reading/"]');
+  if (await openReadTexts(page)) {
+    await expect(read.first()).toBeVisible();
+    await expect(read.first()).toContainText('прочитано');
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
 test('словник: рівень у «Фільтрах» — лише зі словами; обраний прибирається дотиком', async ({ page }) => {
   await page.goto('/dictionary');
   await page.getByRole('button', { name: 'Фільтри', exact: true }).click();
@@ -655,6 +673,7 @@ test('офлайн (§76): відкриті раз урок і текст від
     // Як людина в застосунку: без мережі «Читання» → натиснути на текст (перехід усередині застосунку)
     const listPage = await context.newPage();
     await listPage.goto('/reading');
+    await openReadTexts(listPage);
     await listPage.locator(`a[href="${textPath}"]`).first().click();
     await expect(listPage).toHaveURL(new RegExp(`${textPath}$`));
     await expect(listPage.getByRole('heading', { level: 1, name: textTitle }), 'перехід зі списку без мережі').toBeVisible();
@@ -853,9 +872,20 @@ async function walkThroughLesson(page: Page, until?: Locator) {
   throw new Error('Урок не дійшов до підсумку за 120 кроків');
 }
 
+/** «Читання»: розгорнути «Прочитані» (згорнуті за замовчуванням). false — прочитаних ще немає. */
+async function openReadTexts(page: Page): Promise<boolean> {
+  await expect(page.getByRole('progressbar', { name: /^Прочитано текстів/ })).toBeVisible();
+  const summary = page.locator('summary', { hasText: 'Прочитані' });
+  if ((await summary.count()) === 0) return false;
+  await summary.click();
+  return true;
+}
+
 async function openFirstReadingText(page: Page): Promise<string> {
   await page.goto('/reading');
-  const link = page.locator('a[href^="/reading/"]').first();
+  // Уже прочитаний текст, якщо є: інакше кожен прогін дочитував би тестовому акаунту новий
+  const list = (await openReadTexts(page)) ? page.locator('details') : page;
+  const link = list.locator('a[href^="/reading/"]').first();
   await expect(link).toBeVisible();
   const href = (await link.getAttribute('href')) ?? '';
   await link.click();

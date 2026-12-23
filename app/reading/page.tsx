@@ -6,7 +6,7 @@ import ErrorState from '@/components/ui/ErrorState';
 import ReadingListView, { type ReadingListItem, type ReadingModule } from '@/components/ReadingListView';
 import { pickReadingLevel, type ReadingLevel } from '@/lib/reading';
 import { levelTabs } from '@/lib/level-tabs';
-import { levelsPresent } from '@/lib/levels';
+import { LEVEL_CODES, levelsPresent } from '@/lib/levels';
 import { getSessionUser } from '@/lib/session-user';
 
 export const metadata = { title: 'Читання · Croatia survival' };
@@ -55,6 +55,12 @@ export default async function ReadingPage({ searchParams }: { searchParams: Prom
   for (const p of progressRes.data ?? []) {
     progress[p.text_id as string] = { correct: p.correct_count as number, total: p.question_count as number };
   }
+  // Рівень прочитано весь — куди далі: найближчий вищий, де ще є непрочитане
+  const higher = available.filter((l) => LEVEL_CODES.indexOf(l) > LEVEL_CODES.indexOf(level));
+  const nextLevel =
+    higher
+      .map((code) => ({ code, left: all.filter((t) => t.cefr === code && !progress[t.id]).length }))
+      .find((l) => l.left > 0) ?? null;
   const readingHref = (l: string) => `/reading?level=${l}`;
 
   return (
@@ -71,7 +77,7 @@ export default async function ReadingPage({ searchParams }: { searchParams: Prom
             {available.length > 1 && (
               <SegmentedLinks items={levelTabs(available, readingHref)} activeHref={readingHref(level)} label="Рівень текстів" className="mb-4" />
             )}
-            <ReadingListView level={level} items={items} modules={modules} progress={progress} />
+            <ReadingListView level={level} items={items} modules={modules} progress={progress} nextLevel={nextLevel} />
           </>
         )}
       </main>

@@ -66,7 +66,27 @@ export function moduleHeading(level: string, order: number | null, rawTitle?: st
   return title ? `${head} · ${title}` : head;
 }
 
-/** Короткий опис рівня над списком текстів. */
+/**
+ * Список «Читання» (UI-013, 2026-12-23): перший непрочитаний — картка «Далі почитайте», решта непрочитаних — за модулями
+ * (за номером, порядок у модулі — як у списку), прочитані — окремо, у порядку модулів.
+ */
+export function planReading<T extends { id: string; module_order: number | null }>(
+  items: readonly T[],
+  isRead: (id: string) => boolean,
+): { next: T | null; groups: Array<{ order: number; items: T[] }>; read: T[] } {
+  const sorted = items.map((t, i) => ({ t, i })).sort((a, b) => (a.t.module_order ?? 0) - (b.t.module_order ?? 0) || a.i - b.i).map((x) => x.t);
+  const [next = null, ...rest] = sorted.filter((t) => !isRead(t.id));
+  const groups: Array<{ order: number; items: T[] }> = [];
+  for (const t of rest) {
+    const order = t.module_order ?? 0;
+    const last = groups[groups.length - 1];
+    if (last?.order === order) last.items.push(t);
+    else groups.push({ order, items: [t] });
+  }
+  return { next, groups, read: sorted.filter((t) => isRead(t.id)) };
+}
+
+/** Короткий опис рівня над списком текстів — поки не прочитано жодного. */
 export function levelIntro(level: string): string {
   if (level === 'A0') return 'Вивіски, цінники й розклади, які ви побачите в Хорватії з першого дня. Натисніть будь-яке слово — побачите переклад.';
   if (level === 'A2') return 'Короткі історії, листи, чати й новини: минулий і майбутній час. Натисніть будь-яке слово — побачите переклад і форму.';
