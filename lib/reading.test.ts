@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
+import { planReading,
   readingCompletedProps,
   glossaryIndex, glossaryLemmas, withGlossaryLabels, isCroatianOption, isReadingText, readingTextFrom, knownLabel, levelIntro, moduleCardTitles, moduleHeading, moduleTitle, paragraphs, pickReadingLevel, questionsFrom, readingMinutes,
   scoreAnswers, seededShuffle, speechChunks, textTypeLabel, tokenize,
@@ -213,4 +213,21 @@ test('readingCompletedProps: як і раніше — успіх від 0,67 ч�
   assert.equal(readingCompletedProps({ cefr: null, level: 'A0', correct: 2, total: 3 }).success, false);
   assert.equal(readingCompletedProps({ cefr: null, level: 'A0', correct: 0, total: 0 }).success, true);
   assert.equal(readingCompletedProps({ cefr: null, level: 'A0', correct: 0, total: 0, durationMs: -5 }).duration_ms, undefined);
+});
+
+test('список читання: перший непрочитаний — «Далі почитайте», решта — за модулями, прочитані — окремо', () => {
+  const t = (id: string, module_order: number | null) => ({ id, module_order });
+  const items = [t('b1', 2), t('a1', 1), t('a2', 1), t('b2', 2), t('b3', 2)];
+  const plan = planReading(items, (id) => id === 'a1');
+  assert.equal(plan.next?.id, 'a2');
+  assert.deepEqual(plan.groups.map((g) => [g.order, g.items.map((x) => x.id)]), [[2, ['b1', 'b2', 'b3']]]);
+  assert.deepEqual(plan.read.map((x) => x.id), ['a1']);
+
+  const fresh = planReading(items, () => false);
+  assert.equal(fresh.next?.id, 'a1');
+  assert.deepEqual(fresh.groups.map((g) => g.order), [1, 2]);
+
+  const all = planReading(items, () => true);
+  assert.equal(all.next, null);
+  assert.deepEqual([all.groups.length, all.read.length], [0, 5]);
 });
