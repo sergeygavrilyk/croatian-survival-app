@@ -33,6 +33,16 @@ test('moduleIcon: за рівнем і номером', () => {
   assert.equal(moduleIcon('B2', 12), '🏆');
 });
 
+test('moduleIcon: значок відповідає темі модуля A2 v2; у всіх модулів A0–A2 є свій значок', () => {
+  const a2 = ['✈️', '🎓', '📸', '🤝', '💼', '🏦', '💊', '🚗', '♻️', '🎬', '🗺️', '🌻', '💭', '🏆'];
+  assert.deepEqual(a2.map((_, i) => moduleIcon('A2', i + 1)), a2);
+  for (const [level, count] of [['A0', 14], ['A1', 13], ['A2', 14]] as const) {
+    const icons = Array.from({ length: count }, (_, i) => moduleIcon(level, i + 1));
+    assert.ok(!icons.includes('📚'), `${level}: модуль без значка`);
+    assert.equal(new Set(icons).size, count, `${level}: однакові значки`);
+  }
+});
+
 test('moduleIcon: новий модуль — за назвою, інакше 📚', () => {
   assert.equal(moduleIcon('A1', 14, 'Модуль A1.14 — Далмація і Задар'), '⛵');
   assert.equal(moduleIcon('A2', 15, 'Modul A2.15 — Hrana i restorani'), '🍽️');

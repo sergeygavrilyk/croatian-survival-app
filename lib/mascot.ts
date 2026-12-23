@@ -62,6 +62,19 @@ export function mascotInfo(value: unknown): MascotInfo {
   return MASCOTS[parseMascot(value) ?? DEFAULT_MASCOT];
 }
 
+/** Сцени для порожніх сторінок (UI-010): малюнок `public/mascot/scenes/<сцена>-<талісман>.svg` і репліка хорватською. */
+export const MASCOT_SCENES = {
+  '404': { hr: 'Izgubili smo se!', ua: 'Ми заблукали!' },
+  'no-mistakes': { hr: 'Svaka čast!', ua: 'Молодець!' },
+  'all-done': { hr: 'Vidimo se sutra!', ua: 'До завтра!' },
+} as const;
+export type MascotSceneName = keyof typeof MASCOT_SCENES;
+
+/** Малюнок сцени з обраним (або типовим) талісманом. */
+export function sceneSrc(scene: MascotSceneName, value: unknown): string {
+  return `/mascot/scenes/${scene}-${mascotInfo(value).kind}.svg`;
+}
+
 /** Ключ копії вибору в браузері (localStorage). */
 export const MASCOT_STORAGE_KEY = 'croatia.mascot';
 

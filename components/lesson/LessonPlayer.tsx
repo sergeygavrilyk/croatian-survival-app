@@ -6,7 +6,8 @@ import { ArrowLeft, CircleCheck, Clock, Hourglass, Languages, Mic, Sparkles, Tar
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import SessionDone from '@/components/ui/SessionDone';
-import Mascot, { useStoredMascot } from '@/components/ui/Mascot';
+import Mascot from '@/components/ui/Mascot';
+import { useStoredMascot } from '@/utils/use-stored-mascot';
 import StatTile from '@/components/ui/StatTile';
 import Hr from '@/components/ui/Hr';
 import WordLabels from '@/components/ui/WordLabels';

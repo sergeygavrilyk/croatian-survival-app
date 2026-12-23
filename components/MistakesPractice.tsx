@@ -2,13 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import { CircleCheck, MessagesSquare, WifiOff } from 'lucide-react';
+import { WifiOff } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Hr from '@/components/ui/Hr';
 import AudioButton from '@/components/ui/AudioButton';
 import AiPanel from '@/components/ui/AiPanel';
 import EmptyState from '@/components/ui/EmptyState';
+import MascotScene from '@/components/ui/MascotScene';
+import { MASCOT_SCENES } from '@/lib/mascot';
 import FeedbackBanner from '@/components/ui/FeedbackBanner';
 import ProgressBar from '@/components/ui/ProgressBar';
 import SessionDone from '@/components/ui/SessionDone';
@@ -108,17 +110,17 @@ export default function MistakesPractice({
     if (waitingCount === 0 && resolvedCount === 0) {
       return (
         <EmptyState
-          icon={<MessagesSquare className="size-6" aria-hidden="true" />}
+          art={<MascotScene scene="no-mistakes" audio={<AudioButton text={MASCOT_SCENES['no-mistakes'].hr} />} />}
           title="Помилок поки немає"
-          text="Тут з’являться помилки з письма в уроках, перевірок рівня, рольової гри з AI і вправи «Типові помилки» — їх можна буде виправити й запам’ятати."
+          text="Вони з’являться тут з уроків, перевірок і розмов з AI — ви їх виправите й запам’ятаєте."
           action={<Button href="/mistakes/typical">Типові помилки</Button>}
         />
       );
     }
     return (
       <EmptyState
-        icon={<CircleCheck className="size-6" aria-hidden="true" />}
-        title="На сьогодні все 🎉"
+        art={<MascotScene scene="all-done" audio={<AudioButton text={MASCOT_SCENES['all-done'].hr} />} />}
+        title="На сьогодні все"
         text={[
           waitingCount > 0 ? `Наступне повторення — завтра: ${countUk(waitingCount, ['помилка', 'помилки', 'помилок'])}.` : null,
           resolvedCount > 0 ? `Засвоєно: ${resolvedCount}.` : null,

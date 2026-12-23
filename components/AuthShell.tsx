@@ -1,21 +1,22 @@
 import Card from '@/components/ui/Card';
+import Mascot from '@/components/ui/Mascot';
+import { useStoredMascot } from '@/utils/use-stored-mascot';
 
 /**
  * Обгортка сторінок входу й нового пароля (радісний дизайн, DESIGN_SYSTEM §3.4):
- * 👋, що махає (з «Зменшити рух» — стоїть), назва застосунку, картка з формою.
+ * талісман вітається (обраний на цьому пристрої, інакше Pjegica; з «Зменшити рух» — стоїть), назва застосунку, картка з формою.
  */
-export default function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+export default function AuthShell({ title, subtitle, children }: { title: string; subtitle?: React.ReactNode; children: React.ReactNode }) {
+  const mascot = useStoredMascot();
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-5 py-10">
       <div className="flex w-full max-w-sm animate-fade-in-up flex-col gap-6">
         <div className="flex flex-col items-center gap-3 text-center">
-          <span className="flex size-20 items-center justify-center rounded-full bg-level-a0-soft text-5xl leading-none" aria-hidden="true">
-            <span className="inline-block origin-[70%_70%] animate-wave">👋</span>
-          </span>
+          <Mascot kind={mascot} size={112} hello />
           <div>
             <p className="font-heading text-label text-level-a0-ink">Croatia survival</p>
             <h1 className="font-heading text-h1">{title}</h1>
-            {subtitle && <p className="mt-1 text-body text-ink-muted">{subtitle}</p>}
+            {subtitle && <p className="mt-1 text-body text-balance text-ink-muted">{subtitle}</p>}
           </div>
         </div>
         <Card hero className="flex flex-col gap-4">

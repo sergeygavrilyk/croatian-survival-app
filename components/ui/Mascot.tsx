@@ -1,14 +1,12 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
-import Image from 'next/image';
-import { MASCOT_STORAGE_KEY, mascotInfo, readStoredMascot, type MascotKind } from '@/lib/mascot';
+import { mascotInfo, type MascotKind } from '@/lib/mascot';
 import { cn } from '@/lib/ui';
 
 /**
  * Талісман-далматинець (Pjegica, Šime або Točka — вибір у профілі). Малюнок SVG 200×200 з прозорим фоном.
  * hello — легенько хитає головою двічі (вітання); pop — «вискакує» (святковий екран). Із «Зменшити рух» — стоїть.
- * Без alt — декоративний (поруч є текст); unoptimized — SVG маленький, віддається як є й працює офлайн.
+ * Без alt — декоративний (поруч є текст); SVG маленький, віддається як є й працює офлайн.
  */
 export default function Mascot({
   kind,
@@ -27,31 +25,15 @@ export default function Mascot({
 }) {
   const m = mascotInfo(kind);
   return (
-    <Image
+    // Звичайний img: SVG маленький і віддається як є, next/image лише додавав ~6 КБ коду кожній сторінці з талісманом
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
       src={m.src}
       width={size}
       height={size}
       alt={alt}
-      unoptimized
       draggable={false}
       className={cn('shrink-0 select-none', hello && 'origin-bottom animate-hello', pop && 'animate-pop', className)}
     />
-  );
-}
-
-const subscribe = (onChange: () => void) => {
-  const handler = (e: StorageEvent) => {
-    if (e.key === MASCOT_STORAGE_KEY) onChange();
-  };
-  window.addEventListener('storage', handler);
-  return () => window.removeEventListener('storage', handler);
-};
-
-/** Вибір талісмана, збережений у цьому браузері (для екранів, що працюють офлайн); на сервері — null. */
-export function useStoredMascot(): MascotKind | null {
-  return useSyncExternalStore(
-    subscribe,
-    () => readStoredMascot(typeof window === 'undefined' ? null : window.localStorage),
-    () => null,
   );
 }

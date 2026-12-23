@@ -3,18 +3,21 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Check, ChevronRight, Puzzle, Search, Sparkles } from 'lucide-react';
+import { Check, ChevronRight, Puzzle, Search, Sparkles } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
 import Hr from '@/components/ui/Hr';
+import PageHeader from '@/components/ui/PageHeader';
 import ProgressBar from '@/components/ui/ProgressBar';
+import SegmentedLinks from '@/components/ui/SegmentedLinks';
 import { lessonsHref } from '@/lib/curriculum';
 import {
-  grammarLevelHref, grammarReviewHref, grammarTopicHref, matchesSearch, rulesWord, topicsAlphabetical, topicsWord,
+  grammarLevelHref, grammarReviewHref, grammarTopicHref, matchesSearch, rulesWord, topicsAlphabetical,
   type LevelGrammar, type LevelTopic, type TopicState,
 } from '@/lib/grammar';
-import { LEVEL_CODES, levelStyle, moduleIcon, type LevelStyle } from '@/lib/levels';
+import { levelTabs } from '@/lib/level-tabs';
+import { levelStyle, moduleIcon, type LevelStyle } from '@/lib/levels';
 import { moduleCardTitles } from '@/lib/reading';
 import { cn } from '@/lib/ui';
 
@@ -27,7 +30,16 @@ const STATE_TEXT: Record<TopicState, string> = { done: 'пройдено', now: 
  * теми рівня за модулями або за абеткою, пошук без діакритик, стан теми — іконкою й текстом (§98),
  * унизу — «Підсумок граматики» перед фінальною перевіркою рівня.
  */
-export default function GrammarLevelView({ level, grammar }: { level: string; grammar: LevelGrammar | null }) {
+export default function GrammarLevelView({
+  level,
+  levels,
+  grammar,
+}: {
+  level: string;
+  /** Рівні, у яких уже є уроки (з бази) */
+  levels: readonly string[];
+  grammar: LevelGrammar | null;
+}) {
   const router = useRouter();
   const [, startRetry] = useTransition();
   const [query, setQuery] = useState('');
@@ -39,45 +51,11 @@ export default function GrammarLevelView({ level, grammar }: { level: string; gr
 
   return (
     <div className="min-h-screen pb-28">
-      <header className="mx-auto flex max-w-2xl flex-col gap-4 px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-4">
-        <Link
-          href={lessonsHref(level)}
-          className="-ml-1 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-control px-1 text-label text-ink-muted hover:text-ink"
-        >
-          <ArrowLeft className="size-5" aria-hidden="true" />
-          Уроки
-        </Link>
-        <div>
-          <p className={cn('text-label', lv.ink)}>
-            {level} · {lv.name}
-          </p>
-          <h1 className="font-heading text-h1">Граматика рівня</h1>
-          {grammar && grammar.total > 0 && (
-            <p className="mt-1 text-body text-ink-muted">
-              {topicsWord(grammar.total)}. Будь-яке правило можна відкрити й повторити — навіть з модуля, до якого ви ще не дійшли.
-            </p>
-          )}
-        </div>
+      <PageHeader title="Граматика рівня" backHref={lessonsHref(level)}>
+        {levels.length > 1 && <SegmentedLinks items={levelTabs(levels, grammarLevelHref)} activeHref={grammarLevelHref(level)} label="Рівень" />}
+      </PageHeader>
 
-        <nav aria-label="Рівень" className="flex rounded-control bg-surface-muted p-1">
-          {LEVEL_CODES.map((code) => {
-            const active = code === level;
-            return (
-              <Link
-                key={code}
-                href={grammarLevelHref(code)}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'flex min-h-11 flex-1 items-center justify-center rounded-control px-2 text-label transition-colors duration-150',
-                  active ? cn(levelStyle(code).solid, 'shadow-sm') : 'text-ink-muted hover:text-ink',
-                )}
-              >
-                {code}
-              </Link>
-            );
-          })}
-        </nav>
-
+      <div className="mx-auto flex max-w-2xl flex-col gap-4 px-5 py-4">
         {grammar && grammar.total > 0 && (
           <>
             <div className={cn('flex items-center gap-3 rounded-control px-4 py-3', lv.soft)}>
@@ -124,7 +102,7 @@ export default function GrammarLevelView({ level, grammar }: { level: string; gr
             )}
           </>
         )}
-      </header>
+      </div>
 
       <main className="mx-auto flex max-w-2xl flex-col gap-5 px-5">
         {!grammar ? (
