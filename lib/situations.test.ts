@@ -5,10 +5,12 @@ import {
   ALL_LEVELS,
   SITUATIONS,
   SITUATION_GROUPS,
+  groupByLevel,
   groupSituations,
   isKnownSituation,
   levelFilterOptions,
   matchesLevel,
+  nextById,
   situationCounts,
   situationInfo,
   sortedLevels,
@@ -73,4 +75,18 @@ test('Коди ситуацій B1: відомі, з назвою; без кон
   }
   const shown = summarizeSituations([{ situation: 'work', cefr: 'A1' }], [{ situation: 'opinions', level: 'B1' }]);
   assert.deepEqual(shown.map((s) => s.code), ['work', 'opinions']);
+});
+
+test('Діалоги: розділи за рівнем від нижчого, без рівня — в кінці, порядок зберігається', () => {
+  const d = (id: string, level: string | null) => ({ id, level });
+  const items = [d('a', 'A1'), d('b', null), d('c', 'A0'), d('e', 'A1')];
+  assert.deepEqual(groupByLevel(items).map((g) => [g.level, g.items.map((x) => x.id)]), [['A0', ['c']], ['A1', ['a', 'e']], [null, ['b']]]);
+  assert.deepEqual(groupByLevel([]), []);
+});
+
+test('Діалоги: наступний у списку; після останнього й для невідомого — null', () => {
+  const items = [{ id: 'a' }, { id: 'b' }];
+  assert.equal(nextById(items, 'a')?.id, 'b');
+  assert.equal(nextById(items, 'b'), null);
+  assert.equal(nextById(items, 'zzz'), null);
 });

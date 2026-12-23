@@ -156,7 +156,7 @@ export default function RoleplaySimulator({ lines, uniqueSpeakers, title = 'Ді
   };
 
   const header = (
-    <header className="sticky top-0 z-10 border-b border-line bg-canvas/95 pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-10 border-b border-line bg-canvas pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex max-w-md items-center gap-2 px-2 py-2">
         <IconButton label="Закрити гру" onClick={onExit}>
           <X className="size-5" aria-hidden="true" />
@@ -313,7 +313,7 @@ export default function RoleplaySimulator({ lines, uniqueSpeakers, title = 'Ді
         <div ref={endRef} />
       </main>
 
-      <footer className="sticky bottom-0 border-t border-line bg-canvas/95 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
+      <footer className="sticky bottom-0 border-t border-line bg-canvas pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
         <div className="mx-auto flex max-w-md flex-col gap-2 px-4">
           {finished ? (
             <>

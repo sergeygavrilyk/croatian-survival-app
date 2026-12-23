@@ -382,7 +382,7 @@ export default function DictionaryPage() {
       </header>
 
       {/* Пошук і фільтри — лишаються вгорі під час гортання */}
-      <div className="sticky top-0 z-20 border-b border-line bg-canvas/95 px-5 pt-4 pb-3">
+      <div className="sticky top-0 z-20 border-b border-line bg-canvas px-5 pt-4 pb-3">
         <div className="mx-auto flex max-w-2xl gap-2">
           <div className="relative min-w-0 flex-1">
             <label htmlFor="dictionary-search" className="sr-only">

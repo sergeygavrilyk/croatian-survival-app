@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { OFFLINE_COPY_PHRASES } from '@/lib/offline-refresh';
-import { ChevronRight, CloudOff, Eye, EyeOff, ListChecks, Mic, RotateCcw } from 'lucide-react';
+import { ChevronRight, CloudOff, ListChecks, Mic, RotateCcw } from 'lucide-react';
 import PageHeader from '@/components/ui/PageHeader';
 import Card from '@/components/ui/Card';
 import Hr from '@/components/ui/Hr';
@@ -16,6 +17,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
 import SessionDone from '@/components/ui/SessionDone';
 import SpeakingPractice from '@/components/SpeakingPractice';
+import { DialogueScreen, DialogueTitles, dialogueRowId, type SituationDialogue } from '@/components/SituationDialogues';
 import { track } from '@/lib/analytics-client';
 import { countUk } from '@/lib/format';
 import { levelStyle } from '@/lib/levels';
@@ -25,6 +27,7 @@ import {
   ALL_LEVELS,
   levelFilterOptions,
   matchesLevel,
+  nextById,
   type LevelFilterOption,
   type SituationInfo,
 } from '@/lib/situations';
@@ -36,19 +39,15 @@ export interface SituationPhrase {
   cefr: string | null;
 }
 
-export interface SituationDialogue {
-  id: string;
-  title_ua: string | null;
-  title_hr: string | null;
-  level: string | null;
-  turns: Array<{ id: string; speaker_name: string; hr_text: string; ua_translation: string }>;
-}
+export type { SituationDialogue };
 
 type Tab = 'phrases' | 'dialogues';
 
 /**
  * Екран ситуації: фрази (список або «Перевір себе») і діалоги (docs/DESIGN_SYSTEM.md §9.4).
  * Одна головна дія — «Перевір себе» (пригадати; працює без мікрофона й мережі), кількість — на вкладці й у фільтрі (2026-12-15).
+ * UI-011 (2026-12-23): фрази — рядками в одній картці, рольова гра — після них; діалоги — спершу назви, відкритий — в адресі
+ * (`?d=<id>`), тож «Назад» телефона повертає до списку, а не виходить із ситуації.
  */
 export default function SituationView({
   situation,
@@ -71,9 +70,10 @@ export default function SituationView({
   /** Seed перемішування з сервера (newSeed): порядок фраз без Math.random під час рендеру (lib/random.ts) */
   seed: string;
   /** Рольова гра з AI для цієї ситуації (VS-004) */
-  roleplay?: { aiRoleUa: string } | null;
+  roleplay?: { goalUa: string } | null;
 }) {
-  const [tab, setTab] = useState<Tab>(phrases.length > 0 ? 'phrases' : 'dialogues');
+  const openId = useSearchParams().get('d');
+  const [tab, setTab] = useState<Tab>(phrases.length > 0 && !openId ? 'phrases' : 'dialogues');
   const [practice, setPracticeMode] = useState<'recall' | 'speak' | null>(null);
   // Кожен новий запуск вправи — свій порядок фраз (seed сторінки + номер запуску)
   const [runs, setRuns] = useState(0);
@@ -88,29 +88,78 @@ export default function SituationView({
   const phraseLevelOptions = useMemo(() => levelFilterOptions(phrases.map((p) => p.cefr)), [phrases]);
   const visiblePhrases = useMemo(() => phrases.filter((p) => matchesLevel(p.cefr, phraseLevel)), [phrases, phraseLevel]);
 
+  // Діалоги: рівень і «без перекладу» лишаються, поки людина переходить між списком і діалогами
+  const [dialogueLevel, setDialogueLevel] = useState<string>(ALL_LEVELS);
+  const [showTranslation, setShowTranslation] = useState(true);
+  const visibleDialogues = useMemo(() => dialogues.filter((d) => matchesLevel(d.level, dialogueLevel)), [dialogues, dialogueLevel]);
+  const opened = openId ? (dialogues.find((d) => d.id === openId) ?? null) : null;
+  const cameFromList = useRef(false);
+  const listScroll = useRef(0);
+  const lastOpened = useRef<string | null>(null);
+  const isOpen = opened !== null;
+
+  const listUrl = `/situations/${situation.code}`;
+  const openDialogue = (id: string) => {
+    listScroll.current = window.scrollY;
+    cameFromList.current = true;
+    lastOpened.current = id;
+    window.history.pushState(null, '', `${listUrl}?d=${id}`);
+  };
+  const nextDialogue = (id: string) => {
+    lastOpened.current = id;
+    window.history.replaceState(null, '', `${listUrl}?d=${id}`); // «Назад» — одразу до списку, а не через усі діалоги
+  };
+  const closeDialogue = () => {
+    if (cameFromList.current) window.history.back();
+    else window.history.replaceState(null, '', listUrl); // відкрили за посиланням: списку в історії немає
+  };
+  // Повернулися до списку (кнопкою чи «Назад» телефона) — на те саме місце, фокус на відкритий рядок
+  useEffect(() => {
+    if (isOpen || !lastOpened.current) return;
+    window.scrollTo(0, listScroll.current);
+    document.getElementById(dialogueRowId(lastOpened.current))?.focus({ preventScroll: true });
+    lastOpened.current = null;
+    cameFromList.current = false;
+  }, [isOpen]);
+
   const tabs: Array<{ key: Tab; label: string; count: number }> = [
     { key: 'phrases', label: 'Фрази', count: phrases.length },
     { key: 'dialogues', label: 'Діалоги', count: dialogues.length || dialoguesOnline },
   ];
 
   const roleplayCard = roleplay ? (
-    <Link
-      href={`/situations/${situation.code}/roleplay`}
-      className="mb-4 flex items-center gap-3 rounded-card border border-line bg-surface p-3 shadow-sm transition-colors duration-150 hover:border-primary/40 active:scale-[0.98]"
-    >
-      <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-card bg-surface-muted text-2xl leading-none">
-        {situation.emoji}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="text-body font-semibold">Рольова гра</span>
-          <AiBadge>AI</AiBadge>
+    <Card className="mt-4 overflow-hidden p-0">
+      <Link
+        href={`/situations/${situation.code}/roleplay`}
+        className="flex items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-surface-muted focus-visible:-outline-offset-2"
+      >
+        <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-card bg-surface-muted text-2xl leading-none">
+          {situation.emoji}
         </span>
-        <span className="block text-label font-normal text-ink-muted">Розмова з: {roleplay.aiRoleUa}</span>
-      </span>
-      <ChevronRight className="size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
-    </Link>
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="text-body-lg font-semibold">Рольова гра</span>
+            <AiBadge>AI</AiBadge>
+          </span>
+          <span className="block text-label font-normal text-ink-muted">{roleplay.goalUa}</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
+      </Link>
+    </Card>
   ) : null;
+
+  if (opened) {
+    return (
+      <DialogueScreen
+        dialogue={opened}
+        next={nextById(visibleDialogues, opened.id)}
+        showTranslation={showTranslation}
+        onToggleTranslation={() => setShowTranslation((v) => !v)}
+        onBack={closeDialogue}
+        onNext={nextDialogue}
+      />
+    );
+  }
 
   return (
     // Позначка копії «лише фрази» (§76): після оновлення застосунку її оновлюємо так само, без діалогів (lib/offline-refresh.ts)
@@ -167,8 +216,13 @@ export default function SituationView({
 
         {tab === 'dialogues' && (
           <>
-            {roleplayCard}
-            {dialogues.length === 0 && dialoguesOnline > 0 ? <DialoguesOnlineNote /> : <DialogueList dialogues={dialogues} />}
+            {dialogues.length === 0 && dialoguesOnline > 0 ? (
+              <DialoguesOnlineNote />
+            ) : (
+              <DialogueList all={dialogues} visible={visibleDialogues} level={dialogueLevel} onLevel={setDialogueLevel} onOpen={openDialogue} />
+            )}
+            {/* Є лише діалоги — рольова гра тут, інакше до неї не було б входу */}
+            {phrases.length === 0 && roleplayCard}
           </>
         )}
       </main>
@@ -269,7 +323,7 @@ function PhraseList({
   level: string;
   onLevel: (level: string) => void;
   onPractice: (mode: 'recall' | 'speak') => void;
-  /** Картка «Рольова гра» — під головною дією, перед списком */
+  /** Картка «Рольова гра» — після списку */
   roleplayCard: React.ReactNode;
 }) {
   if (total === 0) {
@@ -289,26 +343,25 @@ function PhraseList({
           Говорити
         </Button>
       </div>
-      {roleplayCard}
       <FilteredCount text={countUk(phrases.length, ['фраза', 'фрази', 'фраз'])} level={level} className="mb-3" />
-      <ul className="flex flex-col gap-3">
-        {phrases.map((p) => (
-          <li key={p.id}>
-            <Card className="flex items-start gap-3 p-4">
+      <Card className="overflow-hidden p-0">
+        <ul className="divide-y divide-line">
+          {phrases.map((p) => (
+            <li key={p.id} className="flex min-h-14 items-center gap-2 py-2.5 pr-2 pl-4">
               <div className="min-w-0 flex-1">
                 <Hr as="p" className="font-heading text-body-lg font-semibold break-words">
                   {p.text_hr}
                 </Hr>
-                <p className="mt-0.5 text-body text-ink-muted">{p.ukrainian_translation}</p>
+                <p className="text-body text-ink-muted">{p.ukrainian_translation}</p>
               </div>
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                <AudioButton text={p.text_hr} />
-                {p.cefr && <LevelBadge level={p.cefr} />}
-              </div>
-            </Card>
-          </li>
-        ))}
-      </ul>
+              {/* Вибрано один рівень — він однаковий у всіх рядках, бейдж зайвий */}
+              {p.cefr && level === ALL_LEVELS && <LevelBadge level={p.cefr} />}
+              <AudioButton text={p.text_hr} />
+            </li>
+          ))}
+        </ul>
+      </Card>
+      {roleplayCard}
     </>
   );
 }
@@ -440,74 +493,30 @@ function PhrasePractice({
 }
 
 // ---------------------------------------------------------------- Діалоги
-function DialogueList({ dialogues }: { dialogues: SituationDialogue[] }) {
-  const [showTranslation, setShowTranslation] = useState(true);
+function DialogueList({
+  all,
+  visible,
+  level,
+  onLevel,
+  onOpen,
+}: {
+  all: SituationDialogue[];
+  /** Діалоги за вибраним рівнем */
+  visible: SituationDialogue[];
+  level: string;
+  onLevel: (level: string) => void;
+  onOpen: (id: string) => void;
+}) {
   // Фільтр за рівнем (2026-11-14): кнопки «Усі · A0 · A1 · A2…», лише коли рівнів ≥ 2
-  const [level, setLevel] = useState<string>(ALL_LEVELS);
-  const options = useMemo(() => levelFilterOptions(dialogues.map((d) => d.level)), [dialogues]);
-  const visible = useMemo(() => dialogues.filter((d) => matchesLevel(d.level, level)), [dialogues, level]);
-
-  if (dialogues.length === 0) {
+  const options = useMemo(() => levelFilterOptions(all.map((d) => d.level)), [all]);
+  if (all.length === 0) {
     return <EmptyState title="Діалогів поки немає" text="Перегляньте фрази цієї ситуації." />;
   }
-
   return (
     <>
-      <LevelFilter label="Рівень діалогів" options={options} value={level} onChange={setLevel} />
-
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <FilteredCount text={countUk(visible.length, ['діалог', 'діалоги', 'діалогів'])} level={level} />
-        <Button variant="tertiary" size="sm" className="ml-auto" aria-pressed={!showTranslation} onClick={() => setShowTranslation((v) => !v)}>
-          {showTranslation ? <EyeOff className="size-5" aria-hidden="true" /> : <Eye className="size-5" aria-hidden="true" />}
-          {showTranslation ? 'Сховати переклад' : 'Показати переклад'}
-        </Button>
-      </div>
-
-      <div className="flex flex-col gap-4">
-        {visible.map((d) => {
-          const speakers = [...new Set(d.turns.map((t) => t.speaker_name))];
-          return (
-            <Card key={d.id}>
-              <div className="mb-4 flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 className="font-heading text-h3">{d.title_ua || d.title_hr}</h2>
-                  {d.title_hr && d.title_ua && (
-                    <Hr as="p" className="text-label font-normal text-ink-muted">
-                      {d.title_hr}
-                    </Hr>
-                  )}
-                </div>
-                {d.level && <LevelBadge level={d.level} />}
-              </div>
-
-              <ol className="flex flex-col gap-3">
-                {d.turns.map((t) => {
-                  const right = speakers.indexOf(t.speaker_name) % 2 === 1;
-                  return (
-                    <li key={t.id} className={cn('flex flex-col', right ? 'items-end' : 'items-start')}>
-                      <span className="mb-1 px-1 text-caption text-ink-subtle">{t.speaker_name}</span>
-                      <div
-                        className={cn(
-                          'flex max-w-[90%] items-start gap-2 rounded-card px-4 py-3',
-                          right ? 'bg-primary-soft' : 'bg-surface-muted',
-                        )}
-                      >
-                        <div className="min-w-0">
-                          <Hr as="p" className="text-body-lg break-words">
-                            {t.hr_text}
-                          </Hr>
-                          {showTranslation && <p className="mt-0.5 text-label font-normal text-ink-muted">{t.ua_translation}</p>}
-                        </div>
-                        <AudioButton text={t.hr_text} className="-mr-2 -mt-1" />
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            </Card>
-          );
-        })}
-      </div>
+      <LevelFilter label="Рівень діалогів" options={options} value={level} onChange={onLevel} />
+      <FilteredCount text={countUk(visible.length, ['діалог', 'діалоги', 'діалогів'])} level={level} className="mb-3" />
+      <DialogueTitles dialogues={visible} onOpen={onOpen} />
     </>
   );
 }

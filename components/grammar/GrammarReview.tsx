@@ -206,7 +206,7 @@ export default function GrammarReview({
         })}
       </ul>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-2xl flex-col gap-1">
           <p className="text-center text-label font-normal text-ink-muted">
             {weak.length > 0 ? `Потренуємо ${topicsWord(weak.length)}, які треба повторити` : 'Нічого не позначено «повторити» — вправи на все потроху'}
