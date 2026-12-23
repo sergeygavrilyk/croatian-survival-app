@@ -11,7 +11,7 @@ import type { LevelCode } from './levels.ts';
 type LevelModules = Partial<Record<LevelCode, readonly number[]>>;
 
 export const GOAL_MODULES = {
-  daily_life: { A0: [6, 7, 8, 9], A1: [2, 3, 4, 5], A2: [6, 7, 8, 9] },
+  daily_life: { A0: [6, 7, 8, 9], A1: [2, 3, 4, 5, 8], A2: [6, 7, 8, 9] },
   work: { A0: [], A1: [6, 7], A2: [5] },
   documents: { A0: [11], A1: [7, 12], A2: [6, 8, 12] },
   social: { A0: [2, 5], A1: [9, 12], A2: [4, 10, 13] },
