@@ -46,6 +46,9 @@ test('мети: модулі A2 v2 (2026-11-15) — за темою модуля
 test('модулі під мету: поза перевірками рівня, відкриваються за зростанням', () => {
   assert.equal(goalTrack('work', 'A0')?.module, 12);
   assert.equal(goalTrack('study', 'A0')?.module, 13);
+  assert.equal(goalTrack('documents', 'A0')?.module, 14);
+  assert.deepEqual(goalTrack('documents', 'A0')?.after, [2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.equal(goalTrack('documents', 'A1'), null);
   assert.equal(goalTrack('work', 'A1'), null);
   assert.equal(goalTrack('travel', 'A0'), null);
   assert.equal(goalTrack(null, 'A0'), null);

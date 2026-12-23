@@ -33,6 +33,7 @@ export interface GoalTrack {
 export const GOAL_TRACKS: Partial<Record<LearningGoal, Partial<Record<LevelCode, GoalTrack>>>> = {
   work: { A0: { module: 12, after: [2, 3, 4, 5, 6] } },
   study: { A0: { module: 13, after: [2, 3, 4, 5, 6] } },
+  documents: { A0: { module: 14, after: [2, 3, 4, 5, 6, 7, 8, 9] } },
 };
 
 /** Модуль під мету на цьому рівні; немає — null. */

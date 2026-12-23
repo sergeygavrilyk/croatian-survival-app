@@ -56,7 +56,7 @@ select pg_temp.ok(pg_temp.n($q$select 1 from public.reading_texts r where source
   'словничок не порожній (≥ 30 форм на текст)');
 select pg_temp.ok(pg_temp.n($q$select 1 from public.reading_texts r where source = 'claude_reading_a2_v2'
   and situation is not null and situation not in ('basics', 'shopping', 'cafe_restaurant', 'transport', 'car_service',
-    'housing', 'health', 'vet', 'administration', 'bank', 'border', 'work', 'it_work', 'travel', 'small_talk')$q$) = 0,
+    'housing', 'health', 'vet', 'administration', 'bank', 'border', 'work', 'it_work', 'travel', 'small_talk', 'education')$q$) = 0,
   'ситуація тексту — код з lib/situations.ts');
 select pg_temp.ok(pg_temp.n($q$select 1 from public.reading_texts r where source = 'claude_reading_a2_v2'
   and not exists (select 1 from public.content_reviews c where c.entity_type = 'reading_text' and c.entity_id = r.id)$q$) = 0,
