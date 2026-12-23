@@ -36,6 +36,24 @@ test('вхід: форма українською, перемикач «Реєс
   await expect(page.getByRole('button', { name: 'Створити акаунт' })).toBeVisible();
 });
 
+test('вхід через Google: кнопка веде до Google через Supabase і повертає на цей сайт; скасовано — зрозуміле повідомлення', UI, async ({ page, baseURL }) => {
+  // До Google не ходимо: перевіряємо адресу, на яку веде кнопка
+  await page.route(/\/auth\/v1\/authorize/, (route) => route.fulfill({ contentType: 'text/html', body: '<h1>Google</h1>' }));
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Продовжити з Google' }).click();
+  await page.waitForURL(/\/auth\/v1\/authorize/);
+  const params = new URL(page.url()).searchParams;
+  expect(params.get('provider')).toBe('google');
+  expect(params.get('redirect_to')).toBe(`${new URL(baseURL!).origin}/auth/confirm?via=google`);
+  expect(params.get('code_challenge'), 'код обмінює лише цей браузер (PKCE)').toBeTruthy();
+
+  await page.goto('/auth/confirm?via=google&error=access_denied');
+  await expect(page).toHaveURL(/\/login\?error=google$/);
+  await expect(page.getByText('Вхід через Google не завершено.')).toBeVisible();
+  await page.goto('/auth/confirm?error=access_denied');
+  await expect(page.getByText('Посилання з листа недійсне або застаріле.')).toBeVisible();
+});
+
 test('вхід відкривається, навіть коли браузер блокує сховище', UI, async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', { get: () => { throw new DOMException('Access is denied', 'SecurityError'); } });

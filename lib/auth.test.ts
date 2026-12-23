@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MIN_PASSWORD_LENGTH, authErrorUk, newPasswordProblem, safeNextPath } from './auth.ts';
+import { MIN_PASSWORD_LENGTH, authErrorUk, googleRedirectUrl, loginErrorUk, newPasswordProblem, safeNextPath } from './auth.ts';
 
 test('authErrorUk: типові помилки Supabase — українською', () => {
   assert.equal(authErrorUk('Invalid login credentials'), 'Неправильний email або пароль.');
@@ -36,4 +36,11 @@ test('safeNextPath: лише сторінки цього ж сайту', () => {
     assert.equal(safeNextPath(bad, origin), '/', String(bad));
   }
   assert.equal(safeNextPath('//evil.example', origin, '/reset-password'), '/reset-password');
+});
+
+test('вхід через Google: повертаємось на цей самий сайт; причина повернення на вхід — українською', () => {
+  assert.equal(googleRedirectUrl('http://localhost:3000'), 'http://localhost:3000/auth/confirm?via=google');
+  assert.match(loginErrorUk('google') ?? '', /Google не завершено/);
+  assert.match(loginErrorUk('link') ?? '', /Посилання з листа/);
+  for (const other of [null, undefined, '', 'x', '<b>']) assert.equal(loginErrorUk(other), null);
 });

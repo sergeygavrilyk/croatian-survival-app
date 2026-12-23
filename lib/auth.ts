@@ -43,6 +43,18 @@ export function safeNextPath(raw: string | null | undefined, origin: string, fal
   }
 }
 
+/** Куди Supabase повертає людину після Google: той самий /auth/confirm, що й для листів (обмін коду на сесію). */
+export function googleRedirectUrl(origin: string): string {
+  return `${origin}/auth/confirm?via=google`;
+}
+
+/** Чому повернулися на вхід: /login?error=link (посилання з листа) або /login?error=google. Інше — null. */
+export function loginErrorUk(code: string | null | undefined): string | null {
+  if (code === 'link') return 'Посилання з листа недійсне або застаріле. Надішліть новий лист і відкрийте його на цьому ж пристрої.';
+  if (code === 'google') return 'Вхід через Google не завершено. Спробуйте ще раз або увійдіть з email.';
+  return null;
+}
+
 /** Перевірка нового пароля перед відправкою: null — усе гаразд. */
 export function newPasswordProblem(password: string, confirm?: string): string | null {
   if (password.length < MIN_PASSWORD_LENGTH) return `Пароль має бути не коротший за ${MIN_PASSWORD_LENGTH} символів.`;

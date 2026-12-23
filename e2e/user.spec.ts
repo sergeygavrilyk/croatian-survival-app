@@ -14,6 +14,18 @@ test('/api/health: робоча база відповідає — 200 ok (адр
   expect(await res.json()).toEqual({ status: 'ok' });
 });
 
+test('вхід через Google увімкнено в Supabase: запит іде до Google з адресою повернення Supabase', async ({ request }) => {
+  const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  test.skip(!supabase, 'немає NEXT_PUBLIC_SUPABASE_URL');
+  // Лише перше перенаправлення: в Google не входимо, у базу нічого не пишемо
+  const res = await request.get(`${supabase}/auth/v1/authorize?provider=google`, { maxRedirects: 0 });
+  expect(res.status(), 'провайдер Google увімкнено').toBe(302);
+  const target = new URL(res.headers()['location']);
+  expect(target.origin).toBe('https://accounts.google.com');
+  expect(target.searchParams.get('client_id')).toMatch(/\.apps\.googleusercontent\.com$/);
+  expect(target.searchParams.get('redirect_uri')).toBe(`${supabase}/auth/v1/callback`);
+});
+
 test('«Уроки»: A0 за замовчуванням, перемикання рівня через адресу, «Назад» повертає A0', async ({ page }) => {
   await page.goto('/lessons');
   await expect(page.getByRole('heading', { level: 1, name: 'Уроки' })).toBeVisible();
