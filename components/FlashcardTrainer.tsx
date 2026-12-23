@@ -33,6 +33,8 @@ interface FlashcardTrainerProps {
   onRateCard: (cardId: string, rating: number) => void;
   /** «Ще слова» на екрані завершення */
   onRestart?: () => void;
+  /** Свій екран завершення (слів на сьогодні більше немає); null — звичайний підсумок */
+  renderDone?: (correct: number, total: number) => React.ReactNode;
 }
 
 type SwipeDirection = 'left' | 'right';
@@ -169,7 +171,7 @@ function SwipeCard({ card, isFlipped, onFlip, onSwipe }: SwipeCardProps) {
   );
 }
 
-export default function FlashcardTrainer({ cards, onFinishSession, onRateCard, onRestart }: FlashcardTrainerProps) {
+export default function FlashcardTrainer({ cards, onFinishSession, onRateCard, onRestart, renderDone }: FlashcardTrainerProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [known, setKnown] = useState(0);
@@ -182,7 +184,9 @@ export default function FlashcardTrainer({ cards, onFinishSession, onRateCard, o
   if (totalCards === 0 || currentIndex >= totalCards) {
     return (
       <div className="px-5 pt-2">
-        <TrainerSessionDone correct={known} total={totalCards} mode="recognize" onRestart={onRestart} onFinish={onFinishSession} />
+        {renderDone?.(known, totalCards) ?? (
+          <TrainerSessionDone correct={known} total={totalCards} mode="recognize" onRestart={onRestart} onFinish={onFinishSession} />
+        )}
       </div>
     );
   }

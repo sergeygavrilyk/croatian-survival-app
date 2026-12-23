@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildDeck, deckDueCount, deckKey, DECK_SIZE, dueAtFromRow, isTrainerDeck, pickSession, rateInDeck, srsFromRow,
+  buildDeck, deckDueCount, deckKey, DECK_SIZE, dueAtFromRow, dueSession, dueTomorrow, isTrainerDeck, pickSession, rateInDeck, srsFromRow,
   type DeckEntry, type TrainerDeck,
   visibleProgress,
 } from './trainer-deck.ts';
@@ -110,4 +110,30 @@ test('visibleProgress: слова 18+ — лише з перемикачем; б
   ];
   assert.deepEqual(visibleProgress(rows, false).map((r) => r.lexeme_id), ['a', 'd', 'e']);
   assert.equal(visibleProgress(rows, true).length, 5);
+});
+
+test('сесія «на сьогодні»: лише слова, які чекають; решту вивчених не додаємо; скільки ще лишилось', () => {
+  const entries = [entry(1, HOUR, 'A1'), entry(2, -HOUR, 'A0'), entry(3, 2 * HOUR, 'A0'), entry(4, -2 * HOUR, 'A1')];
+  const all = dueSession(entries, 'ALL', 'recognize', NOW.getTime());
+  assert.deepEqual(all.cards.map((c) => c.id), [id(4), id(2)]);
+  assert.equal(all.kind, 'review');
+  assert.equal(all.moreDue, 0);
+  assert.deepEqual(dueSession(entries, 'A0', 'recognize', NOW.getTime()).cards.map((c) => c.id), [id(2)]);
+  assert.equal(dueSession([entry(1, HOUR)], 'ALL', 'recognize', NOW.getTime()).cards.length, 0, 'нічого не чекає — «На сьогодні все»');
+  const many = dueSession(Array.from({ length: 25 }, (_, i) => entry(i + 1, -i)), 'ALL', 'recognize', NOW.getTime());
+  assert.equal(many.cards.length, 10);
+  assert.equal(many.moreDue, 15);
+  // «Написати» — без слів «лише впізнавати», і вони не рахуються як решта цього режиму
+  const write = dueSession([{ ...entry(1, -HOUR), recognitionOnly: true }, entry(2, -HOUR)], 'ALL', 'write', NOW.getTime());
+  assert.deepEqual(write.cards.map((c) => c.id), [id(2)]);
+  assert.equal(write.moreDue, 0);
+});
+
+test('скільки слів завтра: від «зараз» до кінця завтрашнього дня', () => {
+  const now = new Date(2026, 11, 23, 20, 15);
+  const at = (day: number, hour: number) => new Date(2026, 11, day, hour).getTime();
+  assert.equal(dueTomorrow([at(23, 10), at(24, 0), at(24, 23), at(25, 0), at(28, 9)], now), 2);
+  assert.equal(dueTomorrow([], now), 0);
+  // Щойно згадане вперше слово — завтра
+  assert.equal(dueTomorrow([scheduleReview(NEW_CARD, true, now).nextReviewDate.getTime()], now), 1);
 });

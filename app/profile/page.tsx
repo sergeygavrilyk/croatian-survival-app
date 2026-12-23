@@ -30,7 +30,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       .select('learning_goals, daily_goal_minutes, current_level, timezone')
       .eq('id', user.id)
       .maybeSingle(),
-    supabase.from('user_progress').select('interval_days, next_review_date, lexemes(cefr, register)').eq('user_id', user.id),
+    supabase.from('user_progress').select('interval_days, next_review_date, lexemes!inner(cefr, register, status)').eq('user_id', user.id).eq('lexemes.status', 'PUBLISHED'),
     // Активність — те саме джерело, що й на «Сьогодні»: сирі події API віддає не більше 1 000 за запит
     readLearningDays(supabase, user.id, new Date(since)),
     supabase

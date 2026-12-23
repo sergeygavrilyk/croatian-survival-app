@@ -124,6 +124,29 @@ export function pickSession(
   return { cards: chosen.map((e) => e.card), kind };
 }
 
+/**
+ * Сесія «на сьогодні»: лише слова, які чекають повторення, без решти вивчених — людина бачить, що план виконано.
+ * `moreDue` — скільки слів цього рівня й режиму лишилось чекати поза сесією. Повторити наперед — pickSession().
+ */
+export function dueSession(
+  entries: readonly DeckEntry[],
+  level: string,
+  mode: 'recognize' | 'write',
+  now: number,
+  size: number = SESSION_SIZE,
+): { cards: TrainerCard[]; kind: SessionKind; moreDue: number } {
+  const due = pickSession(entries.filter((e) => isDue(e, now)), level, mode, now, Infinity);
+  return { cards: due.cards.slice(0, size), kind: due.kind, moreDue: Math.max(0, due.cards.length - size) };
+}
+
+/** Скільки слів чекатиме повторення завтра: від «зараз» до кінця завтрашнього дня на телефоні людини. */
+export function dueTomorrow(dueAts: Iterable<number>, now: Date): number {
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2).getTime();
+  let count = 0;
+  for (const at of dueAts) if (at > now.getTime() && at < end) count += 1;
+  return count;
+}
+
 /** Скільки слів у колоді чекає повторення зараз (+ ті, що поза копією). */
 export function deckDueCount(deck: Pick<TrainerDeck, 'entries' | 'dueOutside'>, now: number): number {
   return deck.entries.filter((e) => isDue(e, now)).length + deck.dueOutside;
