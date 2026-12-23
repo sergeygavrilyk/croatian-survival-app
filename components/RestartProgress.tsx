@@ -2,10 +2,9 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, History, RotateCcw } from 'lucide-react';
+import { ArrowRight, ChevronRight, History, RotateCcw } from 'lucide-react';
 import { restartProgress, undoProgressRestart } from '@/app/actions/restart';
 import Button from '@/components/ui/Button';
-import Card from '@/components/ui/Card';
 import { countUk } from '@/lib/format';
 import { clearLessonPlaces } from '@/lib/lesson-place';
 import { currentUserId } from '@/lib/offline-client';
@@ -27,7 +26,7 @@ async function forgetLocalCopies(): Promise<void> {
   await clearPageCaches().catch(() => {});
 }
 
-/** «Почати з початку» в «Профілі»: вибір обсягу → підтвердження; протягом 30 днів — «Повернути попередній прогрес». */
+/** «Почати з початку» — рядок у «Профіль» → «Акаунт» (UI-012): вибір обсягу → підтвердження; протягом 30 днів — «Повернути попередній прогрес». */
 export default function RestartProgress({
   options,
   canRestart,
@@ -77,13 +76,9 @@ export default function RestartProgress({
   };
 
   return (
-    <section id="restart" aria-labelledby="restart-title" className="flex scroll-mt-6 flex-col gap-3">
-      <h2 id="restart-title" className="font-heading text-h2">
-        Почати з початку
-      </h2>
-
+    <div id="restart" className="flex scroll-mt-6 flex-col divide-y divide-line">
       {done && (
-        <div role="status" className="flex flex-col gap-3 rounded-card border border-success-line bg-success-soft p-4 text-body text-success-ink">
+        <div role="status" className="flex flex-col gap-3 bg-success-soft p-4 text-body text-success-ink">
           <p>{done}</p>
           <Button href="/" block>
             До навчання
@@ -92,25 +87,31 @@ export default function RestartProgress({
         </div>
       )}
       {error && (
-        <p role="alert" className="rounded-card border border-danger-line bg-danger-soft p-4 text-body text-danger-ink">
+        <p role="alert" className="bg-danger-soft p-4 text-body text-danger-ink">
           {error}
         </p>
       )}
 
       {canRestart && (
-        <Card className="flex flex-col gap-4">
+        <>
           {!open ? (
-            <>
-              <p className="text-body text-ink-muted">
-                Довго не вчилися й багато забули? Пройдіть курс або рівень заново. Передумаєте — за 30 днів усе можна повернути.
-              </p>
-              <Button variant="secondary" block onClick={() => setOpen(true)}>
-                <RotateCcw className="size-5" aria-hidden="true" />
-                Почати з початку
-              </Button>
-            </>
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left transition-colors duration-150 hover:bg-surface-muted focus-visible:-outline-offset-2"
+            >
+              <RotateCcw className="size-5 text-ink-muted" aria-hidden="true" />
+              <span className="flex-1 text-body">Почати з початку</span>
+              <ChevronRight className="size-5 text-ink-subtle" aria-hidden="true" />
+            </button>
           ) : (
-            <>
+            <div className="flex flex-col gap-4 p-4">
+              <div>
+                <h3 className="font-heading text-h3">Почати з початку</h3>
+                <p className="mt-1 text-body text-ink-muted">
+                  Довго не вчилися й багато забули? Пройдіть курс або рівень заново. Передумаєте — за 30 днів усе можна повернути.
+                </p>
+              </div>
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-2 text-label">Що почати заново?</legend>
                 {options.map((o) => (
@@ -157,13 +158,13 @@ export default function RestartProgress({
                   Скасувати
                 </Button>
               </div>
-            </>
+            </div>
           )}
-        </Card>
+        </>
       )}
 
       {restorable && (
-        <Card className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 p-4">
           <p className="text-body text-ink-muted">
             Попередній прогрес{restorable.scope === 'ALL' ? '' : ` рівня ${restorable.scope}`}: {summary(restorable.lessons, restorable.words)}.
             Зберігаємо до {new Date(restorable.expiresAt).toLocaleDateString('uk-UA', { timeZone: 'Europe/Zagreb' })}. Те, що вивчили
@@ -178,8 +179,8 @@ export default function RestartProgress({
             <History className="size-5" aria-hidden="true" />
             Повернути попередній прогрес
           </Button>
-        </Card>
+        </div>
       )}
-    </section>
+    </div>
   );
 }

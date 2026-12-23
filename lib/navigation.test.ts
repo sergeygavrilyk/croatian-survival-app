@@ -8,7 +8,7 @@ test('нижня панель: 5 вкладок у погодженому пор
 });
 
 test('нижня панель показується на екранах вкладок', () => {
-  for (const p of ['/', '/lessons', '/trainer', '/mistakes', '/mistakes/typical', '/reading', '/dictionary', '/profile', '/situations', '/situations/health', '/lessons/', '/lessons/tests', '/lessons/grammar']) {
+  for (const p of ['/', '/lessons', '/trainer', '/mistakes', '/mistakes/typical', '/reading', '/dictionary', '/profile', '/profile/progress', '/situations', '/situations/health', '/lessons/', '/lessons/tests', '/lessons/grammar']) {
     assert.equal(showsBottomNav(p), true, p);
   }
 });
