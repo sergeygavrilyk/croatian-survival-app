@@ -23,7 +23,7 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="Головна навігація"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="mx-auto grid max-w-2xl grid-cols-5">
         {TABS.map(({ key, href, label }) => {
