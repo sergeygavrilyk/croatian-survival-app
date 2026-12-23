@@ -3,6 +3,15 @@
 import { useSyncExternalStore } from 'react';
 import { MASCOT_STORAGE_KEY, readStoredMascot, type MascotKind } from '@/lib/mascot';
 
+// Сховище заблоковано в браузері → кидає вже саме звернення до window.localStorage, тож ловимо тут: вхід і 404 мають відкритися
+const readHere = (): MascotKind | null => {
+  try {
+    return readStoredMascot(window.localStorage);
+  } catch {
+    return null;
+  }
+};
+
 const subscribe = (onChange: () => void) => {
   const handler = (e: StorageEvent) => {
     if (e.key === MASCOT_STORAGE_KEY) onChange();
@@ -15,7 +24,7 @@ const subscribe = (onChange: () => void) => {
 export function useStoredMascot(): MascotKind | null {
   return useSyncExternalStore(
     subscribe,
-    () => readStoredMascot(typeof window === 'undefined' ? null : window.localStorage),
+    readHere,
     () => null,
   );
 }

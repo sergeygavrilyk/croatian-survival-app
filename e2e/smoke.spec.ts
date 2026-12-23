@@ -36,6 +36,16 @@ test('вхід: форма українською, перемикач «Реєс
   await expect(page.getByRole('button', { name: 'Створити акаунт' })).toBeVisible();
 });
 
+test('вхід відкривається, навіть коли браузер блокує сховище', UI, async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get: () => { throw new DOMException('Access is denied', 'SecurityError'); } });
+  });
+  await page.goto('/login');
+  await expect(page.locator('img[src="/mascot/pjegica.svg"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Реєстрація' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Почнімо!' })).toBeVisible();
+});
+
 test('шрифт: усі українські й хорватські літери — з одного шрифту застосунку, а не запасного', UI, async ({ page }) => {
   await page.goto('/login');
   const result = await page.evaluate(async () => {
