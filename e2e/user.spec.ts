@@ -199,7 +199,8 @@ test('«Практика» на телефоні й планшеті: чотир
       await page.goto(path);
       const tabs = page.getByRole('navigation', { name: 'Розділи практики' });
       await expect(tabs).toBeVisible();
-      const row = await tabs.evaluate((el) => {
+      const row = await tabs.evaluate(async (el) => {
+        await document.fonts.ready; // запасний шрифт ширший за Fixel
         const { left, right } = el.getBoundingClientRect();
         const links = [...el.querySelectorAll('a')].map((a) => a.getBoundingClientRect());
         return { left, right, scroll: el.scrollWidth - el.clientWidth, first: links[0].left, last: links[links.length - 1].right, widths: links.map((l) => l.width) };
