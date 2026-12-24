@@ -215,6 +215,26 @@ test('«Практика» на телефоні й планшеті: чотир
   }
 });
 
+test('«Практика» на комп’ютері: назва й вкладки в одному рядку, на чотирьох сторінках — на тому самому місці', async ({ page }) => {
+  for (const [width, height] of [[1366, 768], [1024, 768]]) {
+    await page.setViewportSize({ width, height });
+    const places: number[] = [];
+    for (const path of ['/trainer', '/mistakes', '/reading', '/dictionary']) {
+      await page.goto(path);
+      const tabs = page.getByRole('navigation', { name: 'Розділи практики' });
+      await expect(tabs).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const title = (await page.getByRole('heading', { level: 1, name: 'Практика' }).boundingBox())!;
+      const row = (await tabs.boundingBox())!;
+      expect(title.x + title.width, `${path}, ${width} px: вкладки праворуч від назви`).toBeLessThan(row.x);
+      expect(row.y, `${path}, ${width} px: в одному рядку`).toBeLessThan(title.y + title.height);
+      places.push(row.x);
+    }
+    // смуга прокрутки довгих сторінок зсуває вміст щонайбільше на пів своєї ширини
+    expect(Math.max(...places) - Math.min(...places), `${width} px: вкладки не стрибають`).toBeLessThanOrEqual(8);
+  }
+});
+
 test('планшет і повернутий телефон: вкладки не ширші за екран, нижню панель видно всю', async ({ page }) => {
   for (const [width, height] of [[810, 1080], [1080, 810], [740, 360]]) {
     await page.setViewportSize({ width, height });
@@ -1052,6 +1072,14 @@ test.describe('тренажер на комп’ютері', () => {
     await expect(page.getByRole('button', { name: 'Не знаю', exact: true })).toBeInViewport({ ratio: 1 });
     await expect(page.locator('kbd', { hasText: 'Пробіл' })).toBeInViewport({ ratio: 1 });
     await expect(page.getByText(/^Свайп вправо/)).toBeHidden();
+    // Перемикач режиму — рівно над кнопками відповіді; прогрес — в одному рядку з рівнем
+    const [modes, no, yes] = [
+      (await page.getByRole('group', { name: 'Режим тренування' }).boundingBox())!,
+      (await page.getByRole('button', { name: 'Не знаю', exact: true }).boundingBox())!,
+      (await know.boundingBox())!,
+    ];
+    expect(modes.x).toBeCloseTo(no.x, 0);
+    expect(modes.x + modes.width).toBeCloseTo(yes.x + yes.width, 0);
 
     // Поки попередня картка відлітає, їх на мить дві — тому рахуємо, а не лише дивимось
     const reveal = page.getByRole('button', { name: 'Показати переклад' });

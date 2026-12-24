@@ -9,7 +9,6 @@ import AudioButton from '@/components/ui/AudioButton';
 import Button, { buttonClasses } from '@/components/ui/Button';
 import Hr from '@/components/ui/Hr';
 import LevelBadge from '@/components/ui/LevelBadge';
-import ProgressBar from '@/components/ui/ProgressBar';
 import WordTile from '@/components/ui/WordTile';
 import TrainerSessionDone from '@/components/TrainerSessionDone';
 
@@ -32,6 +31,8 @@ interface FlashcardTrainerProps {
   cards: Flashcard[];
   onFinishSession: () => void;
   onRateCard: (cardId: string, rating: number) => void;
+  /** Котра картка тепер на екрані (0 — перша; = cards.length — сесію завершено): прогрес показує сторінка */
+  onStep?: (index: number) => void;
   /** «Ще слова» на екрані завершення */
   onRestart?: () => void;
   /** Свій екран завершення (слів на сьогодні більше немає); null — звичайний підсумок */
@@ -99,7 +100,7 @@ function SwipeCard({ card, isFlipped, onFlip, onSwipe }: SwipeCardProps) {
       exit="exit"
       whileDrag={{ scale: 1.02, cursor: 'grabbing' }}
       onTap={onFlip}
-      className="relative flex min-h-[20rem] w-full max-w-sm cursor-grab lg:min-h-[19rem] lg:max-w-none touch-pan-y select-none flex-col rounded-hero border border-line p-6 shadow-sm [grid-area:1/1]"
+      className="relative flex min-h-[20rem] w-full max-w-sm cursor-grab touch-pan-y select-none flex-col rounded-hero border border-line p-6 shadow-sm [grid-area:1/1] md:max-w-none lg:min-h-[19rem]"
     >
       {/* Позначки свайпу (з'являються під час потягування) */}
       <motion.span
@@ -174,7 +175,7 @@ function SwipeCard({ card, isFlipped, onFlip, onSwipe }: SwipeCardProps) {
   );
 }
 
-export default function FlashcardTrainer({ cards, onFinishSession, onRateCard, onRestart, renderDone }: FlashcardTrainerProps) {
+export default function FlashcardTrainer({ cards, onFinishSession, onRateCard, onStep, onRestart, renderDone }: FlashcardTrainerProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [known, setKnown] = useState(0);
@@ -190,7 +191,8 @@ export default function FlashcardTrainer({ cards, onFinishSession, onRateCard, o
     if (swipe === 'right') setKnown((k) => k + 1);
     setDirection(swipe);
     setIsFlipped(false);
-    setCurrentIndex((prev) => prev + 1);
+    setCurrentIndex(currentIndex + 1);
+    onStep?.(currentIndex + 1);
   };
 
   /** Кнопку натиснули мишкою — фокус на ній не лишаємо: інакше пробіл («переклад») натиснув би її ще раз */
@@ -236,15 +238,7 @@ export default function FlashcardTrainer({ cards, onFinishSession, onRateCard, o
   const currentCard = cards[currentIndex];
 
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-4 overflow-x-hidden px-5 pt-2 pb-6 lg:max-w-xl">
-      {/* Прогрес сесії */}
-      <div className="flex items-center gap-3">
-        <ProgressBar value={currentIndex} max={totalCards} label="Прогрес тренування" className="flex-1" />
-        <span className="font-heading text-label tabular-nums text-ink-muted">
-          {currentIndex + 1} / {totalCards}
-        </span>
-      </div>
-
+    <div className="mx-auto flex max-w-md flex-col gap-4 overflow-x-hidden px-5 pt-2 pb-6 md:max-w-none">
       {/* Зона карток: обидві картки (нова й та, що відлітає) — в одній клітинці сітки */}
       <div className="grid place-items-center">
         <AnimatePresence initial={false} custom={direction}>

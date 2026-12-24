@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
-import PracticeTabs from '@/components/ui/PracticeTabs';
+import PracticeHeader from '@/components/PracticeHeader';
 import SegmentedLinks from '@/components/ui/SegmentedLinks';
 import ErrorState from '@/components/ui/ErrorState';
 import ReadingListView, { type ReadingListItem, type ReadingModule } from '@/components/ReadingListView';
@@ -8,8 +8,6 @@ import { pickReadingLevel, type ReadingLevel } from '@/lib/reading';
 import { levelTabs } from '@/lib/level-tabs';
 import { LEVEL_CODES, levelsPresent } from '@/lib/levels';
 import { getSessionUser } from '@/lib/session-user';
-import { cn } from '@/lib/ui';
-import { WIDE_CONTAINER } from '@/lib/wide';
 
 export const metadata = { title: 'Читання · Croatia survival' };
 export const dynamic = 'force-dynamic';
@@ -67,10 +65,7 @@ export default async function ReadingPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10">
-      <header className={cn('mx-auto max-w-2xl px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4 lg:pt-6', WIDE_CONTAINER)}>
-        <h1 className="font-heading text-h1">Практика</h1>
-        <PracticeTabs className="mt-2" />
-      </header>
+      <PracticeHeader />
       <main className="mx-auto max-w-2xl px-5">
         {textsRes.error ? (
           <ErrorState text="Не вдалося завантажити тексти. Перевірте інтернет і оновіть сторінку." />

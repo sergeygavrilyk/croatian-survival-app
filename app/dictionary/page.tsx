@@ -8,7 +8,7 @@ import { currentUserId, failedForNetwork, pageOutdated, isBrowserOffline, queueP
 import { browserStorage } from '@/lib/offline-copy';
 import { collectOfflineWords, searchOfflineWords } from '@/lib/dictionary-offline';
 import DictionaryFilters from '@/components/DictionaryFilters';
-import PracticeTabs from '@/components/ui/PracticeTabs';
+import PracticeHeader from '@/components/PracticeHeader';
 import { countUk, dictionarySearchTerm, posLabelUk } from '@/lib/format';
 import { LEVEL_CODES, levelStyle } from '@/lib/levels';
 import {
@@ -396,10 +396,7 @@ export default function DictionaryPage() {
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10">
-      <header className={cn('mx-auto max-w-2xl px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] lg:pt-6', WIDE_CONTAINER)}>
-        <h1 className="font-heading text-h1">Практика</h1>
-        <PracticeTabs className="mt-2" />
-      </header>
+      <PracticeHeader className="pb-0" />
 
       {/* Пошук і фільтри — лишаються вгорі під час гортання */}
       <div className="sticky top-0 z-20 border-b border-line bg-canvas px-5 pt-4 pb-3 wide:px-0">

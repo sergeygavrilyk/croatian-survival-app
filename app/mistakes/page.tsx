@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
-import PracticeTabs from '@/components/ui/PracticeTabs';
+import PracticeHeader from '@/components/PracticeHeader';
 import SegmentedLinks from '@/components/ui/SegmentedLinks';
 import { MISTAKES_SEGMENTS } from '@/lib/navigation';
 import ErrorState from '@/components/ui/ErrorState';
@@ -8,8 +8,6 @@ import MistakesPractice, { type MistakeItem } from '@/components/MistakesPractic
 import { newSeed } from '@/lib/random';
 import { isDue, SESSION_SIZE } from '@/lib/mistakes';
 import { getSessionUser } from '@/lib/session-user';
-import { cn } from '@/lib/ui';
-import { WIDE_CONTAINER } from '@/lib/wide';
 
 export const metadata = { title: 'Мої помилки · Croatia survival' };
 export const dynamic = 'force-dynamic';
@@ -52,11 +50,9 @@ export default async function MistakesPage() {
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10">
-      <header className={cn('mx-auto max-w-2xl px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4 lg:pt-6', WIDE_CONTAINER)}>
-        <h1 className="font-heading text-h1">Практика</h1>
-        <PracticeTabs className="mt-2" />
-        <SegmentedLinks items={MISTAKES_SEGMENTS} label="Які помилки" className="mt-4 wide:mx-auto wide:w-158" />
-      </header>
+      <PracticeHeader>
+        <SegmentedLinks items={MISTAKES_SEGMENTS} label="Які помилки" />
+      </PracticeHeader>
       <main className="mx-auto max-w-2xl px-5">
         {failed ? (
           <ErrorState text="Не вдалося завантажити помилки. Перевірте інтернет і оновіть сторінку." />

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { useRouter } from 'next/navigation';
 import { BookOpen, Layers, PenLine, WifiOff } from 'lucide-react';
 import FlashcardTrainer, { Flashcard } from '@/components/FlashcardTrainer';
+import PracticeHeader from '@/components/PracticeHeader';
 import TrainerLevelPicker from '@/components/TrainerLevelPicker';
 import TrainerAllDone, { type AllDone } from '@/components/TrainerAllDone';
 import WriteTrainer, { WriteCard } from '@/components/WriteTrainer';
@@ -23,12 +24,11 @@ import { RECOGNITION_SKILL, recognitionOnlyIds } from '@/lib/recognition';
 import { countUk, posLabelUk } from '@/lib/format';
 import { LEVEL_CODES } from '@/lib/levels';
 import { cn } from '@/lib/ui';
-import { WIDE_CONTAINER } from '@/lib/wide';
 import { WORD_THEME_SELECT, wordThemes, type WordTheme } from '@/lib/word-theme';
 import Button from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
-import PracticeTabs from '@/components/ui/PracticeTabs';
+import ProgressBar from '@/components/ui/ProgressBar';
 import Skeleton from '@/components/ui/Skeleton';
 
 // 'ALL' — усі слова, які користувач уже вчить, незалежно від рівня (типово)
@@ -171,6 +171,8 @@ export default function TrainerPage() {
   const [queued, setQueued] = useState(false);
   // Ключ сесії: новий набір карток → компонент тренажера починає з першої картки
   const [sessionKey, setSessionKey] = useState(0);
+  // Котра картка сесії на екрані; нова сесія — знову перша
+  const [step, setStep] = useState({ session: 0, index: 0 });
   // «Ще слова» / «Спробувати ще раз» — нове завантаження
   const [reloadKey, setReloadKey] = useState(0);
   // «Повторити наперед» — до кінця відвідування: слова, які ще не чекають повторення
@@ -436,6 +438,9 @@ export default function TrainerPage() {
   };
 
   const dueHere = levelDue.reduce((sum, l) => (selectedLevel === 'ALL' || l.level === selectedLevel ? sum + l.due : sum), 0);
+  const position = step.session === sessionKey ? step.index : 0;
+  const inSession = !loading && !loadError && position < cards.length;
+  const showStep = (index: number) => setStep({ session: sessionKey, index });
   const reload = () => setReloadKey(k => k + 1);
   const goToday = () => router.push('/');
   /** Слова на сьогодні лишилися на інших рівнях, а якщо обрано «Усі» — лише для «Карток» (слова «лише впізнавати») */
@@ -445,15 +450,9 @@ export default function TrainerPage() {
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10">
-      <header className={cn('mx-auto flex max-w-2xl flex-col gap-4 px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4 lg:pt-6 lg:pb-2', WIDE_CONTAINER)}>
-        <div>
-          <h1 className="font-heading text-h1">Практика</h1>
-          <PracticeTabs className="mt-2" />
-        </div>
-
-        {/* Режим, скільки на сьогодні й рівень: на комп'ютері — одним рядком, щоб картка з кнопками вмістилася */}
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-          <div role="group" aria-label="Режим тренування" className="grid grid-cols-2 gap-1 rounded-control bg-surface-muted p-1 lg:min-w-72">
+      <PracticeHeader>
+        <div className="flex flex-col gap-4 lg:gap-3">
+          <div role="group" aria-label="Режим тренування" className="grid grid-cols-2 gap-1 rounded-control bg-surface-muted p-1">
             {MODES.map(({ value, label, Icon }) => {
               const active = mode === value;
               return (
@@ -474,10 +473,10 @@ export default function TrainerPage() {
             })}
           </div>
 
-          {/* Скільки на сьогодні й рівень слів (UI-008): замість третього ряду перемикачів */}
+          {/* Скільки на сьогодні, рівень слів (UI-008) і прогрес сесії: на комп'ютері — одним рядком, прогрес посередині */}
           {learningCount > 0 && (
-            <div className="flex min-h-11 flex-1 items-center justify-between gap-3">
-              <p className="text-label font-normal text-ink-muted">
+            <div className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 lg:flex-nowrap">
+              <p className="flex-1 text-label font-normal text-ink-muted lg:flex-none">
                 {ahead ? (
                   'Повторюємо наперед'
                 ) : dueHere > 0 ? (
@@ -488,31 +487,40 @@ export default function TrainerPage() {
                   `Ви вчите ${countUk(learningCount, ['слово', 'слова', 'слів'])}`
                 )}
               </p>
-              <TrainerLevelPicker value={selectedLevel} levels={levelDue} onChange={(l) => setSelectedLevel(l as Level)} />
+              <div className="lg:order-1 lg:ml-auto">
+                <TrainerLevelPicker value={selectedLevel} levels={levelDue} onChange={(l) => setSelectedLevel(l as Level)} />
+              </div>
+              {inSession && (
+                <div className="flex w-full items-center gap-3 lg:w-auto lg:flex-1">
+                  <ProgressBar value={position} max={cards.length} label="Прогрес тренування" className="flex-1" />
+                  <span className="font-heading text-label tabular-nums text-ink-muted">
+                    {position + 1} / {cards.length}
+                  </span>
+                </div>
+              )}
             </div>
           )}
+
+          {(offline || queued) && !saveError && (
+            <p role="status" className="flex items-start gap-2 rounded-card border border-warning-line bg-warning-soft px-4 py-3 text-label font-normal text-warning-ink">
+              <WifiOff className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>
+                {offline ? 'Без інтернету: картки з телефона. ' : ''}Відповіді збережемо, щойно з’явиться інтернет.
+              </span>
+            </p>
+          )}
+
+          {saveError && (
+            <p role="alert" className="rounded-card border border-danger-line bg-danger-soft px-4 py-3 text-label font-normal text-danger-ink">
+              Не вдалося зберегти відповідь. Перевірте інтернет — наступні відповіді спробуємо зберегти знову.
+            </p>
+          )}
         </div>
-
-        {(offline || queued) && !saveError && (
-          <p role="status" className="flex items-start gap-2 rounded-card border border-warning-line bg-warning-soft px-4 py-3 text-label font-normal text-warning-ink">
-            <WifiOff className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <span>
-              {offline ? 'Без інтернету: картки з телефона. ' : ''}Відповіді збережемо, щойно з’явиться інтернет.
-            </span>
-          </p>
-        )}
-
-        {saveError && (
-          <p role="alert" className="rounded-card border border-danger-line bg-danger-soft px-4 py-3 text-label font-normal text-danger-ink">
-            Не вдалося зберегти відповідь. Перевірте інтернет — наступні відповіді спробуємо зберегти знову.
-          </p>
-        )}
-      </header>
+      </PracticeHeader>
 
       <main className="mx-auto max-w-2xl">
         {loading ? (
-          <div className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-2 lg:max-w-xl" aria-busy="true" aria-label="Підготовка карток">
-            <Skeleton className="h-2 rounded-full" />
+          <div className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-2 md:max-w-none" aria-busy="true" aria-label="Підготовка карток">
             <Skeleton className="h-[20rem] rounded-hero" />
             <Skeleton className="h-12 rounded-control" />
           </div>
@@ -545,9 +553,9 @@ export default function TrainerPage() {
             }
           />
         ) : mode === 'write' ? (
-          <WriteTrainer key={sessionKey} cards={cards} onAnswer={handleWriteAnswer} onFinishSession={goToday} onRestart={reload} renderDone={allDoneScreen} />
+          <WriteTrainer key={sessionKey} cards={cards} onAnswer={handleWriteAnswer} onStep={showStep} onFinishSession={goToday} onRestart={reload} renderDone={allDoneScreen} />
         ) : (
-          <FlashcardTrainer key={sessionKey} cards={cards} onFinishSession={goToday} onRateCard={handleRateCard} onRestart={reload} renderDone={allDoneScreen} />
+          <FlashcardTrainer key={sessionKey} cards={cards} onFinishSession={goToday} onRateCard={handleRateCard} onStep={showStep} onRestart={reload} renderDone={allDoneScreen} />
         )}
       </main>
     </div>
