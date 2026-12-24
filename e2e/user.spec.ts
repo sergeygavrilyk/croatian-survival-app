@@ -667,31 +667,36 @@ test('ситуація: діалоги — спершу назви; відкри
   await expect(page).toHaveURL(/\/situations\/basics$/);
 });
 
-test('ситуація: репліки не прийшли або прийшли не всі — повідомлення й «Спробувати ще раз», а не обрізаний діалог', async ({ page }) => {
-  let broken: 'cut' | 'down' | null = 'cut';
-  await page.route('**/api/dialogues/*', async (route) => {
-    if (broken === 'down') return route.abort('internetdisconnected');
-    if (!broken) return route.continue();
-    const res = await route.fetch();
-    const body = (await res.json()) as { total: number; turns: unknown[] };
-    return route.fulfill({ response: res, json: { ...body, turns: body.turns.slice(0, -1) } });
+test.describe('ситуація: репліки з помилкою', () => {
+  // Без service worker: його запити page.route не перехоплює, і збій, який підставляє тест, до сторінки не дійшов би
+  test.use({ serviceWorkers: 'block' });
+
+  test('ситуація: репліки не прийшли або прийшли не всі — повідомлення й «Спробувати ще раз», а не обрізаний діалог', async ({ page }) => {
+    let broken: 'cut' | 'down' | null = 'cut';
+    await page.route('**/api/dialogues/*', async (route) => {
+      if (broken === 'down') return route.abort('internetdisconnected');
+      if (!broken) return route.continue();
+      const res = await route.fetch();
+      const body = (await res.json()) as { total: number; turns: unknown[] };
+      return route.fulfill({ response: res, json: { ...body, turns: body.turns.slice(0, -1) } });
+    });
+    await page.goto('/situations/basics');
+    await page.getByRole('tab', { name: /^Діалоги/ }).click();
+    await page.locator('button[id^="dialogue-"]').first().click();
+    const failed = page.getByRole('heading', { name: 'Не вдалося завантажити діалог' });
+    const lines = page.locator('main ol > li');
+    await expect(failed, 'бракує останньої репліки').toBeVisible();
+    await expect(lines).toHaveCount(0);
+
+    broken = 'down';
+    await page.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    await expect(failed, 'немає зв’язку').toBeVisible();
+
+    broken = null;
+    await page.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    await expect(lines.nth(1)).toBeVisible();
+    await expect(failed).toBeHidden();
   });
-  await page.goto('/situations/basics');
-  await page.getByRole('tab', { name: /^Діалоги/ }).click();
-  await page.locator('button[id^="dialogue-"]').first().click();
-  const failed = page.getByRole('heading', { name: 'Не вдалося завантажити діалог' });
-  const lines = page.locator('main ol > li');
-  await expect(failed, 'бракує останньої репліки').toBeVisible();
-  await expect(lines).toHaveCount(0);
-
-  broken = 'down';
-  await page.getByRole('button', { name: 'Спробувати ще раз' }).click();
-  await expect(failed, 'немає зв’язку').toBeVisible();
-
-  broken = null;
-  await page.getByRole('button', { name: 'Спробувати ще раз' }).click();
-  await expect(lines.nth(1)).toBeVisible();
-  await expect(failed).toBeHidden();
 });
 
 test('ситуація: фрази фільтруються за рівнем, «Перевір себе» — лише вибрані', async ({ page }) => {
