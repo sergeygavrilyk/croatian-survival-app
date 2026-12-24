@@ -12,7 +12,6 @@ import Card from '@/components/ui/Card';
 import FeedbackBanner from '@/components/ui/FeedbackBanner';
 import Hr from '@/components/ui/Hr';
 import LevelBadge from '@/components/ui/LevelBadge';
-import ProgressBar from '@/components/ui/ProgressBar';
 import WordTile from '@/components/ui/WordTile';
 import TrainerSessionDone from '@/components/TrainerSessionDone';
 
@@ -37,6 +36,8 @@ interface WriteTrainerProps {
   cards: WriteCard[];
   /** correct — чи зараховано відповідь; responseTimeMs — від показу картки до перевірки */
   onAnswer: (card: WriteCard, result: AnswerCheck, responseTimeMs: number) => void;
+  /** Котра картка тепер на екрані (0 — перша; = cards.length — сесію завершено): прогрес показує сторінка */
+  onStep?: (index: number) => void;
   onFinishSession: () => void;
   /** «Ще слова» на екрані завершення */
   onRestart?: () => void;
@@ -46,7 +47,7 @@ interface WriteTrainerProps {
 
 const CROATIAN_LETTERS = ['č', 'ć', 'đ', 'š', 'ž'];
 
-export default function WriteTrainer({ cards, onAnswer, onFinishSession, onRestart, renderDone }: WriteTrainerProps) {
+export default function WriteTrainer({ cards, onAnswer, onStep, onFinishSession, onRestart, renderDone }: WriteTrainerProps) {
   const [index, setIndex] = useState(0);
   const [value, setValue] = useState('');
   const [result, setResult] = useState<AnswerCheck | null>(null);
@@ -105,21 +106,14 @@ export default function WriteTrainer({ cards, onAnswer, onFinishSession, onResta
     setValue('');
     setResult(null);
     setGaveUp(false);
-    setIndex((i) => i + 1);
+    setIndex(index + 1);
+    onStep?.(index + 1);
   };
   const ok = result?.correct;
   const feedbackKind = gaveUp ? 'gave_up' : result && result.verdict !== 'empty' ? result.verdict : null;
 
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-2 pb-6 lg:max-w-xl">
-      {/* Прогрес сесії */}
-      <div className="flex items-center gap-3">
-        <ProgressBar value={index} max={cards.length} label="Прогрес тренування" className="flex-1" />
-        <span className="font-heading text-label tabular-nums text-ink-muted">
-          {index + 1} / {cards.length}
-        </span>
-      </div>
-
+    <div className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-2 pb-6 md:max-w-none">
       <Card hero className="flex flex-col gap-5">
         {/* Тема й рівень слова */}
         <div className="flex items-center gap-3">

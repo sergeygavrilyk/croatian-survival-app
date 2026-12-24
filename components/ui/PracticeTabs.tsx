@@ -14,11 +14,12 @@ const TABS = [
 /**
  * Вкладки розділу «Практика»: тренажер, помилки, читання, словник (docs/DESIGN_SYSTEM.md §7.1).
  * Телефон і планшет — чотири рівні частини на всю ширину; дуже великий шрифт — рядок гортається вбік.
+ * Комп'ютер — групою посередині, лінію під рядком малює PracticeHeader.
  */
 export default function PracticeTabs({ className }: { className?: string }) {
   const pathname = usePathname() ?? '';
   return (
-    <nav aria-label="Розділи практики" className={cn('scroll-row grid grid-cols-[repeat(4,minmax(max-content,1fr))] border-b border-line lg:flex lg:gap-5', className)}>
+    <nav aria-label="Розділи практики" className={cn('scroll-row grid grid-cols-[repeat(4,minmax(max-content,1fr))] border-b border-line lg:flex lg:gap-6 lg:border-b-0', className)}>
       {TABS.map(({ href, label }) => {
         const active = pathname.startsWith(href);
         return (
