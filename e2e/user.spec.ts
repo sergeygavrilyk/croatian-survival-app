@@ -204,6 +204,37 @@ test('планшет і повернутий телефон: вкладки не
   }
 });
 
+test('комп’ютер: меню збоку, сторінка поруч із ним; урок — без меню; телефон — панель знизу', async ({ page }) => {
+  const nav = page.getByRole('navigation', { name: 'Головна навігація' });
+  for (const [width, height] of [[1366, 768], [1024, 768]]) {
+    await page.setViewportSize({ width, height });
+    for (const path of ['/', '/lessons', '/lessons/grammar', '/trainer', '/mistakes/typical', '/reading', '/dictionary', '/situations', '/situations/basics', '/profile', '/profile/progress']) {
+      await page.goto(path);
+      const title = page.getByRole('heading', { level: 1 }).first();
+      await expect(title).toBeVisible();
+      const box = (await nav.boundingBox())!;
+      expect([box.x, box.y, box.width, box.height], `${path}, ${width} px: меню на всю висоту`).toEqual([0, 0, 232, height]);
+      expect((await title.boundingBox())!.x, `${path}, ${width} px: заголовок не під меню`).toBeGreaterThan(232);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path}, ${width} px`).toBeLessThanOrEqual(width);
+      await expect(nav.getByRole('link')).toHaveCount(5);
+    }
+  }
+  await nav.getByRole('link', { name: 'Уроки' }).click();
+  await expect(page).toHaveURL(/\/lessons$/);
+  await expect(nav.getByRole('link', { name: 'Уроки' })).toHaveAttribute('aria-current', 'page');
+
+  await page.goto(`/lesson/${TEST_LESSON_ID}`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(nav).toHaveCount(0);
+  expect((await page.getByRole('main').boundingBox())!.x + (await page.getByRole('main').boundingBox())!.width / 2).toBeCloseTo(512, -1);
+
+  await page.setViewportSize({ width: 1023, height: 768 });
+  await page.goto('/lessons');
+  const bottom = (await nav.boundingBox())!;
+  expect(Math.round(bottom.y + bottom.height), 'вужче за 1024 px — панель знизу').toBe(768);
+  expect(bottom.width).toBe(1023);
+});
+
 test('«Типові помилки»: список з поясненнями → категорія → вправа з неї → назад до категорії; телефон і планшет', async ({ page }) => {
   for (const [width, height] of [[360, 740], [820, 1180], [1180, 820]]) {
     await page.setViewportSize({ width, height });
@@ -841,6 +872,52 @@ test('офлайн без втрат, етап 2: тренажер без інт
   }
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect.poll(() => queuedKinds(page), { timeout: 60_000, message: 'черга відправлена' }).toEqual([]);
+});
+
+test.describe('тренажер на комп’ютері', () => {
+  // 650 px — висота сторінки в браузері на ноутбуці 1366 × 768. Відповіді до сервера не доходять: база не змінюється
+  test.use({ viewport: { width: 1366, height: 650 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1, serviceWorkers: 'block' });
+
+  test('картка й кнопки видно без прокручування; пробіл — переклад, ← не знаю, → знаю', async ({ page }) => {
+    await page.route(/\/rest\/v1\/user_progress\?/, async (route) => {
+      if (route.request().method() !== 'GET') return route.continue();
+      const response = await route.fetch();
+      const rows = (await response.json()) as object[];
+      await route.fulfill({ response, json: rows.map((r, i) => ({ ...r, next_review_date: new Date(Date.now() + (i < 4 ? -2 : 10) * 86_400_000).toISOString() })) });
+    });
+    await page.route('**/*', async (route) => {
+      if (route.request().method() === 'POST' && route.request().headers()['next-action']) await route.abort('internetdisconnected');
+      else await route.fallback();
+    });
+    await page.addInitScript(() => localStorage.setItem('cs_trainer_prefs_v2', JSON.stringify({ mode: 'recognize', level: 'ALL' })));
+    await page.goto('/trainer');
+    await expect(page.getByLabel('Підготовка карток')).toHaveCount(0, { timeout: 30_000 });
+    const position = page.getByText('1 / 4', { exact: true });
+    test.skip(!(await position.isVisible()), 'у тестового акаунта менше чотирьох слів у повторенні');
+
+    const know = page.getByRole('button', { name: 'Знаю', exact: true });
+    await expect(know).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Не знаю', exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('kbd', { hasText: 'Пробіл' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText(/^Свайп вправо/)).toBeHidden();
+
+    // Поки попередня картка відлітає, їх на мить дві — тому рахуємо, а не лише дивимось
+    const reveal = page.getByRole('button', { name: 'Показати переклад' });
+    await page.keyboard.press('Space');
+    await expect(reveal).toHaveCount(0);
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByText('2 / 4', { exact: true })).toBeVisible();
+    await expect(reveal).toHaveCount(1);
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByText('3 / 4', { exact: true })).toBeVisible();
+
+    // Після натискання мишкою пробіл показує переклад, а не відповідає вдруге
+    await know.click();
+    await expect(page.getByText('4 / 4', { exact: true })).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(reveal).toHaveCount(0);
+    await expect(page.getByText('4 / 4', { exact: true })).toBeVisible();
+  });
 });
 
 test.describe('тренажер: слів на сьогодні більше немає', () => {

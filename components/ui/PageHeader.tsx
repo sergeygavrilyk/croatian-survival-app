@@ -43,7 +43,7 @@ export default function PageHeader({
 
   return (
     <header className={cn('sticky top-0 z-20 border-b border-line bg-surface px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3', className)}>
-      <div className="mx-auto flex max-w-2xl items-center gap-2">
+      <div className="mx-auto flex max-w-2xl items-center gap-2 lg:px-5">
         {hasBack && (
           <IconButton label={closeMode ? 'Закрити' : 'Назад'} onClick={goBack} className="-ml-2">
             <Icon className="size-6" aria-hidden="true" />
@@ -52,7 +52,7 @@ export default function PageHeader({
         <h1 className={cn('min-w-0 flex-1 font-heading text-h2', wrapTitle ? 'line-clamp-2' : 'truncate')}>{title}</h1>
         {action}
       </div>
-      {children && <div className="mx-auto mt-3 max-w-2xl">{children}</div>}
+      {children && <div className="mx-auto mt-3 max-w-2xl lg:px-5">{children}</div>}
     </header>
   );
 }

@@ -14,7 +14,7 @@ import { cn } from '@/lib/ui';
 export default function ProgressView({ summary, progressError }: { summary: ProgressSummary; progressError: boolean }) {
   const empty = summary.inLearning === 0 && summary.lessonsCompleted === 0;
   return (
-    <div className="min-h-screen pb-28">
+    <div className="min-h-screen pb-28 lg:pb-10">
       <PageHeader title="Мій прогрес" backHref="/profile" />
       <main className="mx-auto flex max-w-2xl flex-col gap-4 px-5 pt-4">
         {progressError && (

@@ -4,7 +4,7 @@ import "./globals.css";
 import AnalyticsSession from "@/components/AnalyticsSession";
 import WebVitals from "@/components/WebVitals";
 import MotionProvider from "@/components/MotionProvider";
-import BottomNav from "@/components/ui/BottomNav";
+import AppShell from "@/components/AppShell";
 import OfflineSync from "@/components/OfflineSync";
 import InstallPromptCapture from "@/components/InstallPromptCapture";
 import OfflineRefresh from "@/components/OfflineRefresh";
@@ -44,8 +44,7 @@ export default function RootLayout({
         {/* швидкість сторінок у реальних користувачів: LCP / INP / CLS → подія web_vital */}
         <WebVitals />
         <MotionProvider>
-          {children}
-          <BottomNav />
+          <AppShell>{children}</AppShell>
         </MotionProvider>
         {/* офлайн без втрат: тиха відправка черги прогресу, щойно є мережа (§76) */}
         <OfflineSync />
