@@ -192,6 +192,29 @@ test('вкладки на телефоні 360 px: сторінка не шир�
   }
 });
 
+test('«Практика» на телефоні й планшеті: чотири рівні вкладки на всю ширину', async ({ page }) => {
+  for (const [width, height] of [[320, 568], [390, 844], [820, 1180]]) {
+    await page.setViewportSize({ width, height });
+    for (const path of ['/trainer', '/mistakes', '/reading', '/dictionary']) {
+      await page.goto(path);
+      const tabs = page.getByRole('navigation', { name: 'Розділи практики' });
+      await expect(tabs).toBeVisible();
+      const row = await tabs.evaluate(async (el) => {
+        await document.fonts.ready; // запасний шрифт ширший за Fixel
+        const { left, right } = el.getBoundingClientRect();
+        const links = [...el.querySelectorAll('a')].map((a) => a.getBoundingClientRect());
+        return { left, right, scroll: el.scrollWidth - el.clientWidth, first: links[0].left, last: links[links.length - 1].right, widths: links.map((l) => l.width) };
+      });
+      const where = `${path}, ${width} px`;
+      expect(row.scroll, `${where}: рядок не гортається`).toBeLessThanOrEqual(0);
+      expect(row.first, `${where}: від лівого краю`).toBeCloseTo(row.left, 0);
+      expect(row.last, `${where}: до правого краю`).toBeCloseTo(row.right, 0);
+      expect(row.widths).toHaveLength(4);
+      if (width >= 360) expect(Math.max(...row.widths) - Math.min(...row.widths), `${where}: рівні частини`).toBeLessThan(1);
+    }
+  }
+});
+
 test('планшет і повернутий телефон: вкладки не ширші за екран, нижню панель видно всю', async ({ page }) => {
   for (const [width, height] of [[810, 1080], [1080, 810], [740, 360]]) {
     await page.setViewportSize({ width, height });
