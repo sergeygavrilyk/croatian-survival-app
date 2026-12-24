@@ -8,6 +8,7 @@ import { countUk } from '@/lib/format';
 import { levelStyle, moduleIcon } from '@/lib/levels';
 import { weekCheer, type AssessmentSuggestion } from '@/lib/today';
 import { cn } from '@/lib/ui';
+import { WIDE_CONTAINER } from '@/lib/wide';
 import type { DayActivity } from '@/lib/progress';
 import type { PlanStep } from '@/lib/day-plan';
 import OfflinePendingNote from '@/components/OfflinePendingNote';
@@ -68,7 +69,10 @@ const LEVEL_CLASSES: Record<Day['level'], string> = {
   4: 'bg-success',
 };
 
-/** «Сьогодні» (docs/DESIGN_SYSTEM.md §7.1): одна головна дія, повторення, «Що сказати?», активність за тиждень. */
+/**
+ * «Сьогодні» (docs/DESIGN_SYSTEM.md §7.1): одна головна дія, повторення, «Що сказати?», активність за тиждень.
+ * Комп'ютер (UI-009): план ліворуч, тиждень і «Мені потрібно сказати» — праворуч; 1024–1279 px — двома картками під планом.
+ */
 export default function TodayView(props: TodayViewProps) {
   const { name, greeting, level, next, lessonsDone, lessonsTotal, dueCount, week, streak, loadFailed, mascot, assessment, comeback, canRestart } = props;
   const { plan, goals, dailyMinutes, askMainGoal, today, timeZone } = props;
@@ -87,7 +91,12 @@ export default function TodayView(props: TodayViewProps) {
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10">
-      <header className="mx-auto flex max-w-2xl items-start justify-between gap-4 px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4">
+      <header
+        className={cn(
+          'mx-auto flex max-w-2xl items-start justify-between gap-4 px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4 lg:max-w-3xl lg:pt-8',
+          WIDE_CONTAINER,
+        )}
+      >
         <div className="flex min-w-0 items-center gap-3">
           <Mascot kind={mascot} size={72} hello />
           <div className="min-w-0">
@@ -112,49 +121,58 @@ export default function TodayView(props: TodayViewProps) {
         </p>
       </header>
 
-      <main className="mx-auto flex max-w-2xl animate-fade-in-up flex-col gap-4 px-5">
-        <OfflinePendingNote className="items-start" />
-        {loadFailed && (
-          <p role="alert" className="rounded-card border border-warning-line bg-warning-soft p-4 text-body text-warning-ink">
-            Частину даних не вдалося завантажити. Ваш прогрес збережено — оновіть сторінку трохи згодом.
-          </p>
+      <main
+        className={cn(
+          'mx-auto flex max-w-2xl animate-fade-in-up flex-col gap-4 px-5 lg:max-w-3xl xl:grid xl:grid-cols-[minmax(0,1fr)_23.75rem] xl:items-start xl:gap-5',
+          WIDE_CONTAINER,
         )}
+      >
+        <div className="flex min-w-0 flex-col gap-4">
+          <OfflinePendingNote className="items-start" />
+          {loadFailed && (
+            <p role="alert" className="rounded-card border border-warning-line bg-warning-soft p-4 text-body text-warning-ink">
+              Частину даних не вдалося завантажити. Ваш прогрес збережено — оновіть сторінку трохи згодом.
+            </p>
+          )}
 
-        {comeback !== null && (
-          <ComebackCard days={comeback} dueCount={dueCount} nextLessonId={next?.id ?? null} canRestart={canRestart} />
-        )}
-        {askMainGoal && !loadFailed ? (
-          <GoalPicker goals={goals} asking />
-        ) : (
-          showPlan &&
-          (changing && goals.length > 0 ? (
-            <GoalPicker goals={goals} asking={false} onDone={() => setChanging(false)} />
+          {comeback !== null && (
+            <ComebackCard days={comeback} dueCount={dueCount} nextLessonId={next?.id ?? null} canRestart={canRestart} />
+          )}
+          {askMainGoal && !loadFailed ? (
+            <GoalPicker goals={goals} asking />
           ) : (
-            <PlanCard
-              steps={plan}
-              goal={goals[0] ?? null}
-              dailyMinutes={dailyMinutes}
-              level={level}
-              done={lessonsDone}
-              total={lessonsTotal}
-              next={next}
-              today={today}
-              timeZone={timeZone}
-              onChangeGoal={() => (goals.length > 0 ? setChanging(true) : router.push('/onboarding'))}
-            />
-          ))
-        )}
-        {/* План містить урок і повторення; окремі картки — поки обирають мету, рівень пройдено або даних немає */}
-        {(!showPlan || !next) && <ContinueCard level={level} next={next} done={lessonsDone} total={lessonsTotal} />}
-        {/* §76: після першого уроку — «Додати на початковий екран» (iPhone без іконки стирає збережене) */}
-        <InstallHint lessonsDone={Math.max(lessonsDone, streak > 0 ? 1 : 0)} />
-        {/* §76: урок «Продовжити» з наступними, тексти модуля й фрази ситуацій — на телефон наперед */}
-        {!loadFailed && <OfflinePrefetch lessonId={planLesson?.id ?? next?.id ?? null} includeCurrent situations practice={practiceKey} source="today" />}
-        {/* коли всі уроки пройдено, «Перевірити рівень» уже в головній картці */}
-        {assessment && next && <AssessmentCard level={level} suggestion={assessment} />}
-        {!showPlan && <ReviewCard dueCount={dueCount} />}
-        <QuickTranslateCard />
-        <WeekCard week={week} />
+            showPlan &&
+            (changing && goals.length > 0 ? (
+              <GoalPicker goals={goals} asking={false} onDone={() => setChanging(false)} />
+            ) : (
+              <PlanCard
+                steps={plan}
+                goal={goals[0] ?? null}
+                dailyMinutes={dailyMinutes}
+                level={level}
+                done={lessonsDone}
+                total={lessonsTotal}
+                next={next}
+                today={today}
+                timeZone={timeZone}
+                onChangeGoal={() => (goals.length > 0 ? setChanging(true) : router.push('/onboarding'))}
+              />
+            ))
+          )}
+          {/* План містить урок і повторення; окремі картки — поки обирають мету, рівень пройдено або даних немає */}
+          {(!showPlan || !next) && <ContinueCard level={level} next={next} done={lessonsDone} total={lessonsTotal} />}
+          {/* §76: після першого уроку — «Додати на початковий екран» (iPhone без іконки стирає збережене) */}
+          <InstallHint lessonsDone={Math.max(lessonsDone, streak > 0 ? 1 : 0)} />
+          {/* §76: урок «Продовжити» з наступними, тексти модуля й фрази ситуацій — на телефон наперед */}
+          {!loadFailed && <OfflinePrefetch lessonId={planLesson?.id ?? next?.id ?? null} includeCurrent situations practice={practiceKey} source="today" />}
+          {/* коли всі уроки пройдено, «Перевірити рівень» уже в головній картці */}
+          {assessment && next && <AssessmentCard level={level} suggestion={assessment} />}
+          {!showPlan && <ReviewCard dueCount={dueCount} />}
+        </div>
+        <div className="flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start xl:flex xl:items-stretch xl:gap-5">
+          <QuickTranslateCard />
+          <WeekCard week={week} />
+        </div>
       </main>
     </div>
   );
@@ -368,7 +386,7 @@ function QuickTranslateCard() {
   };
 
   return (
-    <Card className="flex flex-col gap-4">
+    <Card className="flex flex-col gap-4 lg:order-2">
       <div>
         <h2 className="flex items-center gap-2 font-heading text-h3">
           <MessageCircle className="size-5 text-ai-ink" aria-hidden="true" />
@@ -470,10 +488,13 @@ function TranslationResult({ result, onClear }: { result: { text: string; source
 function WeekCard({ week }: { week: Day[] }) {
   const active = week.filter((d) => d.count > 0).length;
   return (
-    <Card className="flex flex-col gap-3">
+    <Card className="flex flex-col gap-3 lg:order-1">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-heading text-h3">Останні 7 днів</h2>
-        <p className="text-caption text-ink-subtle">Днів із навчанням: {active} з 7</p>
+        <p className="text-caption text-ink-subtle">
+          <span className="lg:sr-only">Днів із навчанням: </span>
+          {active} з 7
+        </p>
       </div>
       <p className="text-body text-ink-muted">{weekCheer(active)}</p>
       <ol className="grid grid-cols-7 gap-2">

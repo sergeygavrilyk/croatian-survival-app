@@ -48,6 +48,7 @@ const OPEN_LESSONS = 2;
  * Результат перевірки рівня (§60, макет 2026-12-14): талісман каже вердикт — чого саме бракує;
  * загалом і слабкі навички — чіпами з порогом; головна дія вгорі (потренувати помилки / далі);
  * навички зі слабкими першими, риска порогу, ✓ / ✗; помилки розгорнуті; уроки під слабку навичку.
+ * Комп'ютер (UI-009): вердикт і кнопки — ліворуч, навички, помилки й уроки — праворуч.
  * Без червоного й «провалу»; конфеті — лише коли пройдено. Це оцінка застосунку, не сертифікат.
  */
 export default function AssessmentResult({
@@ -116,8 +117,8 @@ export default function AssessmentResult({
   return (
     <div className="min-h-screen pb-10">
       {passed && <Confetti />}
-      <PageHeader title={title} backHref={backHref} closeMode />
-      <main className="mx-auto flex max-w-md flex-col gap-4 px-4 py-6">
+      <PageHeader title={title} backHref={backHref} closeMode innerClassName="max-w-2xl lg:max-w-240" />
+      <main className="mx-auto flex max-w-md flex-col gap-4 px-4 py-6 lg:grid lg:max-w-248 lg:grid-cols-[26.25rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-5">
         {passed ? (
           <Card hero role="status" className="relative flex animate-fade-in-up flex-col items-center gap-4 border-success-line text-center">
             <Mascot kind={mascot} size={128} pop />
@@ -210,170 +211,174 @@ export default function AssessmentResult({
           </Card>
         )}
 
-        <Card className="flex flex-col gap-4">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="font-heading text-h3">Навички</h2>
-            <span className="text-caption text-ink-subtle">риска — поріг {minPct} %</span>
-          </div>
-          <ul className="flex flex-col gap-4">
-            {orderedAreas(result.weakAreas).map((a) => {
-              const s = result.areaScores[a];
-              const ratio = areaRatio(s);
-              const weak = summary.weak.find((w) => w.area === a);
-              const Icon = AREA_ICONS[a];
-              const StatusIcon = ratio === null ? CircleMinus : weak ? CircleX : CircleCheck;
-              const status = ratio === null ? 'без відповідей' : weak ? 'нижче порогу' : 'зараховано';
-              const link = AREA_LINK[a];
-              return (
-                <li key={a} className={cn('flex flex-col gap-1.5', weak && '-mx-1 rounded-control bg-warning-soft p-3')}>
-                  <div className="flex items-center gap-2">
-                    <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-full', weak ? 'bg-surface text-warning-ink' : cn(lv.soft, lv.ink))}>
-                      <Icon className="size-4" aria-hidden="true" />
-                    </span>
-                    <span className="flex-1 text-body font-semibold">{AREA_LABELS[a].title}</span>
-                    <span className={cn('text-label tabular-nums', weak ? 'text-warning-ink' : 'text-ink-muted')}>
-                      {ratio === null ? (s.skipped > 0 ? 'пропущено' : '—') : `${s.correct} з ${s.total} · ${percent(ratio)} %`}
-                    </span>
-                    <StatusIcon
-                      className={cn('size-5 shrink-0', ratio === null ? 'text-ink-subtle' : weak ? 'text-warning-ink' : 'text-success-ink')}
-                      role="img"
-                      aria-label={status}
-                    />
-                  </div>
-                  <div
-                    className={cn('relative h-2 rounded-full', weak ? 'bg-warning-line' : 'bg-surface-muted')}
-                    role="img"
-                    aria-label={`${AREA_LABELS[a].title}: ${ratio === null ? 'без відповідей' : `${percent(ratio)} %`}, поріг ${minPct} %`}
-                  >
+        <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:gap-5">
+          <Card className="flex flex-col gap-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="font-heading text-h3">Навички</h2>
+              <span className="text-caption text-ink-subtle">риска — поріг {minPct} %</span>
+            </div>
+            <ul className="flex flex-col gap-4">
+              {orderedAreas(result.weakAreas).map((a) => {
+                const s = result.areaScores[a];
+                const ratio = areaRatio(s);
+                const weak = summary.weak.find((w) => w.area === a);
+                const Icon = AREA_ICONS[a];
+                const StatusIcon = ratio === null ? CircleMinus : weak ? CircleX : CircleCheck;
+                const status = ratio === null ? 'без відповідей' : weak ? 'нижче порогу' : 'зараховано';
+                const link = AREA_LINK[a];
+                return (
+                  <li key={a} className={cn('flex flex-col gap-1.5', weak && '-mx-1 rounded-control bg-warning-soft p-3')}>
+                    <div className="flex items-center gap-2">
+                      <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-full', weak ? 'bg-surface text-warning-ink' : cn(lv.soft, lv.ink))}>
+                        <Icon className="size-4" aria-hidden="true" />
+                      </span>
+                      <span className="flex-1 text-body font-semibold">{AREA_LABELS[a].title}</span>
+                      <span className={cn('text-label tabular-nums', weak ? 'text-warning-ink' : 'text-ink-muted')}>
+                        {ratio === null ? (s.skipped > 0 ? 'пропущено' : '—') : `${s.correct} з ${s.total} · ${percent(ratio)} %`}
+                      </span>
+                      <StatusIcon
+                        className={cn('size-5 shrink-0', ratio === null ? 'text-ink-subtle' : weak ? 'text-warning-ink' : 'text-success-ink')}
+                        role="img"
+                        aria-label={status}
+                      />
+                    </div>
                     <div
-                      className={cn('h-full rounded-full transition-[width] duration-300 ease-out', weak ? 'bg-warning' : 'bg-success')}
-                      style={{ width: `${percent(ratio)}%` }}
-                    />
-                    <div className="absolute -top-1 h-4 w-0.5 rounded-full bg-ink-subtle" style={{ left: `${minPct}%` }} />
-                  </div>
-                  {s.skipped > 0 && ratio !== null && (
-                    <p className="text-caption text-ink-subtle">Пропущено вголос: {s.skipped} — у бал не йде.</p>
-                  )}
-                  {weak && (
-                    <>
-                      <p className="text-body text-warning-ink">
-                        {moreCorrect(weak.needed)} — і навичку зараховано. {AREA_ADVICE[a]}
-                      </p>
-                      {link && (
-                        <Link href={link.href} className="inline-flex min-h-11 items-center self-start text-body font-semibold text-primary">
-                          {link.label} →
-                        </Link>
-                      )}
-                    </>
-                  )}
-                  {!weak && !passed && atThreshold(s, result.areaMinRatio) && (
-                    <p className="text-caption text-ink-subtle">Рівно на порозі — варто повторити.</p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
+                      className={cn('relative h-2 rounded-full', weak ? 'bg-warning-line' : 'bg-surface-muted')}
+                      role="img"
+                      aria-label={`${AREA_LABELS[a].title}: ${ratio === null ? 'без відповідей' : `${percent(ratio)} %`}, поріг ${minPct} %`}
+                    >
+                      <div
+                        className={cn('h-full rounded-full transition-[width] duration-300 ease-out', weak ? 'bg-warning' : 'bg-success')}
+                        style={{ width: `${percent(ratio)}%` }}
+                      />
+                      <div className="absolute -top-1 h-4 w-0.5 rounded-full bg-ink-subtle" style={{ left: `${minPct}%` }} />
+                    </div>
+                    {s.skipped > 0 && ratio !== null && (
+                      <p className="text-caption text-ink-subtle">Пропущено вголос: {s.skipped} — у бал не йде.</p>
+                    )}
+                    {weak && (
+                      <>
+                        <p className="text-body text-warning-ink">
+                          {moreCorrect(weak.needed)} — і навичку зараховано. {AREA_ADVICE[a]}
+                        </p>
+                        {link && (
+                          <Link href={link.href} className="inline-flex min-h-11 items-center self-start text-body font-semibold text-primary">
+                            {link.label} →
+                          </Link>
+                        )}
+                      </>
+                    )}
+                    {!weak && !passed && atThreshold(s, result.areaMinRatio) && (
+                      <p className="text-caption text-ink-subtle">Рівно на порозі — варто повторити.</p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
 
-        {result.review.length > 0 && (
-          <div ref={reviewRef} className="scroll-mt-20">
+          {result.review.length > 0 && (
+            <div ref={reviewRef} className="scroll-mt-20">
+              <Card className="flex flex-col gap-3">
+                <h2 className="font-heading text-h3">{mistakes.length > 0 ? `Мої помилки · ${mistakes.length}` : 'Відповіді'}</h2>
+                {shownReview.length > 0 && (
+                  <ol className="flex flex-col gap-2">
+                    {shownReview.map((r) => (
+                      <ReviewItem key={r.order} r={r} />
+                    ))}
+                  </ol>
+                )}
+                {(hiddenMistakes > 0 || hiddenOthers > 0) && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllReview(true)}
+                    aria-expanded={false}
+                    className="flex min-h-11 items-center gap-1 self-start text-body font-semibold text-primary"
+                  >
+                    {moreReviewLabel(hiddenMistakes, hiddenOthers)}
+                    <ChevronDown className="size-5" aria-hidden="true" />
+                  </button>
+                )}
+                {showAllReview && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllReview(false)}
+                    aria-expanded={true}
+                    className="flex min-h-11 items-center gap-1 self-start text-body font-semibold text-primary"
+                  >
+                    Згорнути
+                    <ChevronDown className="size-5 rotate-180" aria-hidden="true" />
+                  </button>
+                )}
+              </Card>
+            </div>
+          )}
+
+          {toReview.lessons.length > 0 && (
             <Card className="flex flex-col gap-3">
-              <h2 className="font-heading text-h3">{mistakes.length > 0 ? `Мої помилки · ${mistakes.length}` : 'Відповіді'}</h2>
-              {shownReview.length > 0 && (
-                <ol className="flex flex-col gap-2">
-                  {shownReview.map((r) => (
-                    <ReviewItem key={r.order} r={r} />
-                  ))}
-                </ol>
-              )}
-              {(hiddenMistakes > 0 || hiddenOthers > 0) && (
+              <h2 className="font-heading text-h3">{toReview.heading}</h2>
+              <ul className="flex flex-col gap-2">
+                {shownLessons.map((l) => (
+                  <li key={l.id}>
+                    <Link
+                      href={`/lesson/${l.id}`}
+                      className="flex min-h-11 items-center gap-3 rounded-control border border-line bg-surface px-3 py-2 text-body hover:border-primary"
+                    >
+                      <BookOpen className={cn('size-5 shrink-0', lv.ink)} aria-hidden="true" />
+                      <span className="min-w-0 flex-1">{l.title_ua}</span>
+                      <ArrowRight className="size-4 shrink-0 text-ink-subtle" aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {!showAllLessons && toReview.lessons.length > OPEN_LESSONS && (
                 <button
                   type="button"
-                  onClick={() => setShowAllReview(true)}
+                  onClick={() => setShowAllLessons(true)}
                   aria-expanded={false}
                   className="flex min-h-11 items-center gap-1 self-start text-body font-semibold text-primary"
                 >
-                  {moreReviewLabel(hiddenMistakes, hiddenOthers)}
+                  Ще {countUk(toReview.lessons.length - OPEN_LESSONS, ['урок', 'уроки', 'уроків'])}
                   <ChevronDown className="size-5" aria-hidden="true" />
                 </button>
               )}
-              {showAllReview && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllReview(false)}
-                  aria-expanded={true}
-                  className="flex min-h-11 items-center gap-1 self-start text-body font-semibold text-primary"
-                >
-                  Згорнути
-                  <ChevronDown className="size-5 rotate-180" aria-hidden="true" />
-                </button>
-              )}
             </Card>
-          </div>
-        )}
-
-        {toReview.lessons.length > 0 && (
-          <Card className="flex flex-col gap-3">
-            <h2 className="font-heading text-h3">{toReview.heading}</h2>
-            <ul className="flex flex-col gap-2">
-              {shownLessons.map((l) => (
-                <li key={l.id}>
-                  <Link
-                    href={`/lesson/${l.id}`}
-                    className="flex min-h-11 items-center gap-3 rounded-control border border-line bg-surface px-3 py-2 text-body hover:border-primary"
-                  >
-                    <BookOpen className={cn('size-5 shrink-0', lv.ink)} aria-hidden="true" />
-                    <span className="min-w-0 flex-1">{l.title_ua}</span>
-                    <ArrowRight className="size-4 shrink-0 text-ink-subtle" aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {!showAllLessons && toReview.lessons.length > OPEN_LESSONS && (
-              <button
-                type="button"
-                onClick={() => setShowAllLessons(true)}
-                aria-expanded={false}
-                className="flex min-h-11 items-center gap-1 self-start text-body font-semibold text-primary"
-              >
-                Ще {countUk(toReview.lessons.length - OPEN_LESSONS, ['урок', 'уроки', 'уроків'])}
-                <ChevronDown className="size-5" aria-hidden="true" />
-              </button>
-            )}
-          </Card>
-        )}
-
-        {passed && result.savedMistakes > 0 && (
-          <Link
-            href="/mistakes"
-            className="flex min-h-11 items-center gap-3 rounded-card border border-line bg-surface p-4 hover:border-primary"
-          >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-primary-soft text-primary-ink">
-              <PenLine className="size-5" aria-hidden="true" />
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-body font-semibold">{countUk(result.savedMistakes, ['помилка', 'помилки', 'помилок'])} — у «Помилках»</span>
-              <span className="text-caption text-ink-subtle">Потренувати, поки свіже</span>
-            </span>
-            <ArrowRight className="size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
-          </Link>
-        )}
-
-        <div className="flex flex-col gap-1">
-          {passed && (
-            <Button variant="tertiary" block onClick={onRetry}>
-              <RotateCcw className="size-5" aria-hidden="true" />
-              Пройти ще раз
-            </Button>
           )}
-          <Button variant="tertiary" block href={backHref}>
-            До перевірок
-          </Button>
+
+          {passed && result.savedMistakes > 0 && (
+            <Link
+              href="/mistakes"
+              className="flex min-h-11 items-center gap-3 rounded-card border border-line bg-surface p-4 hover:border-primary"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-primary-soft text-primary-ink">
+                <PenLine className="size-5" aria-hidden="true" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-body font-semibold">{countUk(result.savedMistakes, ['помилка', 'помилки', 'помилок'])} — у «Помилках»</span>
+                <span className="text-caption text-ink-subtle">Потренувати, поки свіже</span>
+              </span>
+              <ArrowRight className="size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
+            </Link>
+          )}
         </div>
-        <p className="text-center text-caption text-ink-subtle">
-          Оцінка застосунку, не офіційний сертифікат CEFR.
-          {result.attemptSaved ? '' : ' Результат не вдалося зберегти — перевірте інтернет.'}
-        </p>
+
+        <div className="flex flex-col gap-4 lg:col-start-1">
+          <div className="flex flex-col gap-1">
+            {passed && (
+              <Button variant="tertiary" block onClick={onRetry}>
+                <RotateCcw className="size-5" aria-hidden="true" />
+                Пройти ще раз
+              </Button>
+            )}
+            <Button variant="tertiary" block href={backHref}>
+              До перевірок
+            </Button>
+          </div>
+          <p className="text-center text-caption text-ink-subtle">
+            Оцінка застосунку, не офіційний сертифікат CEFR.
+            {result.attemptSaved ? '' : ' Результат не вдалося зберегти — перевірте інтернет.'}
+          </p>
+        </div>
       </main>
     </div>
   );

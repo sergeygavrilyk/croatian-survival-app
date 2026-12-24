@@ -14,7 +14,9 @@ import { LEVEL_CODES, levelStyle } from '@/lib/levels';
 import {
   WORD_CATEGORIES, categoryFilter, emptyCategoryText, labelChips, readLabels, type LexemeLabels, type WordCategory,
 } from '@/lib/lexeme-labels';
+import { useWide } from '@/components/useWide';
 import { cn } from '@/lib/ui';
+import { WIDE_CONTAINER } from '@/lib/wide';
 import { readAdultContent } from '@/lib/adult-content';
 import { WORD_THEME_SELECT, wordThemes, type WordTheme } from '@/lib/word-theme';
 import { wordExamples } from '@/lib/word-save';
@@ -58,6 +60,7 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'queued' | string;
  * Біля слова — бейдж рівня, частина мови, «Вчу», позначка категорії; емодзі теми — лише в картці слова. Рівень і категорія —
  * у панелі «Фільтри», обрані видно під пошуком (UI-008, рішення власника 2026-12-23, DESIGN_SYSTEM §3.4).
  * Натиск на слово — картка знизу: переклад, позначка категорії й «стандартно: …», пояснення, приклади й «Додати в повторення».
+ * Комп'ютер (UI-009): картка слова — поруч зі списком, а не поверх нього; нічого не вибрано — перше слово списку.
  * Слова `vulgar` (модуль «18+») — лише тим, хто ввімкнув «Показувати контент 18+» у профілі (`profiles.adult_content`, M26).
  * Без мережі (§76, рішення 2026-11-16) — пошук серед слів на телефоні: колода тренажера й відкриті уроки (`lib/dictionary-offline.ts`).
  */
@@ -102,6 +105,9 @@ export default function DictionaryPage() {
   // Картка слова (натиск на слово) і стан кнопки «Додати в повторення»
   const [selected, setSelected] = useState<Word | null>(null);
   const [saveState, setSaveState] = useState<SaveState>('idle');
+  const wide = useWide();
+  // Поруч зі списком — вибране слово, якщо воно в ньому ще є, інакше перше (після нового пошуку)
+  const shown = wide ? (words.find((w) => w.id === selected?.id) ?? words[0] ?? null) : selected;
 
   /** Тема (емодзі модуля), «Вчу» і стандартні відповідники для нової порції слів. */
   const enrich = useCallback(async (batch: Word[]) => {
@@ -337,17 +343,18 @@ export default function DictionaryPage() {
 
   const closeWord = () => setSelected(null);
 
-  // Escape закриває картку слова
+  // Escape закриває картку слова (на комп'ютері вона завжди поруч — закривати нічого)
   useEffect(() => {
-    if (!selected) return;
+    if (!selected || wide) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSelected(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selected]);
+  }, [selected, wide]);
 
   const saveWord = async (word: Word) => {
+    setSelected(word); // показане поруч перше слово теж стає вибраним: стан кнопки — його
     setSaveState('saving');
     // Без мережі (офлайн без втрат, 2026-11-16) — у чергу на телефоні; відправиться саме
     const queue = () => queueProgress('word_saved', { source: 'dictionary', lexeme_id: word.id, category });
@@ -374,16 +381,29 @@ export default function DictionaryPage() {
     else loadPage(0, true);
   };
 
+  const card = shown && (
+    <WordCard
+      word={shown}
+      theme={themes.get(shown.id)}
+      standardLemma={shown.standardId ? standardLemmas.get(shown.standardId) ?? null : null}
+      isLearning={learning.has(shown.id)}
+      learningKnown={checked.has(shown.id)}
+      saveState={shown.id === selected?.id ? saveState : 'idle'}
+      onSave={() => void saveWord(shown)}
+      onClose={wide ? undefined : closeWord}
+    />
+  );
+
   return (
     <div className="min-h-screen pb-28 lg:pb-10">
-      <header className="mx-auto max-w-2xl px-5 pt-[calc(2.5rem+env(safe-area-inset-top))]">
+      <header className={cn('mx-auto max-w-2xl px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] lg:pt-6', WIDE_CONTAINER)}>
         <h1 className="font-heading text-h1">Практика</h1>
         <PracticeTabs className="mt-2" />
       </header>
 
       {/* Пошук і фільтри — лишаються вгорі під час гортання */}
-      <div className="sticky top-0 z-20 border-b border-line bg-canvas px-5 pt-4 pb-3">
-        <div className="mx-auto flex max-w-2xl gap-2 lg:px-5">
+      <div className="sticky top-0 z-20 border-b border-line bg-canvas px-5 pt-4 pb-3 xl:px-0">
+        <div className={cn('mx-auto flex max-w-2xl gap-2 lg:px-5', WIDE_CONTAINER, 'xl:pr-[27.5rem]')}>
           <div className="relative min-w-0 flex-1">
             <label htmlFor="dictionary-search" className="sr-only">
               Пошук слова
@@ -423,104 +443,111 @@ export default function DictionaryPage() {
         </div>
       </div>
 
-      <main className="mx-auto max-w-2xl px-5 pt-4">
-        {/* Обрані фільтри — видно без панелі, прибираються дотиком */}
-        {filterCount > 0 && (
-          <div role="group" aria-label="Обрані фільтри" className="mb-4 flex flex-wrap gap-2">
-            {level !== 'ALL' && (
-              <ActiveFilter className={cn(levelStyle(level).soft, levelStyle(level).ink)} onRemove={() => selectLevel('ALL')}>
-                {level}
-              </ActiveFilter>
-            )}
-            {category !== 'all' && (
-              <ActiveFilter className="bg-primary-soft text-primary-ink" onRemove={() => selectCategory('all')}>
-                {categoryName(category)}
-              </ActiveFilter>
+      <main className={cn('mx-auto max-w-2xl px-5 pt-4 xl:grid xl:grid-cols-[minmax(0,1fr)_23.75rem] xl:items-start xl:gap-5', WIDE_CONTAINER)}>
+        <div className="min-w-0">
+          {/* Обрані фільтри — видно без панелі, прибираються дотиком */}
+          {filterCount > 0 && (
+            <div role="group" aria-label="Обрані фільтри" className="mb-4 flex flex-wrap gap-2">
+              {level !== 'ALL' && (
+                <ActiveFilter className={cn(levelStyle(level).soft, levelStyle(level).ink)} onRemove={() => selectLevel('ALL')}>
+                  {level}
+                </ActiveFilter>
+              )}
+              {category !== 'all' && (
+                <ActiveFilter className="bg-primary-soft text-primary-ink" onRemove={() => selectCategory('all')}>
+                  {categoryName(category)}
+                </ActiveFilter>
+              )}
+            </div>
+          )}
+
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="font-heading text-h3">
+              {term ? 'Результати пошуку' : level === 'ALL' ? 'Усі слова' : category === 'all' ? `${level} · ${levelStyle(level).name}` : level}
+              {category !== 'all' && <span className="text-ink-muted"> · {categoryName(category)}</span>}
+            </h2>
+            {/* Лише коли завантажено все: розмір порції («30») нічого не каже про словник */}
+            {!loading && !hasMore && words.length > 0 && (
+              <p className="shrink-0 text-caption text-ink-subtle">{countUk(words.length, ['слово', 'слова', 'слів'])}</p>
             )}
           </div>
-        )}
 
-        <div className="mb-3 flex items-baseline justify-between gap-3">
-          <h2 className="font-heading text-h3">
-            {term ? 'Результати пошуку' : level === 'ALL' ? 'Усі слова' : category === 'all' ? `${level} · ${levelStyle(level).name}` : level}
-            {category !== 'all' && <span className="text-ink-muted"> · {categoryName(category)}</span>}
-          </h2>
-          {/* Лише коли завантажено все: розмір порції («30») нічого не каже про словник */}
-          {!loading && !hasMore && words.length > 0 && (
-            <p className="shrink-0 text-caption text-ink-subtle">{countUk(words.length, ['слово', 'слова', 'слів'])}</p>
+          {offlineMode && !loading && (
+            <p role="status" data-testid="dictionary-offline" className="mb-3 flex items-start gap-2 rounded-card border border-line bg-surface-muted px-4 py-3 text-label font-normal text-ink-muted">
+              <CloudOff className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              Без інтернету шукаємо серед слів на телефоні — з тренажера й уроків, які ви відкривали. Увесь словник — з інтернетом.
+            </p>
+          )}
+
+          {loading ? (
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1 xl:gap-2" aria-busy="true" aria-label="Завантаження словника">
+              {Array.from({ length: 6 }, (_, i) => (
+                <Skeleton key={i} className="h-20" />
+              ))}
+            </div>
+          ) : loadError && words.length === 0 ? (
+            <ErrorState onRetry={retry} />
+          ) : words.length > 0 ? (
+            <>
+              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1 xl:gap-2">
+                {words.map((word) => (
+                  <WordRow key={word.id} word={word} isLearning={learning.has(word.id)} isCurrent={wide && word.id === shown?.id} onOpen={openWord} />
+                ))}
+              </ul>
+
+              {loadError && (
+                <p role="alert" className="mt-4 rounded-card border border-danger-line bg-danger-soft px-4 py-3 text-label font-normal text-danger-ink">
+                  Не вдалося завантажити ще слова. Перевірте інтернет і натисніть «Показати ще».
+                </p>
+              )}
+
+              {hasMore ? (
+                <Button variant="secondary" block className="mt-4" onClick={loadError ? retry : loadMore} loading={loadingMore}>
+                  {loadingMore ? 'Завантаження…' : `Показати ще ${PAGE_SIZE} слів`}
+                </Button>
+              ) : (
+                <p className="mt-6 text-center text-label font-normal text-ink-muted">
+                  {offlineMode
+                    ? 'Це всі слова на телефоні за вашим пошуком.'
+                    : term
+                    ? 'Це всі слова за вашим пошуком.'
+                    : category !== 'all'
+                      ? `Це всі слова категорії «${categoryName(category)}» 🎉`
+                      : level === 'ALL' ? 'Ви переглянули весь словник 🎉' : `Це всі слова рівня ${level} 🎉`}
+                </p>
+              )}
+            </>
+          ) : (
+            <EmptyState
+              icon={<Search className="size-6" aria-hidden="true" />}
+              title="Слів не знайдено"
+              text={
+                offlineMode
+                  ? 'Без інтернету шукаємо лише серед слів на телефоні (тренажер і уроки, які ви відкривали). Увесь словник — з інтернетом.'
+                  : category !== 'all'
+                  ? emptyCategoryText(category)
+                  : level !== 'ALL'
+                    ? `На рівні ${level} такого слова немає. Спробуйте «Усі» рівні.`
+                    : 'Спробуйте інше написання — можна без хорватських літер (macka → mačka) або українською.'
+              }
+              action={
+                category !== 'all' ? (
+                  <Button variant="secondary" onClick={() => selectCategory('all')}>
+                    Показати всі категорії
+                  </Button>
+                ) : level !== 'ALL' ? (
+                  <Button variant="secondary" onClick={() => selectLevel('ALL')}>
+                    Шукати на всіх рівнях
+                  </Button>
+                ) : undefined
+              }
+            />
           )}
         </div>
-
-        {offlineMode && !loading && (
-          <p role="status" data-testid="dictionary-offline" className="mb-3 flex items-start gap-2 rounded-card border border-line bg-surface-muted px-4 py-3 text-label font-normal text-ink-muted">
-            <CloudOff className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            Без інтернету шукаємо серед слів на телефоні — з тренажера й уроків, які ви відкривали. Увесь словник — з інтернетом.
-          </p>
-        )}
-
-        {loading ? (
-          <div className="grid gap-3 sm:grid-cols-2" aria-busy="true" aria-label="Завантаження словника">
-            {Array.from({ length: 6 }, (_, i) => (
-              <Skeleton key={i} className="h-20" />
-            ))}
-          </div>
-        ) : loadError && words.length === 0 ? (
-          <ErrorState onRetry={retry} />
-        ) : words.length > 0 ? (
-          <>
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {words.map((word) => (
-                <WordRow key={word.id} word={word} isLearning={learning.has(word.id)} onOpen={openWord} />
-              ))}
-            </ul>
-
-            {loadError && (
-              <p role="alert" className="mt-4 rounded-card border border-danger-line bg-danger-soft px-4 py-3 text-label font-normal text-danger-ink">
-                Не вдалося завантажити ще слова. Перевірте інтернет і натисніть «Показати ще».
-              </p>
-            )}
-
-            {hasMore ? (
-              <Button variant="secondary" block className="mt-4" onClick={loadError ? retry : loadMore} loading={loadingMore}>
-                {loadingMore ? 'Завантаження…' : `Показати ще ${PAGE_SIZE} слів`}
-              </Button>
-            ) : (
-              <p className="mt-6 text-center text-label font-normal text-ink-muted">
-                {offlineMode
-                  ? 'Це всі слова на телефоні за вашим пошуком.'
-                  : term
-                  ? 'Це всі слова за вашим пошуком.'
-                  : category !== 'all'
-                    ? `Це всі слова категорії «${categoryName(category)}» 🎉`
-                    : level === 'ALL' ? 'Ви переглянули весь словник 🎉' : `Це всі слова рівня ${level} 🎉`}
-              </p>
-            )}
-          </>
-        ) : (
-          <EmptyState
-            icon={<Search className="size-6" aria-hidden="true" />}
-            title="Слів не знайдено"
-            text={
-              offlineMode
-                ? 'Без інтернету шукаємо лише серед слів на телефоні (тренажер і уроки, які ви відкривали). Увесь словник — з інтернетом.'
-                : category !== 'all'
-                ? emptyCategoryText(category)
-                : level !== 'ALL'
-                  ? `На рівні ${level} такого слова немає. Спробуйте «Усі» рівні.`
-                  : 'Спробуйте інше написання — можна без хорватських літер (macka → mačka) або українською.'
-            }
-            action={
-              category !== 'all' ? (
-                <Button variant="secondary" onClick={() => selectCategory('all')}>
-                  Показати всі категорії
-                </Button>
-              ) : level !== 'ALL' ? (
-                <Button variant="secondary" onClick={() => selectLevel('ALL')}>
-                  Шукати на всіх рівнях
-                </Button>
-              ) : undefined
-            }
-          />
+        {card && wide && !loading && (
+          <section aria-labelledby={WORD_TITLE_ID} className="rounded-hero border border-line bg-surface p-6 shadow-sm xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7.5rem)] xl:overflow-y-auto">
+            {card}
+          </section>
         )}
       </main>
 
@@ -528,18 +555,7 @@ export default function DictionaryPage() {
         <DictionaryFilters level={level} category={category} levels={filterLevels} onApply={applyFilters} onClose={() => setFiltersOpen(false)} />
       )}
 
-      {selected && (
-        <WordSheet
-          word={selected}
-          theme={themes.get(selected.id)}
-          standardLemma={selected.standardId ? standardLemmas.get(selected.standardId) ?? null : null}
-          isLearning={learning.has(selected.id)}
-          learningKnown={checked.has(selected.id)}
-          saveState={saveState}
-          onSave={() => void saveWord(selected)}
-          onClose={closeWord}
-        />
-      )}
+      {card && !wide && <WordSheet onClose={closeWord}>{card}</WordSheet>}
     </div>
   );
 }
@@ -548,14 +564,31 @@ function categoryName(category: WordCategory): string {
   return WORD_CATEGORIES.find((c) => c.id === category)?.label ?? '';
 }
 
-function WordRow({ word, isLearning, onOpen }: { word: Word; isLearning: boolean; onOpen: (word: Word) => void }) {
+function WordRow({
+  word,
+  isLearning,
+  isCurrent,
+  onOpen,
+}: {
+  word: Word;
+  isLearning: boolean;
+  /** Комп'ютер: картка цього слова — поруч */
+  isCurrent: boolean;
+  onOpen: (word: Word) => void;
+}) {
   // aria-label кнопки замінює її вміст для читача з екрана — тож категорію називаємо в ньому
   const labelsText = labelChips(word.labels).map((c) => c.text).join(', ');
   return (
-    <li className="flex items-center gap-1 rounded-card border border-line bg-surface shadow-sm transition-colors duration-150 hover:border-primary">
+    <li
+      className={cn(
+        'flex items-center gap-1 rounded-card border shadow-sm transition-colors duration-150 hover:border-primary',
+        isCurrent ? 'border-primary bg-primary-soft' : 'border-line bg-surface',
+      )}
+    >
       <button
         type="button"
         onClick={() => onOpen(word)}
+        aria-current={isCurrent || undefined}
         aria-label={`${word.lemma} — ${word.translation}${labelsText ? `, ${labelsText}` : ''}${isLearning ? ', вчу' : ''}. Відкрити картку слова`}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-card py-3 pl-4 text-left"
       >
@@ -601,8 +634,27 @@ function LearningBadge() {
   );
 }
 
-/** Картка слова знизу: переклад, пояснення, приклади, «Додати в повторення». */
-function WordSheet({
+const WORD_TITLE_ID = 'word-sheet-title';
+
+/** Телефон і планшет: картка слова знизу, поверх списку. */
+function WordSheet({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center">
+      <button type="button" aria-label="Закрити картку слова" onClick={onClose} className="absolute inset-0 cursor-default bg-ink/40" />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={WORD_TITLE_ID}
+        className="relative w-full max-w-2xl rounded-t-hero border border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-md animate-fade-in-up"
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Вміст картки слова: переклад, пояснення, приклади, «Додати в повторення». */
+function WordCard({
   word,
   theme,
   standardLemma,
@@ -620,87 +672,82 @@ function WordSheet({
   learningKnown: boolean;
   saveState: SaveState;
   onSave: () => void;
-  onClose: () => void;
+  /** Немає — картка поруч зі списком, закривати нічого */
+  onClose?: () => void;
 }) {
   const error = saveState !== 'idle' && saveState !== 'saving' && saveState !== 'saved' && saveState !== 'queued' ? saveState : null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <button type="button" aria-label="Закрити картку слова" onClick={onClose} className="absolute inset-0 cursor-default bg-ink/40" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="word-sheet-title"
-        className="relative w-full max-w-2xl rounded-t-hero border border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-md animate-fade-in-up"
-      >
-        <div className="flex items-start gap-3">
-          <WordTile lemma={word.lemma} level={word.level} theme={theme} />
-          <div className="min-w-0 flex-1">
-            <Hr as="h2" id="word-sheet-title" className="font-heading text-word break-words">
-              {word.lemma}
-            </Hr>
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-              {word.level && <LevelBadge level={word.level} />}
-              {word.pos && <span className="text-caption text-ink-muted">{word.pos}</span>}
-              {isLearning && <LearningBadge />}
-            </div>
+    <>
+      <div className="flex items-start gap-3">
+        <WordTile lemma={word.lemma} level={word.level} theme={theme} />
+        <div className="min-w-0 flex-1">
+          <Hr as="h2" id={WORD_TITLE_ID} className="font-heading text-word break-words">
+            {word.lemma}
+          </Hr>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+            {word.level && <LevelBadge level={word.level} />}
+            {word.pos && <span className="text-caption text-ink-muted">{word.pos}</span>}
+            {isLearning && <LearningBadge />}
           </div>
-          <AudioButton text={word.lemma} label={`Прослухати: ${word.lemma}`} />
+        </div>
+        <AudioButton text={word.lemma} label={`Прослухати: ${word.lemma}`} />
+        {onClose && (
           <IconButton label="Закрити картку слова" onClick={onClose}>
             <X className="size-5" aria-hidden="true" />
           </IconButton>
-        </div>
-
-        <WordLabels labels={word.labels} standardLemma={standardLemma} className="mt-3" />
-        <p className="mt-3 text-body-lg break-words">{word.translation}</p>
-        {word.explanation && <p className="mt-1 text-label font-normal break-words text-ink-muted">{word.explanation}</p>}
-
-        {word.examples.length > 0 && (
-          <ul className="mt-3 flex flex-col gap-1.5" aria-label="Приклади">
-            {word.examples.map((ex) => (
-              <li key={ex} className="flex items-center gap-2 rounded-control bg-surface-muted py-1 pr-1 pl-3">
-                <Hr className="min-w-0 flex-1 text-body">{ex}</Hr>
-                <AudioButton text={ex} label={`Прослухати приклад: ${ex}`} />
-              </li>
-            ))}
-          </ul>
         )}
-
-        <div className="mt-4">
-          {saveState === 'saved' ? (
-            <p className="flex items-center gap-2 text-label text-success-ink" role="status">
-              <CircleCheck className="size-5" aria-hidden="true" />
-              Додано в повторення — слово з’явиться в «Тренажері» сьогодні
-            </p>
-          ) : saveState === 'queued' ? (
-            <p className="flex items-center gap-2 text-label text-warning-ink" role="status">
-              <Hourglass className="size-5" aria-hidden="true" />
-              Слово додамо в повторення, щойно з’явиться інтернет
-            </p>
-          ) : isLearning ? (
-            <p className="flex items-center gap-2 text-label text-success-ink" role="status">
-              <CircleCheck className="size-5" aria-hidden="true" />
-              Ви вже вчите це слово — воно в «Тренажері»
-            </p>
-          ) : !learningKnown ? (
-            <p className="flex min-h-12 items-center justify-center gap-2 text-label font-normal text-ink-muted">
-              <Loader2 className="size-5 animate-spin" aria-hidden="true" />
-              Перевіряємо, чи ви вже вчите це слово…
-            </p>
-          ) : (
-            <>
-              <Button block onClick={onSave} loading={saveState === 'saving'}>
-                <BookmarkPlus className="size-5" aria-hidden="true" />
-                Додати в повторення
-              </Button>
-              {error && (
-                <p className="mt-2 text-label text-danger-ink" role="alert">
-                  {error}
-                </p>
-              )}
-            </>
-          )}
-        </div>
       </div>
-    </div>
+
+      <WordLabels labels={word.labels} standardLemma={standardLemma} className="mt-3" />
+      <p className="mt-3 text-body-lg break-words">{word.translation}</p>
+      {word.explanation && <p className="mt-1 text-label font-normal break-words text-ink-muted">{word.explanation}</p>}
+
+      {word.examples.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-1.5" aria-label="Приклади">
+          {word.examples.map((ex) => (
+            <li key={ex} className="flex items-center gap-2 rounded-control bg-surface-muted py-1 pr-1 pl-3">
+              <Hr className="min-w-0 flex-1 text-body">{ex}</Hr>
+              <AudioButton text={ex} label={`Прослухати приклад: ${ex}`} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-4">
+        {saveState === 'saved' ? (
+          <p className="flex items-center gap-2 text-label text-success-ink" role="status">
+            <CircleCheck className="size-5" aria-hidden="true" />
+            Додано в повторення — слово з’явиться в «Тренажері» сьогодні
+          </p>
+        ) : saveState === 'queued' ? (
+          <p className="flex items-center gap-2 text-label text-warning-ink" role="status">
+            <Hourglass className="size-5" aria-hidden="true" />
+            Слово додамо в повторення, щойно з’явиться інтернет
+          </p>
+        ) : isLearning ? (
+          <p className="flex items-center gap-2 text-label text-success-ink" role="status">
+            <CircleCheck className="size-5" aria-hidden="true" />
+            Ви вже вчите це слово — воно в «Тренажері»
+          </p>
+        ) : !learningKnown ? (
+          <p className="flex min-h-12 items-center justify-center gap-2 text-label font-normal text-ink-muted">
+            <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+            Перевіряємо, чи ви вже вчите це слово…
+          </p>
+        ) : (
+          <>
+            <Button block onClick={onSave} loading={saveState === 'saving'}>
+              <BookmarkPlus className="size-5" aria-hidden="true" />
+              Додати в повторення
+            </Button>
+            {error && (
+              <p className="mt-2 text-label text-danger-ink" role="alert">
+                {error}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </>
   );
 }
