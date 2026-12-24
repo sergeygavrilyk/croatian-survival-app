@@ -15,6 +15,9 @@
 }
 
 @theme {
+  /* Дві колонки поруч із меню (1120 px): комп'ютер і горизонтальний iPad. Та сама межа — у lib/wide.ts */
+  --breakpoint-wide: 70rem;
+
   /* Поверхні й текст */
   --color-canvas: var(--color-slate-50);
   --color-surface: var(--color-white);

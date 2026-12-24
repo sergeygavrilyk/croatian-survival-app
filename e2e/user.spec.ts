@@ -235,7 +235,7 @@ test('комп’ютер: меню збоку, сторінка поруч із
   expect(bottom.width).toBe(1023);
 });
 
-test('комп’ютер: дві колонки — «Сьогодні», «Уроки», слова уроку; вужче за 1280 px поруч із меню — одна', async ({ page }) => {
+test('комп’ютер: дві колонки — «Сьогодні», «Уроки», слова уроку; вужче за 1120 px поруч із меню — одна', async ({ page }) => {
   const box = async (l: ReturnType<typeof page.locator>) => (await l.boundingBox())!;
   // Вміст з'являється з невеликим рухом — порівнюємо, коли він зупинився
   const sameRow = (a: ReturnType<typeof page.locator>, b: ReturnType<typeof page.locator>, what: string) =>
@@ -319,6 +319,42 @@ test('комп’ютер: діалоги — список і діалог по�
   // Новий пошук без вибраного слова — поруч перше знайдене
   await page.getByLabel('Пошук слова').fill('pomidor');
   await expect(page.getByRole('region', { name: 'pomidor', exact: true })).toBeVisible();
+});
+
+test('iPad горизонтально: дві колонки на «Сьогодні», «Уроках», у діалогах і «Словнику»; вертикально — одна', async ({ page }) => {
+  for (const [width, height] of [[1133, 744], [1180, 820]]) {
+    await page.setViewportSize({ width, height });
+    /** `right` — праворуч від `left`, сторінка не ширша за екран */
+    const beside = async (left: ReturnType<typeof page.locator>, right: ReturnType<typeof page.locator>, what: string) => {
+      await expect(right).toBeVisible();
+      await expect(left).toBeVisible();
+      const [l, r] = [(await left.boundingBox())!, (await right.boundingBox())!];
+      expect(r.x, `${what}, ${width} px`).toBeGreaterThanOrEqual(l.x + l.width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${what}, ${width} px`).toBeLessThanOrEqual(width);
+    };
+    await page.goto('/');
+    await beside(page.getByRole('main').locator('> div').first(), page.getByRole('heading', { name: 'Останні 7 днів' }), 'тиждень поруч із планом');
+    await page.goto('/lessons');
+    await beside(page.locator('button[aria-expanded="true"]').first(), page.getByRole('navigation', { name: 'Рівень' }), 'рівень поруч із модулями');
+    await page.goto('/situations/basics');
+    await page.getByRole('tab', { name: /^Діалоги/ }).click();
+    await beside(page.locator('button[id^="dialogue-"]').first(), page.locator('main section ol > li').first(), 'діалог поруч зі списком');
+    await page.goto('/dictionary');
+    await beside(page.getByRole('main').getByRole('listitem').first(), page.getByRole('main').getByRole('region'), 'слово поруч зі списком');
+  }
+
+  // Повернули вертикально: вибраний діалог — на весь екран, «Назад» — до списку
+  await page.goto('/situations/basics');
+  await page.getByRole('tab', { name: /^Діалоги/ }).click();
+  const rows = page.locator('button[id^="dialogue-"]');
+  await rows.nth(2).click();
+  await expect(page).toHaveURL(/\?d=/);
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect(rows.first()).toBeHidden();
+  await expect(page.locator('main section ol > li').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Назад' }).click();
+  await expect(rows.first()).toBeVisible();
+  await expect(page).toHaveURL(/\/situations\/basics$/);
 });
 
 test('«Типові помилки»: список з поясненнями → категорія → вправа з неї → назад до категорії; телефон і планшет', async ({ page }) => {

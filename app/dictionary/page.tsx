@@ -402,8 +402,8 @@ export default function DictionaryPage() {
       </header>
 
       {/* Пошук і фільтри — лишаються вгорі під час гортання */}
-      <div className="sticky top-0 z-20 border-b border-line bg-canvas px-5 pt-4 pb-3 xl:px-0">
-        <div className={cn('mx-auto flex max-w-2xl gap-2 lg:px-5', WIDE_CONTAINER, 'xl:pr-[27.5rem]')}>
+      <div className="sticky top-0 z-20 border-b border-line bg-canvas px-5 pt-4 pb-3 wide:px-0">
+        <div className={cn('mx-auto flex max-w-2xl gap-2 lg:px-5', WIDE_CONTAINER, 'wide:pr-96 xl:pr-[27.5rem]')}>
           <div className="relative min-w-0 flex-1">
             <label htmlFor="dictionary-search" className="sr-only">
               Пошук слова
@@ -443,7 +443,7 @@ export default function DictionaryPage() {
         </div>
       </div>
 
-      <main className={cn('mx-auto max-w-2xl px-5 pt-4 xl:grid xl:grid-cols-[minmax(0,1fr)_23.75rem] xl:items-start xl:gap-5', WIDE_CONTAINER)}>
+      <main className={cn('mx-auto max-w-2xl px-5 pt-4 wide:grid wide:grid-cols-[minmax(0,1fr)_21.25rem] wide:items-start wide:gap-5 xl:grid-cols-[minmax(0,1fr)_23.75rem]', WIDE_CONTAINER)}>
         <div className="min-w-0">
           {/* Обрані фільтри — видно без панелі, прибираються дотиком */}
           {filterCount > 0 && (
@@ -480,7 +480,7 @@ export default function DictionaryPage() {
           )}
 
           {loading ? (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1 xl:gap-2" aria-busy="true" aria-label="Завантаження словника">
+            <div className="grid gap-3 sm:grid-cols-2 wide:grid-cols-1 wide:gap-2" aria-busy="true" aria-label="Завантаження словника">
               {Array.from({ length: 6 }, (_, i) => (
                 <Skeleton key={i} className="h-20" />
               ))}
@@ -489,7 +489,7 @@ export default function DictionaryPage() {
             <ErrorState onRetry={retry} />
           ) : words.length > 0 ? (
             <>
-              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1 xl:gap-2">
+              <ul className="grid gap-3 sm:grid-cols-2 wide:grid-cols-1 wide:gap-2">
                 {words.map((word) => (
                   <WordRow key={word.id} word={word} isLearning={learning.has(word.id)} isCurrent={wide && word.id === shown?.id} onOpen={openWord} />
                 ))}
@@ -545,7 +545,7 @@ export default function DictionaryPage() {
           )}
         </div>
         {card && wide && !loading && (
-          <section aria-labelledby={WORD_TITLE_ID} className="rounded-hero border border-line bg-surface p-6 shadow-sm xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7.5rem)] xl:overflow-y-auto">
+          <section aria-labelledby={WORD_TITLE_ID} className="rounded-hero border border-line bg-surface p-6 shadow-sm wide:sticky wide:top-24 wide:max-h-[calc(100dvh-7.5rem)] wide:overflow-y-auto">
             {card}
           </section>
         )}

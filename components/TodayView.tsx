@@ -71,7 +71,7 @@ const LEVEL_CLASSES: Record<Day['level'], string> = {
 
 /**
  * «Сьогодні» (docs/DESIGN_SYSTEM.md §7.1): одна головна дія, повторення, «Що сказати?», активність за тиждень.
- * Комп'ютер (UI-009): план ліворуч, тиждень і «Мені потрібно сказати» — праворуч; 1024–1279 px — двома картками під планом.
+ * Комп'ютер (UI-009): план ліворуч, тиждень і «Мені потрібно сказати» — праворуч; 1024–1119 px — двома картками під планом.
  */
 export default function TodayView(props: TodayViewProps) {
   const { name, greeting, level, next, lessonsDone, lessonsTotal, dueCount, week, streak, loadFailed, mascot, assessment, comeback, canRestart } = props;
@@ -123,7 +123,7 @@ export default function TodayView(props: TodayViewProps) {
 
       <main
         className={cn(
-          'mx-auto flex max-w-2xl animate-fade-in-up flex-col gap-4 px-5 lg:max-w-3xl xl:grid xl:grid-cols-[minmax(0,1fr)_23.75rem] xl:items-start xl:gap-5',
+          'mx-auto flex max-w-2xl animate-fade-in-up flex-col gap-4 px-5 lg:max-w-3xl wide:grid wide:grid-cols-[minmax(0,1fr)_21.25rem] wide:items-start wide:gap-5 xl:grid-cols-[minmax(0,1fr)_23.75rem]',
           WIDE_CONTAINER,
         )}
       >
@@ -169,7 +169,7 @@ export default function TodayView(props: TodayViewProps) {
           {assessment && next && <AssessmentCard level={level} suggestion={assessment} />}
           {!showPlan && <ReviewCard dueCount={dueCount} />}
         </div>
-        <div className="flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start xl:flex xl:items-stretch xl:gap-5">
+        <div className="flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start wide:flex wide:items-stretch wide:gap-5">
           <QuickTranslateCard />
           <WeekCard week={week} />
         </div>
