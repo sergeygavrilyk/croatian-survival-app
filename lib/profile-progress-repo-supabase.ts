@@ -9,7 +9,7 @@ import { visibleProgress } from './trainer-deck.ts';
 export async function readProfileProgress(
   supabase: SupabaseClient,
   userId: string,
-): Promise<{ summary: ProgressSummary; error: boolean; /** null — колонки `adult_content` ще немає */ adultContent: boolean | null }> {
+): Promise<{ summary: ProgressSummary; error: boolean; timeZone: string; /** null — колонки `adult_content` ще немає */ adultContent: boolean | null }> {
   const [zoneRes, cardsRes, learning, lessonsRes, adultRes] = await Promise.all([
     supabase.from('profiles').select('timezone').eq('id', userId).maybeSingle(),
     supabase.from('user_progress').select('interval_days, next_review_date, lexemes!inner(cefr, register, status)').eq('user_id', userId).eq('lexemes.status', 'PUBLISHED'),
@@ -20,6 +20,7 @@ export async function readProfileProgress(
     supabase.from('profiles').select('adult_content').eq('id', userId).maybeSingle(),
   ]);
 
+  const timeZone = (zoneRes.data as { timezone?: string | null } | null)?.timezone ?? 'Europe/Zagreb';
   const adultContent = adultRes.error ? null : adultContentFrom(adultRes.data);
   const cards: ProgressCard[] = visibleProgress(cardsRes.data ?? [], adultContent === true).map((row) => {
     const lexeme = row.lexemes as { cefr?: string | null } | { cefr?: string | null }[] | null;
@@ -30,12 +31,13 @@ export async function readProfileProgress(
   return {
     summary: summarizeProgress({
       now: new Date(),
-      timeZone: (zoneRes.data as { timezone?: string | null } | null)?.timezone ?? 'Europe/Zagreb',
+      timeZone,
       cards,
       reviews: learning.moments.map((m) => ({ created_at: m.at, actions: m.actions })),
       lessonsCompleted: lessonsRes.count ?? 0,
     }),
     error: Boolean(cardsRes.error || learning.error || lessonsRes.error),
+    timeZone,
     adultContent,
   };
 }
