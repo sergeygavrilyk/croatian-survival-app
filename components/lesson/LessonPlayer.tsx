@@ -31,7 +31,7 @@ import { evaluateSpeech, isUnderstood } from '@/lib/speaking';
 import { situationInfo } from '@/lib/situations';
 import { wordInitial } from '@/lib/word-theme';
 import {
-  answerCurrent, estimateMinutes, isDoubleTap, isRetry, lessonStages, NO_RETRY_TYPES, orderExercises, practiceDone, startPractice,
+  answerCurrent, estimateMinutes, isDoubleTap, isRetry, lessonStages, NO_RETRY_TYPES, orderExercises, practiceDone, practiceOrder, startPractice,
   type LessonStage, type PracticeOutcome,
 } from '@/lib/lesson-flow';
 import { countUk, pluralUk } from '@/lib/format';
@@ -126,7 +126,9 @@ export default function LessonPlayer({
   const [streak, setStreak] = useState(0); // правильні поспіль у вправах — «🔥 3 поспіль!»
   const [chosenScene, setScene] = useState<number | null>(null);
   const scene = chosenScene ?? (returned ? dialogues.length - 1 : 0);
-  const [practice, setPractice] = useState(() => startPractice(exercises.map((e) => e.id)));
+  // Порядок вправ одного типу — новий щоразу, коли урок починають (на вступі, який малює сервер, його не видно)
+  const newPractice = () => startPractice(practiceOrder(exercises, Math.random).map((e) => e.id));
+  const [practice, setPractice] = useState(newPractice);
   // Місце, де людина зупинилася минулого разу: на вступі — «Продовжити» (lib/lesson-place.ts)
   const placeRaw = useSyncExternalStore(
     noSubscribe,
@@ -242,7 +244,7 @@ export default function LessonPlayer({
     estimateMinutes({ words: words.length, turns: dialogues.reduce((n, d) => n + d.lines.length, 0), exercises: exercises.length });
 
   const restart = () => {
-    setPractice(startPractice(exercises.map((e) => e.id)));
+    setPractice(newPractice());
     setScene(0);
     setRound((r) => r + 1);
     setStreak(0);

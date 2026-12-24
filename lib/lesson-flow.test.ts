@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  answerCurrent, choiceLabels, choicesFrom, DOUBLE_TAP_MS, estimateMinutes, isDoubleTap, isRetry, isUkrainian, lessonStages, NO_RETRY_TYPES, orderExercises, practiceDone,
-  splitQuestion, startPractice, tilesFrom,
+  answerCurrent, choiceLabels, choicesFrom, DOUBLE_TAP_MS, estimateMinutes, isDoubleTap, isRetry, isUkrainian, lessonStages, NO_RETRY_TYPES, orderExercises, practiceDone, practiceOrder,
+  shuffledChoices, shuffledTiles, splitQuestion, startPractice, tilesFrom,
 } from './lesson-flow.ts';
+import { seededRandom } from './random.ts';
 
 test('урок: етапи без порожніх частин', () => {
   assert.deepEqual(lessonStages({ words: 10, dialogues: 2, grammar: 1, exercises: 12 }),
@@ -120,4 +121,42 @@ test('подвійний дотик: другий одразу після змі
   assert.equal(isDoubleTap(1_000, 1_000 + DOUBLE_TAP_MS - 1), true);
   assert.equal(isDoubleTap(1_000, 1_000 + DOUBLE_TAP_MS), false);
   assert.equal(isDoubleTap(1_000, 900), false); // годинник телефона перевели назад — кнопка працює
+});
+
+test('нове проходження: порядок вправ змінюється лише в межах типу, жодна не губиться', () => {
+  const ex = [
+    { id: 's1', exercise_type: 'speaking' },
+    ...Array.from({ length: 6 }, (_, i) => ({ id: `m${i}`, exercise_type: 'multiple_choice' })),
+    { id: 'w1', exercise_type: 'write_message' },
+  ];
+  const orders = Array.from({ length: 20 }, (_, i) => practiceOrder(ex, seededRandom(`урок:${i}`)).map((e) => e.id));
+  for (const ids of orders) {
+    assert.deepEqual([...ids].sort(), ex.map((e) => e.id).sort());
+    assert.deepEqual(ids.slice(6), ['s1', 'w1']); // від упізнавання до мовлення — як і було
+  }
+  assert.ok(new Set(orders.map((ids) => ids.join())).size > 10);
+});
+
+test('варіанти перемішано: ті самі, а правильний буває на кожному місці', () => {
+  const options = ['dobro došli', 'a vi', 'žao mi je', 'tako-tako', 'a vi'];
+  const places = new Set<number>();
+  for (let i = 0; i < 60; i++) {
+    const list = shuffledChoices(options, seededRandom(`вибір:${i}`));
+    assert.deepEqual([...list].sort(), ['a vi', 'dobro došli', 'tako-tako', 'žao mi je']);
+    places.add(list.indexOf('žao mi je'));
+  }
+  assert.deepEqual([...places].sort(), [0, 1, 2, 3]);
+  assert.deepEqual(shuffledChoices(null, seededRandom('x')), []);
+});
+
+test('плитки перемішано: ключі різні, готової відповіді немає навіть для двох слів', () => {
+  for (let i = 0; i < 60; i++) {
+    const two = shuffledTiles(['Kako', 'si?'], 'Kako si?', seededRandom(`дві:${i}`));
+    assert.deepEqual(two.map((t) => t.text), ['si?', 'Kako']);
+    const same = shuffledTiles(['da,', 'da', 'da,'], 'da, da, da', seededRandom(`однакові:${i}`));
+    assert.equal(new Set(same.map((t) => t.key)).size, 3);
+    assert.notEqual(same.map((t) => t.text).join(' '), 'da, da, da');
+  }
+  assert.deepEqual(shuffledTiles(['Bok!'], 'Bok!', seededRandom('одна')).map((t) => t.text), ['Bok!']); // переставити нічого
+  assert.deepEqual(shuffledTiles(undefined, 'Bok!', seededRandom('порожньо')), []);
 });

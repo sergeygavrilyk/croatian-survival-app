@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   allAnswered, answerTurns, checkShortAnswer, DEFAULT_MAX_PLAYS, LISTENING_MAX_LINE, normalizeShortAnswer, parseListeningTask, playsLeft,
-  scoreListening,
+  scoreListening, withShuffledOptions,
 } from './listening.ts';
+import { seededRandom } from './random.ts';
 
 const FERRY = {
   kind: 'announcement',
@@ -81,4 +82,19 @@ test('прослуховування: лишилось не менше нуля'
   assert.equal(playsLeft(0, 3), 3);
   assert.equal(playsLeft(3, 3), 0);
   assert.equal(playsLeft(5, 3), 0);
+});
+
+test('варіанти в питаннях перемішано: правильний лишається правильним, коротка відповідь — без змін', () => {
+  const task = parseListeningTask(FERRY)!;
+  const places = new Set<number>();
+  for (let i = 0; i < 40; i++) {
+    const [choice, short] = withShuffledOptions(task, seededRandom(`пором:${i}`)).questions;
+    assert.ok(choice.kind === 'choice');
+    assert.equal(choice.options[choice.correct], 'через сильний вітер');
+    assert.equal(choice.options.length, 3);
+    assert.deepEqual(short, task.questions[1]);
+    places.add(choice.correct);
+  }
+  assert.equal(places.size, 3);
+  assert.deepEqual(task.questions[0], parseListeningTask(FERRY)!.questions[0], 'саме завдання не змінюється');
 });

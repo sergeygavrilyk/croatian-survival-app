@@ -6,6 +6,7 @@
  * і відповідає на 2–3 запитання українською: вибір із варіантів або коротка відповідь (цифра / слово, з A2.8).
  * Після відповіді відкривається текст запису з перекладом. Перевірка — без AI.
  */
+import { shuffled } from './random.ts';
 import { normalizeCroatian } from './srs.ts';
 
 export const LISTENING_TYPE = 'listening_dialogue';
@@ -161,4 +162,16 @@ export function playsLeft(plays: number, maxPlays: number): number {
 /** Репліки, де є відповіді (для підсвічування в тексті). */
 export function answerTurns(task: Pick<ListeningTask, 'questions'>): Set<number> {
   return new Set(task.questions.flatMap((q) => (q.answer_turn !== undefined ? [q.answer_turn] : [])));
+}
+
+/** Варіанти в питаннях — у новому порядку; номер правильного переходить разом з ним. */
+export function withShuffledOptions(task: ListeningTask, random: () => number): ListeningTask {
+  return {
+    ...task,
+    questions: task.questions.map((q) => {
+      if (q.kind !== 'choice') return q;
+      const order = shuffled(q.options.map((_, i) => i), random);
+      return { ...q, options: order.map((i) => q.options[i]), correct: order.indexOf(q.correct) };
+    }),
+  };
 }
