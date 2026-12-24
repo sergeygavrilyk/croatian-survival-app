@@ -17,12 +17,14 @@ import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
 import SessionDone from '@/components/ui/SessionDone';
 import SpeakingPractice from '@/components/SpeakingPractice';
-import { DialogueScreen, DialogueTitles, dialogueRowId, type SituationDialogue } from '@/components/SituationDialogues';
+import { DialoguePane, DialogueTitles, dialogueRowId, type SituationDialogue } from '@/components/SituationDialogues';
 import { track } from '@/lib/analytics-client';
 import type { DialogueTurn } from '@/lib/dialogue-lines';
 import { countUk } from '@/lib/format';
 import { levelStyle } from '@/lib/levels';
+import { useWide } from '@/components/useWide';
 import { cn, shuffle } from '@/lib/ui';
+import { WIDE_CONTAINER } from '@/lib/wide';
 import { seededRandom } from '@/lib/random';
 import {
   ALL_LEVELS,
@@ -49,6 +51,7 @@ type Tab = 'phrases' | 'dialogues';
  * Одна головна дія — «Перевір себе» (пригадати; працює без мікрофона й мережі), кількість — на вкладці й у фільтрі (2026-12-15).
  * UI-011 (2026-12-23): фрази — рядками в одній картці, рольова гра — після них; діалоги — спершу назви, відкритий — в адресі
  * (`?d=<id>`), тож «Назад» телефона повертає до списку, а не виходить із ситуації.
+ * Комп'ютер (UI-009): список і діалог поруч; нічого не вибрано — показуємо перший.
  */
 export default function SituationView({
   situation,
@@ -102,21 +105,30 @@ export default function SituationView({
   const listScroll = useRef(0);
   const lastOpened = useRef<string | null>(null);
   const isOpen = opened !== null;
+  const activeTab: Tab = isOpen ? 'dialogues' : tab;
+  const wide = useWide();
+  const shown = opened ?? (wide && activeTab === 'dialogues' ? (visibleDialogues[0] ?? null) : null);
 
   const listUrl = `/situations/${situation.code}`;
   const openDialogue = (id: string) => {
+    if (wide) return nextDialogue(id); // список поруч: «Назад» браузера виходить із ситуації, а не гортає діалоги
     listScroll.current = window.scrollY;
     cameFromList.current = true;
     lastOpened.current = id;
     window.history.pushState(null, '', `${listUrl}?d=${id}`);
   };
   const nextDialogue = (id: string) => {
-    lastOpened.current = id;
+    if (!wide) lastOpened.current = id;
     window.history.replaceState(null, '', `${listUrl}?d=${id}`); // «Назад» — одразу до списку, а не через усі діалоги
   };
   const closeDialogue = () => {
     if (cameFromList.current) window.history.back();
     else window.history.replaceState(null, '', listUrl); // відкрили за посиланням: списку в історії немає
+  };
+  /** Рівень змінили, поки діалог відкрито поруч (комп'ютер): іншого рівня — лишаємо перший зі списку */
+  const chooseDialogueLevel = (level: string) => {
+    setDialogueLevel(level);
+    if (opened && !matchesLevel(opened.level, level)) window.history.replaceState(null, '', listUrl);
   };
   // Повернулися до списку (кнопкою чи «Назад» телефона) — на те саме місце, фокус на відкритий рядок
   useEffect(() => {
@@ -153,39 +165,27 @@ export default function SituationView({
     </Card>
   ) : null;
 
-  if (opened) {
-    return (
-      <DialogueScreen
-        dialogue={opened}
-        initialTurns={openedTurns?.id === opened.id ? openedTurns.turns : null}
-        next={nextById(visibleDialogues, opened.id)}
-        showTranslation={showTranslation}
-        onToggleTranslation={() => setShowTranslation((v) => !v)}
-        onBack={closeDialogue}
-        onNext={nextDialogue}
-      />
-    );
-  }
-
   return (
     // Позначка копії «лише фрази» (§76): після оновлення застосунку її оновлюємо так само, без діалогів (lib/offline-refresh.ts)
     <div className="min-h-screen pb-28 lg:pb-10" data-offline-copy={dialoguesOnline > 0 ? OFFLINE_COPY_PHRASES : undefined}>
-      <PageHeader title={situation.label} backHref="/situations">
+      {opened && <PageHeader title={opened.title_ua || opened.title_hr || 'Діалог'} wrapTitle onBack={closeDialogue} className="xl:hidden" />}
+      <PageHeader title={situation.label} backHref="/situations" wide className={opened ? 'hidden xl:block' : undefined}>
         <div role="tablist" aria-label="Розділи ситуації" className="grid grid-cols-2 gap-1 rounded-control bg-surface-muted p-1">
           {tabs.map((t) => (
             <button
               key={t.key}
               type="button"
               role="tab"
-              aria-selected={tab === t.key}
+              aria-selected={activeTab === t.key}
               disabled={t.count === 0}
               onClick={() => {
                 setTab(t.key);
                 setPractice(null);
+                if (opened && t.key !== 'dialogues') window.history.replaceState(null, '', listUrl);
               }}
               className={cn(
                 'min-h-11 rounded-control text-label transition-colors duration-150 disabled:opacity-40',
-                tab === t.key ? 'bg-surface text-primary-ink shadow-sm' : 'text-ink-muted hover:text-ink',
+                activeTab === t.key ? 'bg-surface text-primary-ink shadow-sm' : 'text-ink-muted hover:text-ink',
               )}
             >
               {t.label} · {t.count}
@@ -194,42 +194,66 @@ export default function SituationView({
         </div>
       </PageHeader>
 
-      <main className="mx-auto max-w-2xl px-5 pt-4">
+      <main className={cn('mx-auto max-w-2xl px-5', opened ? 'pt-3 xl:pt-4' : 'pt-4', WIDE_CONTAINER)}>
         {loadError && <ErrorState className="py-6" text="Частину даних не вдалося завантажити. Оновіть сторінку." />}
 
-        {tab === 'phrases' &&
-          (practice === 'recall' ? (
-            <PhrasePractice situation={situation.code} phrases={visiblePhrases} seed={practiceSeed} onExit={() => setPractice(null)} />
-          ) : practice === 'speak' ? (
-            <SpeakingPractice
-              situation={situation.code}
-              phrases={visiblePhrases}
-              seed={practiceSeed}
-              onExit={() => setPractice(null)}
-              onFallback={() => setPractice('recall')}
-            />
-          ) : (
-            <PhraseList
-              phrases={visiblePhrases}
-              total={phrases.length}
-              levelOptions={phraseLevelOptions}
-              level={phraseLevel}
-              onLevel={setPhraseLevel}
-              onPractice={setPractice}
-              roleplayCard={roleplayCard}
-            />
-          ))}
-
-        {tab === 'dialogues' && (
-          <>
-            {dialogues.length === 0 && dialoguesOnline > 0 ? (
-              <DialoguesOnlineNote />
+        {activeTab === 'phrases' && (
+          <div className="xl:max-w-2xl">
+            {practice === 'recall' ? (
+              <PhrasePractice situation={situation.code} phrases={visiblePhrases} seed={practiceSeed} onExit={() => setPractice(null)} />
+            ) : practice === 'speak' ? (
+              <SpeakingPractice
+                situation={situation.code}
+                phrases={visiblePhrases}
+                seed={practiceSeed}
+                onExit={() => setPractice(null)}
+                onFallback={() => setPractice('recall')}
+              />
             ) : (
-              <DialogueList all={dialogues} visible={visibleDialogues} level={dialogueLevel} onLevel={setDialogueLevel} onOpen={openDialogue} />
+              <PhraseList
+                phrases={visiblePhrases}
+                total={phrases.length}
+                levelOptions={phraseLevelOptions}
+                level={phraseLevel}
+                onLevel={setPhraseLevel}
+                onPractice={setPractice}
+                roleplayCard={roleplayCard}
+              />
             )}
-            {/* Є лише діалоги — рольова гра тут, інакше до неї не було б входу */}
-            {phrases.length === 0 && roleplayCard}
-          </>
+          </div>
+        )}
+
+        {activeTab === 'dialogues' && (
+          <div className="xl:grid xl:grid-cols-[22.5rem_minmax(0,1fr)] xl:items-start xl:gap-5">
+            {/* На телефоні відкритий діалог — замість списку */}
+            <div className={cn('min-w-0', opened && 'hidden xl:block')}>
+              {dialogues.length === 0 && dialoguesOnline > 0 ? (
+                <DialoguesOnlineNote />
+              ) : (
+                <DialogueList
+                  all={dialogues}
+                  visible={visibleDialogues}
+                  currentId={shown?.id ?? null}
+                  level={dialogueLevel}
+                  onLevel={chooseDialogueLevel}
+                  onOpen={openDialogue}
+                />
+              )}
+              {/* Є лише діалоги — рольова гра тут, інакше до неї не було б входу */}
+              {phrases.length === 0 && roleplayCard}
+            </div>
+            {shown && (
+              <DialoguePane
+                dialogue={shown}
+                initialTurns={openedTurns?.id === shown.id ? openedTurns.turns : null}
+                next={nextById(visibleDialogues, shown.id)}
+                showTranslation={showTranslation}
+                onToggleTranslation={() => setShowTranslation((v) => !v)}
+                onBack={closeDialogue}
+                onNext={nextDialogue}
+              />
+            )}
+          </div>
         )}
       </main>
     </div>
@@ -270,7 +294,7 @@ function LevelFilter({
 }) {
   if (options.length === 0) return null;
   return (
-    <div className="scroll-row scroll-fade -mx-5 mb-3 flex gap-2 px-5 pb-1" role="group" aria-label={label}>
+    <div className="scroll-row scroll-fade -mx-5 mb-3 flex gap-2 px-5 pb-1 xl:mx-0 xl:flex-wrap xl:px-0 xl:mask-none" role="group" aria-label={label}>
       {options.map((o) => {
         const active = o.key === value;
         const s = o.key === ALL_LEVELS ? null : levelStyle(o.key);
@@ -502,6 +526,7 @@ function PhrasePractice({
 function DialogueList({
   all,
   visible,
+  currentId,
   level,
   onLevel,
   onOpen,
@@ -509,6 +534,8 @@ function DialogueList({
   all: SituationDialogue[];
   /** Діалоги за вибраним рівнем */
   visible: SituationDialogue[];
+  /** Комп'ютер: діалог, показаний поруч */
+  currentId: string | null;
   level: string;
   onLevel: (level: string) => void;
   onOpen: (id: string) => void;
@@ -522,7 +549,7 @@ function DialogueList({
     <>
       <LevelFilter label="Рівень діалогів" options={options} value={level} onChange={onLevel} />
       <FilteredCount text={countUk(visible.length, ['діалог', 'діалоги', 'діалогів'])} level={level} className="mb-3" />
-      <DialogueTitles dialogues={visible} onOpen={onOpen} />
+      <DialogueTitles dialogues={visible} currentId={currentId} onOpen={onOpen} />
     </>
   );
 }

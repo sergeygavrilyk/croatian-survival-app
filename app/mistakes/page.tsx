@@ -8,6 +8,8 @@ import MistakesPractice, { type MistakeItem } from '@/components/MistakesPractic
 import { newSeed } from '@/lib/random';
 import { isDue, SESSION_SIZE } from '@/lib/mistakes';
 import { getSessionUser } from '@/lib/session-user';
+import { cn } from '@/lib/ui';
+import { WIDE_CONTAINER } from '@/lib/wide';
 
 export const metadata = { title: 'Мої помилки · Croatia survival' };
 export const dynamic = 'force-dynamic';
@@ -50,10 +52,10 @@ export default async function MistakesPage() {
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10">
-      <header className="mx-auto max-w-2xl px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4">
+      <header className={cn('mx-auto max-w-2xl px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4 lg:pt-6', WIDE_CONTAINER)}>
         <h1 className="font-heading text-h1">Практика</h1>
         <PracticeTabs className="mt-2" />
-        <SegmentedLinks items={MISTAKES_SEGMENTS} label="Які помилки" className="mt-4" />
+        <SegmentedLinks items={MISTAKES_SEGMENTS} label="Які помилки" className="mt-4 xl:mx-auto xl:w-158" />
       </header>
       <main className="mx-auto max-w-2xl px-5">
         {failed ? (

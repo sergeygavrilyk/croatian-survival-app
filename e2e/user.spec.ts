@@ -235,6 +235,92 @@ test('комп’ютер: меню збоку, сторінка поруч із
   expect(bottom.width).toBe(1023);
 });
 
+test('комп’ютер: дві колонки — «Сьогодні», «Уроки», слова уроку; вужче за 1280 px поруч із меню — одна', async ({ page }) => {
+  const box = async (l: ReturnType<typeof page.locator>) => (await l.boundingBox())!;
+  // Вміст з'являється з невеликим рухом — порівнюємо, коли він зупинився
+  const sameRow = (a: ReturnType<typeof page.locator>, b: ReturnType<typeof page.locator>, what: string) =>
+    expect(async () => {
+      const [first, second] = [await box(a), await box(b)];
+      expect(Math.abs(first.y - second.y), what).toBeLessThan(1);
+      expect(second.x, what).toBeGreaterThan(first.x + first.width);
+    }).toPass({ timeout: 5000 });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  const week = page.getByRole('heading', { name: 'Останні 7 днів' });
+  const say = page.getByRole('heading', { name: 'Мені потрібно сказати…' });
+  await expect(week).toBeVisible();
+  const left = await box(page.getByRole('main').locator('> div').first());
+  expect((await box(week)).x, 'тиждень — праворуч від плану').toBeGreaterThan(left.x + left.width);
+  expect((await box(say)).y, '«Мені потрібно сказати» — під тижнем').toBeGreaterThan((await box(week)).y);
+
+  await page.goto('/lessons');
+  const levels = page.getByRole('navigation', { name: 'Рівень' });
+  const card = page.locator('button[aria-expanded="true"]').first();
+  await expect(card).toBeVisible();
+  expect((await box(levels)).x, 'рівень — праворуч від модулів').toBeGreaterThan((await box(card)).x + (await box(card)).width);
+  await expect(page.getByText(/^Пройдено \d+ з \d+ уроків$/)).toBeVisible();
+  const lessons = page.getByRole('main').getByRole('listitem').getByRole('link');
+  await sameRow(lessons.nth(0), lessons.nth(1), 'уроки модуля — у два стовпчики');
+
+  await page.goto(`/lesson/${TEST_LESSON_ID}`);
+  await page.getByRole('button', { name: /^(Почати урок|Почати спочатку)$/ }).click();
+  await expect(page.getByRole('heading', { name: 'Слова уроку' })).toBeVisible();
+  const words = page.locator('main ol > li'); // у слові є ще й список міток
+  await sameRow(words.nth(0), words.nth(1), 'слова уроку — у два стовпчики');
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/lessons');
+  await expect(card).toBeVisible();
+  expect((await box(levels)).y + (await box(levels)).height, '1024 px: рівень — над модулями').toBeLessThan((await box(card)).y);
+  await page.goto('/');
+  await expect(week).toBeVisible();
+  expect((await box(say)).x, '1024 px: дві картки під планом поруч').toBeGreaterThan((await box(week)).x);
+});
+
+test('комп’ютер: діалоги — список і діалог поруч; словник — слово поруч зі списком, без панелі поверх', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/situations/basics');
+  await page.getByRole('tab', { name: /^Діалоги/ }).click();
+  const rows = page.locator('button[id^="dialogue-"]');
+  const current = page.locator('button[id^="dialogue-"][aria-current="true"]');
+  const lines = page.locator('main section ol > li');
+  // Нічого не вибрано — перший діалог уже поруч, адреса без змін
+  await expect(lines.nth(1)).toBeVisible();
+  await expect(current).toHaveId((await rows.first().getAttribute('id'))!);
+  await expect(page).toHaveURL(/\/situations\/basics$/);
+
+  const id = (await rows.nth(5).getAttribute('id'))!;
+  const title = (await rows.nth(5).locator('span span').first().textContent())!;
+  await rows.nth(5).click();
+  await expect(page.getByRole('region', { name: title, exact: true }).getByRole('heading', { level: 2, name: title })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`\\?d=${id.replace('dialogue-', '')}$`));
+  await expect(page.getByRole('tab', { name: /^Діалоги/, selected: true })).toBeVisible();
+  await expect(rows.first()).toBeVisible();
+  await page.getByRole('button', { name: /^Далі: / }).click();
+  await expect(current).toHaveId((await rows.nth(6).getAttribute('id'))!);
+
+  // Інший рівень — перший діалог цього рівня; «Фрази» прибирають діалог з адреси
+  await page.getByRole('group', { name: 'Рівень діалогів' }).getByRole('button', { name: /^A1 · / }).click();
+  await expect(current).toHaveId((await rows.first().getAttribute('id'))!);
+  await expect(page).toHaveURL(/\/situations\/basics$/);
+  await rows.nth(1).click();
+  await page.getByRole('tab', { name: /^Фрази/ }).click();
+  await expect(page).toHaveURL(/\/situations\/basics$/);
+  await expect(page.getByRole('button', { name: 'Перевір себе' })).toBeVisible();
+
+  await page.goto('/dictionary');
+  const words = page.getByRole('main').getByRole('listitem').getByRole('button', { name: /Відкрити картку слова$/ });
+  await expect(words.first()).toHaveAttribute('aria-current', 'true');
+  const lemma = (await words.nth(2).getAttribute('aria-label'))!.split(' — ')[0];
+  await words.nth(2).click();
+  await expect(page.getByRole('region', { name: lemma, exact: true })).toBeVisible();
+  await expect(words.nth(2)).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // Новий пошук без вибраного слова — поруч перше знайдене
+  await page.getByLabel('Пошук слова').fill('pomidor');
+  await expect(page.getByRole('region', { name: 'pomidor', exact: true })).toBeVisible();
+});
+
 test('«Типові помилки»: список з поясненнями → категорія → вправа з неї → назад до категорії; телефон і планшет', async ({ page }) => {
   for (const [width, height] of [[360, 740], [820, 1180], [1180, 820]]) {
     await page.setViewportSize({ width, height });

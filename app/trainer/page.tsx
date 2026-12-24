@@ -23,6 +23,7 @@ import { RECOGNITION_SKILL, recognitionOnlyIds } from '@/lib/recognition';
 import { countUk, posLabelUk } from '@/lib/format';
 import { LEVEL_CODES } from '@/lib/levels';
 import { cn } from '@/lib/ui';
+import { WIDE_CONTAINER } from '@/lib/wide';
 import { WORD_THEME_SELECT, wordThemes, type WordTheme } from '@/lib/word-theme';
 import Button from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
@@ -444,7 +445,7 @@ export default function TrainerPage() {
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10">
-      <header className="mx-auto flex max-w-2xl flex-col gap-4 px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4 lg:pt-6 lg:pb-2">
+      <header className={cn('mx-auto flex max-w-2xl flex-col gap-4 px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4 lg:pt-6 lg:pb-2', WIDE_CONTAINER)}>
         <div>
           <h1 className="font-heading text-h1">Практика</h1>
           <PracticeTabs className="mt-2" />

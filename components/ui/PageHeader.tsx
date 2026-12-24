@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, X } from 'lucide-react';
 import IconButton from './IconButton';
 import { cn } from '@/lib/ui';
+import { WIDE_CONTAINER } from '@/lib/wide';
 
 /**
  * Шапка екрана: ← Назад (або × Закрити) + заголовок + дія справа (docs/DESIGN_SYSTEM.md §7.2).
@@ -16,6 +17,8 @@ export default function PageHeader({
   closeMode,
   onBack,
   action,
+  wide,
+  innerClassName,
   className,
   children,
 }: {
@@ -28,6 +31,10 @@ export default function PageHeader({
   /** Власна дія для ← (напр. підтвердження виходу) */
   onBack?: () => void;
   action?: React.ReactNode;
+  /** Сторінка у дві колонки (lib/wide.ts): на комп'ютері шапка такої ж ширини, вкладки — в одному рядку з назвою */
+  wide?: boolean;
+  /** Своя ширина вмісту шапки замість звичайної */
+  innerClassName?: string;
   className?: string;
   /** Додатковий вміст під заголовком (вкладки, прогрес) */
   children?: React.ReactNode;
@@ -42,17 +49,19 @@ export default function PageHeader({
   const Icon = closeMode ? X : ArrowLeft;
 
   return (
-    <header className={cn('sticky top-0 z-20 border-b border-line bg-surface px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3', className)}>
-      <div className="mx-auto flex max-w-2xl items-center gap-2 lg:px-5">
-        {hasBack && (
-          <IconButton label={closeMode ? 'Закрити' : 'Назад'} onClick={goBack} className="-ml-2">
-            <Icon className="size-6" aria-hidden="true" />
-          </IconButton>
-        )}
-        <h1 className={cn('min-w-0 flex-1 font-heading text-h2', wrapTitle ? 'line-clamp-2' : 'truncate')}>{title}</h1>
-        {action}
+    <header className={cn('sticky top-0 z-20 border-b border-line bg-surface px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3', wide && 'xl:px-0', className)}>
+      <div className={cn('mx-auto', innerClassName ?? 'max-w-2xl lg:px-5', wide && cn('xl:flex xl:items-center xl:gap-6', WIDE_CONTAINER))}>
+        <div className={cn('flex items-center gap-2', wide && 'xl:min-w-0 xl:flex-1')}>
+          {hasBack && (
+            <IconButton label={closeMode ? 'Закрити' : 'Назад'} onClick={goBack} className="-ml-2">
+              <Icon className="size-6" aria-hidden="true" />
+            </IconButton>
+          )}
+          <h1 className={cn('min-w-0 flex-1 font-heading text-h2', wrapTitle ? 'line-clamp-2' : 'truncate')}>{title}</h1>
+          {action}
+        </div>
+        {children && <div className={cn('mt-3', wide && 'xl:mt-0 xl:w-80')}>{children}</div>}
       </div>
-      {children && <div className="mx-auto mt-3 max-w-2xl lg:px-5">{children}</div>}
     </header>
   );
 }

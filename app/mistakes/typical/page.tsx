@@ -8,6 +8,8 @@ import { categoryWithItems, type TypicalError } from '@/lib/interference';
 import { readTypicalErrors } from '@/lib/interference-repo-supabase';
 import { MISTAKES_SEGMENTS } from '@/lib/navigation';
 import { getSessionUser } from '@/lib/session-user';
+import { cn } from '@/lib/ui';
+import { WIDE_CONTAINER } from '@/lib/wide';
 
 export const metadata = { title: 'Типові помилки · Croatia survival' };
 export const dynamic = 'force-dynamic';
@@ -31,10 +33,10 @@ export default async function TypicalErrorsPage({ searchParams }: { searchParams
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10">
-      <header className="mx-auto max-w-2xl px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4">
+      <header className={cn('mx-auto max-w-2xl px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4 lg:pt-6', WIDE_CONTAINER)}>
         <h1 className="font-heading text-h1">Практика</h1>
         <PracticeTabs className="mt-2" />
-        <SegmentedLinks items={MISTAKES_SEGMENTS} label="Які помилки" className="mt-4" />
+        <SegmentedLinks items={MISTAKES_SEGMENTS} label="Які помилки" className="mt-4 xl:mx-auto xl:w-158" />
       </header>
       <main className="mx-auto max-w-2xl px-5">
         {items ? (

@@ -12,6 +12,7 @@ import { assessmentIcon, levelStyle, moduleIcon } from '@/lib/levels';
 import { moduleTrack } from '@/lib/module-track';
 import { moduleCardTitles } from '@/lib/reading';
 import { cn } from '@/lib/ui';
+import { WIDE_CONTAINER } from '@/lib/wide';
 import Button from '@/components/ui/Button';
 import OfflinePendingNote from '@/components/OfflinePendingNote';
 import EmptyState from '@/components/ui/EmptyState';
@@ -52,6 +53,7 @@ export interface CurriculumLesson {
  * Кожен рівень — свій колір, кожен модуль — тематична іконка (lib/levels.ts, рішення власника 2026-10-20).
  * З 2026-10-21 дані бере сервер (app/lessons/page.tsx, §75): рівень — в адресі (?level=A1),
  * тут — лише розгортання модулів. З 2026-12-23 модуль, у якому людина зараз, — першим, карткою «Ви тут» з кнопкою. Офлайн (§76) — сторінку, як і решту, кешує PWA.
+ * Комп'ютер (UI-009): модулі ліворуч, уроки модуля — у дві колонки; рівень, прогрес, граматика й перевірки — праворуч.
  */
 export default function LessonsView({
   level: activeLevel,
@@ -90,6 +92,8 @@ export default function LessonsView({
   const [expandedModuleId, setExpandedModuleId] = useState<string | null>(ordered[0]?.id ?? null);
 
   const assessed = tests.any;
+  const levelLessons = modules.flatMap((m) => (unitsByModule[m.id] ?? []).flatMap((u) => lessonsByUnit[u.id] ?? []));
+  const levelDone = levelLessons.filter((l) => completedIds.has(l.id)).length;
   const lv = levelStyle(activeLevel);
   const moduleCard = (mod: CurriculumModule) => (
     <ModuleCard
@@ -107,40 +111,38 @@ export default function LessonsView({
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10">
-      <header className="mx-auto flex max-w-2xl flex-col gap-4 px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4">
-        <div>
-          <h1 className="font-heading text-h1">Уроки</h1>
-          <p className={cn('text-label', lv.ink)}>
-            {activeLevel} · {lv.name}
-          </p>
-          <p className="text-label font-normal text-ink-muted">{lv.goal}</p>
-        </div>
-        <OfflinePendingNote className="items-start" />
-
-        {levels.length > 1 && <SegmentedLinks items={levelTabs(levels, lessonsHref)} activeHref={lessonsHref(activeLevel)} label="Рівень" />}
+      <header className={cn('mx-auto max-w-2xl px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] lg:pt-8 xl:pb-4', WIDE_CONTAINER)}>
+        <h1 className="font-heading text-h1">Уроки</h1>
       </header>
 
-      <main className="mx-auto flex max-w-2xl flex-col gap-4 px-5">
-        {failed ? (
-          <ErrorState
-            text="Не вдалося завантажити уроки. Перевірте інтернет і спробуйте ще раз."
-            onRetry={() => startRetry(() => router.refresh())}
-          />
-        ) : modules.length + beyond.length === 0 ? (
-          <EmptyState
-            icon={<BookOpen className="size-6" aria-hidden="true" />}
-            title={`Уроки рівня ${activeLevel} ще готуються`}
-            text="Поки що вчіть уроки попередніх рівнів — вони вже відкриті."
-            action={
-              <Button variant="secondary" href={lessonsHref('A0')}>
-                До уроків A0
-              </Button>
-            }
-          />
-        ) : (
-          <>
-            {/* Телефон — дві маленькі плитки в ряд (лише іконка й слово), ширше — з поясненням */}
-            <div className={cn('grid gap-3', assessed && 'grid-cols-2')}>
+      <main
+        className={cn(
+          'mx-auto flex max-w-2xl flex-col gap-4 px-5 xl:grid xl:grid-cols-[minmax(0,1fr)_19.5rem] xl:items-start xl:gap-5',
+          WIDE_CONTAINER,
+        )}
+      >
+        <div className="flex flex-col gap-4 xl:sticky xl:top-6 xl:col-start-2">
+          <div className="xl:order-2 xl:rounded-card xl:border xl:border-line xl:bg-surface xl:p-4 xl:shadow-sm">
+            <p className={cn('text-label xl:font-heading xl:text-h3', lv.ink)}>
+              {activeLevel} · {lv.name}
+            </p>
+            <p className="text-label font-normal text-ink-muted">{lv.goal}</p>
+            {!failed && !progressFailed && levelLessons.length > 0 && (
+              <div className="mt-3 hidden flex-col gap-1.5 xl:flex">
+                <ProgressBar value={levelDone} max={levelLessons.length} label={`Пройдено уроків ${activeLevel}`} className="h-1.5" barClassName={lv.bar} />
+                <p className="text-caption text-ink-subtle">
+                  Пройдено {levelDone} з {levelLessons.length} уроків
+                </p>
+              </div>
+            )}
+          </div>
+          <OfflinePendingNote className="items-start xl:order-last" />
+          {levels.length > 1 && (
+            <SegmentedLinks items={levelTabs(levels, lessonsHref)} activeHref={lessonsHref(activeLevel)} label="Рівень" className="xl:order-1" />
+          )}
+          {/* Телефон — дві маленькі плитки в ряд (лише іконка й слово), ширше — з поясненням */}
+          {!failed && modules.length + beyond.length > 0 && (
+            <div className={cn('grid gap-3 xl:order-3', assessed && 'grid-cols-2 xl:grid-cols-1')}>
               <Link
                 href={grammarLevelHref(activeLevel)}
                 aria-label={`Граматика рівня ${activeLevel}`}
@@ -179,60 +181,82 @@ export default function LessonsView({
                 </Link>
               )}
             </div>
+          )}
+        </div>
 
-            {ordered.map((mod) => moduleCard(mod))}
+        <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">
+          {failed ? (
+            <ErrorState
+              text="Не вдалося завантажити уроки. Перевірте інтернет і спробуйте ще раз."
+              onRetry={() => startRetry(() => router.refresh())}
+            />
+          ) : modules.length + beyond.length === 0 ? (
+            <EmptyState
+              icon={<BookOpen className="size-6" aria-hidden="true" />}
+              title={`Уроки рівня ${activeLevel} ще готуються`}
+              text="Поки що вчіть уроки попередніх рівнів — вони вже відкриті."
+              action={
+                <Button variant="secondary" href={lessonsHref('A0')}>
+                  До уроків A0
+                </Button>
+              }
+            />
+          ) : (
+            <>
+              {ordered.map((mod) => moduleCard(mod))}
 
-            <div className="mt-2 flex items-center gap-3" aria-hidden="true">
-              <span className="h-px flex-1 bg-line-strong" />
-              <span className="text-caption uppercase tracking-wide text-ink-muted">Кінець рівня</span>
-              <span className="h-px flex-1 bg-line-strong" />
-            </div>
-            <Link
-              href={grammarReviewHref(activeLevel)}
-              className={cn(
-                'flex min-h-16 items-center gap-3 rounded-card border-2 border-dashed p-4 transition-colors duration-150 hover:bg-surface',
-                lv.line,
-                lv.soft,
-              )}
-            >
-              <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full bg-surface', lv.ink)}>
-                <Sparkles className="size-5" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-heading text-h3 text-ink">Підсумок граматики {activeLevel}</span>
-                <span className="block text-label font-normal text-ink-muted">Згадати все й потренувати слабке перед фінальною перевіркою · ~15 хв</span>
-              </span>
-              <ChevronRight className={cn('size-5 shrink-0', lv.ink)} aria-hidden="true" />
-            </Link>
-            {tests.final && (
+              <div className="mt-2 flex items-center gap-3" aria-hidden="true">
+                <span className="h-px flex-1 bg-line-strong" />
+                <span className="text-caption uppercase tracking-wide text-ink-muted">Кінець рівня</span>
+                <span className="h-px flex-1 bg-line-strong" />
+              </div>
               <Link
-                href={`/assessment/${assessmentSlug(activeLevel, 'final')}`}
-                className="flex min-h-16 items-center gap-3 rounded-card border border-line bg-surface p-4 shadow-sm transition-colors duration-150 hover:bg-surface-muted"
+                href={grammarReviewHref(activeLevel)}
+                className={cn(
+                  'flex min-h-16 items-center gap-3 rounded-card border-2 border-dashed p-4 transition-colors duration-150 hover:bg-surface',
+                  lv.line,
+                  lv.soft,
+                )}
               >
-                <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full text-xl leading-none', lv.soft)} aria-hidden="true">
-                  {assessmentIcon('final', activeLevel)}
+                <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full bg-surface', lv.ink)}>
+                  <Sparkles className="size-5" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-heading text-h3 text-ink">Фінальна перевірка {activeLevel}</span>
-                  <span className="block text-label font-normal text-ink-muted">Розумію, кажу, спілкуюся, переказую</span>
+                  <span className="block font-heading text-h3 text-ink">Підсумок граматики {activeLevel}</span>
+                  <span className="block text-label font-normal text-ink-muted">Згадати все й потренувати слабке перед фінальною перевіркою · ~15 хв</span>
                 </span>
-                <ChevronRight className="size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
+                <ChevronRight className={cn('size-5 shrink-0', lv.ink)} aria-hidden="true" />
               </Link>
-            )}
+              {tests.final && (
+                <Link
+                  href={`/assessment/${assessmentSlug(activeLevel, 'final')}`}
+                  className="flex min-h-16 items-center gap-3 rounded-card border border-line bg-surface p-4 shadow-sm transition-colors duration-150 hover:bg-surface-muted"
+                >
+                  <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full text-xl leading-none', lv.soft)} aria-hidden="true">
+                    {assessmentIcon('final', activeLevel)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-heading text-h3 text-ink">Фінальна перевірка {activeLevel}</span>
+                    <span className="block text-label font-normal text-ink-muted">Розумію, кажу, спілкуюся, переказую</span>
+                  </span>
+                  <ChevronRight className="size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
+                </Link>
+              )}
 
-            {beyond.length > 0 && (
-              <section aria-labelledby="beyond-title" className="mt-4 flex flex-col gap-4">
-                <div>
-                  <h2 id="beyond-title" className="font-heading text-h2">
-                    Поза рівнем
-                  </h2>
-                  <p className="text-label font-normal text-ink-muted">За бажанням: на прогрес рівня {activeLevel} і фінальну перевірку не впливає.</p>
-                </div>
-                {beyond.map((mod) => moduleCard(mod))}
-              </section>
-            )}
-          </>
-        )}
+              {beyond.length > 0 && (
+                <section aria-labelledby="beyond-title" className="mt-4 flex flex-col gap-4">
+                  <div>
+                    <h2 id="beyond-title" className="font-heading text-h2">
+                      Поза рівнем
+                    </h2>
+                    <p className="text-label font-normal text-ink-muted">За бажанням: на прогрес рівня {activeLevel} і фінальну перевірку не впливає.</p>
+                  </div>
+                  {beyond.map((mod) => moduleCard(mod))}
+                </section>
+              )}
+            </>
+          )}
+        </div>
       </main>
     </div>
   );
@@ -275,64 +299,66 @@ function ModuleCard({
         current || isExpanded ? lv.line : 'border-line',
       )}
     >
-      <button
-        type="button"
-        aria-expanded={isExpanded}
-        aria-controls={panelId}
-        onClick={onToggle}
-        className="flex w-full items-center gap-4 p-4 text-left transition-colors duration-150 hover:bg-surface-muted"
-      >
-        <span
-          className={cn('relative flex size-14 shrink-0 items-center justify-center rounded-card text-3xl leading-none', lv.soft)}
-          aria-hidden="true"
+      <div className={cn(current && 'xl:flex xl:items-center')}>
+        <button
+          type="button"
+          aria-expanded={isExpanded}
+          aria-controls={panelId}
+          onClick={onToggle}
+          className="flex w-full min-w-0 items-center gap-4 p-4 text-left transition-colors duration-150 hover:bg-surface-muted"
         >
-          {moduleIcon(mod.level_code, mod.order_index, mod.title_hr ?? mod.title_ua)}
-          {complete && (
-            <span className="absolute -right-1.5 -bottom-1.5 flex size-6 items-center justify-center rounded-full border-2 border-surface bg-success text-white">
-              <Check className="size-3.5" strokeWidth={3} />
-            </span>
-          )}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className={cn('flex flex-wrap items-center gap-2 text-caption', current ? 'font-semibold' : 'uppercase tracking-wide', lv.ink)}>
-                {current ? `${current.started ? 'Ви тут' : 'Почніть звідси'} · модуль ${mod.level_code}.${mod.order_index}` : head.kicker}
-                {moduleTrack(mod.track) === 'adult' && (
-                  <span className="rounded-full bg-ink px-2 py-0.5 text-surface">18+</span>
-                )}
+          <span
+            className={cn('relative flex size-14 shrink-0 items-center justify-center rounded-card text-3xl leading-none', lv.soft)}
+            aria-hidden="true"
+          >
+            {moduleIcon(mod.level_code, mod.order_index, mod.title_hr ?? mod.title_ua)}
+            {complete && (
+              <span className="absolute -right-1.5 -bottom-1.5 flex size-6 items-center justify-center rounded-full border-2 border-surface bg-success text-white">
+                <Check className="size-3.5" strokeWidth={3} />
               </span>
-          <span className={cn('block font-heading break-words line-clamp-2', current ? 'text-h2' : 'text-h3')}>{head.title}</span>
-          {head.subtitle && (
-            <Hr className="block text-label font-normal text-ink-muted line-clamp-1">{head.subtitle}</Hr>
-          )}
-          {moduleLessons.length > 0 && (
-            <span className="mt-2 flex items-center gap-2">
-              <ProgressBar
-                value={doneCount}
-                max={moduleLessons.length}
-                label={`Пройдено уроків модуля ${mod.order_index}`}
-                className="h-1.5 flex-1"
-                barClassName={complete ? 'bg-success' : lv.bar}
-              />
-              <span className={cn('shrink-0 text-caption', complete ? 'text-success-ink' : 'text-ink-subtle')}>
-                {complete ? '🎉 Пройдено!' : `${doneCount} з ${moduleLessons.length}`}
+            )}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className={cn('flex flex-wrap items-center gap-2 text-caption', current ? 'font-semibold' : 'uppercase tracking-wide', lv.ink)}>
+                  {current ? `${current.started ? 'Ви тут' : 'Почніть звідси'} · модуль ${mod.level_code}.${mod.order_index}` : head.kicker}
+                  {moduleTrack(mod.track) === 'adult' && (
+                    <span className="rounded-full bg-ink px-2 py-0.5 text-surface">18+</span>
+                  )}
+                </span>
+            <span className={cn('block font-heading break-words line-clamp-2', current ? 'text-h2' : 'text-h3')}>{head.title}</span>
+            {head.subtitle && (
+              <Hr className="block text-label font-normal text-ink-muted line-clamp-1">{head.subtitle}</Hr>
+            )}
+            {moduleLessons.length > 0 && (
+              <span className="mt-2 flex items-center gap-2">
+                <ProgressBar
+                  value={doneCount}
+                  max={moduleLessons.length}
+                  label={`Пройдено уроків модуля ${mod.order_index}`}
+                  className="h-1.5 flex-1"
+                  barClassName={complete ? 'bg-success' : lv.bar}
+                />
+                <span className={cn('shrink-0 text-caption', complete ? 'text-success-ink' : 'text-ink-subtle')}>
+                  {complete ? '🎉 Пройдено!' : `${doneCount} з ${moduleLessons.length}`}
+                </span>
               </span>
-            </span>
-          )}
-        </span>
-        <ChevronDown
-          className={cn('size-5 shrink-0 text-ink-subtle transition-transform duration-200', isExpanded && 'rotate-180')}
-          aria-hidden="true"
-        />
-      </button>
+            )}
+          </span>
+          <ChevronDown
+            className={cn('size-5 shrink-0 text-ink-subtle transition-transform duration-200', isExpanded && 'rotate-180')}
+            aria-hidden="true"
+          />
+        </button>
 
-      {current && (
-        <div className="px-4 pb-4">
-          <Button href={`/lesson/${current.lessonId}`} block>
-            {current.started ? 'Продовжити урок' : 'Почати перший урок'}
-            <ArrowRight className="size-5" aria-hidden="true" />
-          </Button>
-        </div>
-      )}
+        {current && (
+          <div className="px-4 pb-4 xl:shrink-0 xl:p-4">
+            <Button href={`/lesson/${current.lessonId}`} block>
+              {current.started ? 'Продовжити урок' : 'Почати перший урок'}
+              <ArrowRight className="size-5" aria-hidden="true" />
+            </Button>
+          </div>
+        )}
+      </div>
 
       {isExpanded && (
         <div id={panelId} className="animate-fade-in-up border-t border-line p-4">
@@ -352,21 +378,24 @@ function ModuleCard({
                   {(lessonsByUnit[unit.id] || []).length === 0 ? (
                     <p className="text-label font-normal text-ink-subtle">Уроків поки немає</p>
                   ) : (
-                    <ul className="flex flex-col gap-2">
+                    <ul className="flex flex-col gap-2 xl:grid xl:grid-cols-2">
                       {(lessonsByUnit[unit.id] || []).map((lesson) => {
                         const done = completedIds.has(lesson.id);
+                        const nextUp = lesson.id === current?.lessonId;
                         return (
                           <li key={lesson.id}>
                             <Link
                               href={`/lesson/${lesson.id}`}
                               aria-label={done ? `${lesson.title_ua} — пройдено` : lesson.title_ua}
                               className={cn(
-                                'flex min-h-14 items-center gap-3 rounded-control border px-4 py-3 transition-colors duration-150 active:scale-[0.98]',
+                                'relative isolate flex h-full min-h-14 items-center gap-3 rounded-control border px-4 py-3 transition-colors duration-150 active:scale-[0.98]',
                                 done
                                   ? 'border-success-line bg-success-soft hover:bg-success-soft/70'
                                   : 'border-line bg-surface hover:bg-surface-muted',
                               )}
                             >
+                              {/* Комп'ютер: урок, з якого продовжити, підсвічено — у двох колонках його важче знайти */}
+                              {nextUp && <span aria-hidden="true" className={cn('absolute -inset-px -z-10 hidden rounded-control border xl:block', lv.line, lv.soft)} />}
                               <span
                                 className={cn(
                                   'flex size-9 shrink-0 items-center justify-center rounded-full',
@@ -381,7 +410,7 @@ function ModuleCard({
                                 {lesson.title_hr && (
                                   <Hr className="block text-label font-normal text-ink-muted">{lesson.title_hr}</Hr>
                                 )}
-                                {done && <span className="mt-0.5 block text-caption text-success-ink">Пройдено · можна повторити</span>}
+                                {done && <span className="mt-0.5 block text-caption text-success-ink xl:hidden">Пройдено · можна повторити</span>}
                               </span>
                               <ChevronRight className="size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
                             </Link>

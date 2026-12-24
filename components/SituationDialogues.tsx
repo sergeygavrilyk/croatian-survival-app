@@ -10,12 +10,12 @@ import Card from '@/components/ui/Card';
 import ErrorState from '@/components/ui/ErrorState';
 import Hr from '@/components/ui/Hr';
 import LevelBadge from '@/components/ui/LevelBadge';
-import PageHeader from '@/components/ui/PageHeader';
 import Skeleton from '@/components/ui/Skeleton';
 import type { DialogueTurn } from '@/lib/dialogue-lines';
 import { levelStyle } from '@/lib/levels';
 import { groupByLevel } from '@/lib/situations';
 import { cn } from '@/lib/ui';
+import { WIDE_QUERY } from '@/lib/wide';
 
 /** Рядок списку: лише назва. Репліки приходять, коли діалог відкрили (lib/dialogue-lines.ts). */
 export interface SituationDialogue {
@@ -29,7 +29,16 @@ export interface SituationDialogue {
 export const dialogueRowId = (id: string) => `dialogue-${id}`;
 
 /** Назви діалогів за рівнями (UI-011, 2026-12-23): дотик відкриває один діалог, а не всі одразу на сторінці. */
-export function DialogueTitles({ dialogues, onOpen }: { dialogues: SituationDialogue[]; onOpen: (id: string) => void }) {
+export function DialogueTitles({
+  dialogues,
+  currentId,
+  onOpen,
+}: {
+  dialogues: SituationDialogue[];
+  /** Комп'ютер: діалог, показаний поруч зі списком */
+  currentId: string | null;
+  onOpen: (id: string) => void;
+}) {
   return (
     <div className="flex flex-col gap-5">
       {groupByLevel(dialogues).map((g) => (
@@ -44,11 +53,15 @@ export function DialogueTitles({ dialogues, onOpen }: { dialogues: SituationDial
                   <button
                     type="button"
                     id={dialogueRowId(d.id)}
+                    aria-current={d.id === currentId || undefined}
                     // Мишка над рядком чи палець торкнувся — репліки вже в дорозі
                     onPointerEnter={() => dialogueStore.preload(d.id)}
                     onPointerDown={() => dialogueStore.preload(d.id)}
                     onClick={() => onOpen(d.id)}
-                    className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 hover:bg-surface-muted focus-visible:-outline-offset-2"
+                    className={cn(
+                      'flex min-h-14 w-full scroll-my-24 items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 focus-visible:-outline-offset-2',
+                      d.id === currentId ? 'xl:bg-primary-soft xl:text-primary-ink' : 'hover:bg-surface-muted',
+                    )}
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block text-body font-semibold">{d.title_ua || d.title_hr}</span>
@@ -58,7 +71,7 @@ export function DialogueTitles({ dialogues, onOpen }: { dialogues: SituationDial
                         </Hr>
                       )}
                     </span>
-                    <ChevronRight className="size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
+                    <ChevronRight className="size-5 shrink-0 text-ink-subtle xl:hidden" aria-hidden="true" />
                   </button>
                 </li>
               ))}
@@ -70,8 +83,11 @@ export function DialogueTitles({ dialogues, onOpen }: { dialogues: SituationDial
   );
 }
 
-/** Один діалог: репліки-хмаринки, переклад можна сховати, внизу — наступний діалог списку. */
-export function DialogueScreen({
+/**
+ * Один діалог: репліки-хмаринки, переклад можна сховати, внизу — наступний діалог списку. На телефоні — на весь екран
+ * (назва — у шапці сторінки); на комп'ютері — картка праворуч від списку: лишається на місці, поки гортають назви.
+ */
+export function DialoguePane({
   dialogue,
   initialTurns,
   next,
@@ -90,11 +106,17 @@ export function DialogueScreen({
   onBack: () => void;
   onNext: (id: string) => void;
 }) {
-  const main = useRef<HTMLElement>(null);
-  // Відкрили діалог або перейшли до наступного — з початку, фокус на вміст (читач екрана й клавіатура)
+  const pane = useRef<HTMLElement>(null);
+  // Відкрили діалог або перейшли до наступного — з початку. Телефон: фокус на вміст (читач екрана й клавіатура);
+  // комп'ютер: фокус лишається в списку чи на «Далі», а рядок діалогу видно в списку
   useEffect(() => {
+    if (window.matchMedia(WIDE_QUERY).matches) {
+      pane.current?.scrollTo(0, 0);
+      document.getElementById(dialogueRowId(dialogue.id))?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     window.scrollTo(0, 0);
-    main.current?.focus({ preventScroll: true });
+    pane.current?.focus({ preventScroll: true });
   }, [dialogue.id]);
 
   const { turns, failed, retry } = useDialogueTurns(dialogue.id, initialTurns);
@@ -110,52 +132,55 @@ export function DialogueScreen({
   const speakers = [...new Set(turns?.map((t) => t.speaker_name))];
 
   return (
-    <div className="min-h-screen pb-28 lg:pb-10">
-      <PageHeader title={title} wrapTitle onBack={onBack} />
-      <main ref={main} tabIndex={-1} aria-label={title} className="mx-auto max-w-2xl px-5 pt-3 outline-none">
-        <div className="mb-2 flex min-h-11 items-center gap-2">
-          {dialogue.level && <LevelBadge level={dialogue.level} />}
-          <span className="min-w-0 flex-1">
-            {dialogue.title_ua && dialogue.title_hr && (
-              <Hr as="p" className="text-label font-normal text-ink-muted">
-                {dialogue.title_hr}
-              </Hr>
-            )}
-          </span>
-          <Button variant="tertiary" size="sm" className="-mr-3 min-h-11 shrink-0" onClick={onToggleTranslation}>
-            {showTranslation ? <EyeOff className="size-5" aria-hidden="true" /> : <Eye className="size-5" aria-hidden="true" />}
-            {showTranslation ? 'Без перекладу' : 'З перекладом'}
-          </Button>
+    <section
+      ref={pane}
+      tabIndex={-1}
+      aria-label={title}
+      className="min-w-0 outline-none xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7.5rem)] xl:overflow-y-auto xl:rounded-hero xl:border xl:border-line xl:bg-surface xl:p-5 xl:shadow-sm"
+    >
+      <div className="mb-2 flex min-h-11 items-center gap-2">
+        {dialogue.level && <LevelBadge level={dialogue.level} />}
+        <div className="min-w-0 flex-1">
+          <h2 className="hidden font-heading text-h2 break-words xl:block">{title}</h2>
+          {dialogue.title_ua && dialogue.title_hr && (
+            <Hr as="p" className="text-label font-normal text-ink-muted">
+              {dialogue.title_hr}
+            </Hr>
+          )}
         </div>
+        <Button variant="tertiary" size="sm" className="-mr-3 min-h-11 shrink-0" onClick={onToggleTranslation}>
+          {showTranslation ? <EyeOff className="size-5" aria-hidden="true" /> : <Eye className="size-5" aria-hidden="true" />}
+          {showTranslation ? 'Без перекладу' : 'З перекладом'}
+        </Button>
+      </div>
 
-        {turns ? (
-          <DialogueLines turns={turns} speakers={speakers} showTranslation={showTranslation} />
-        ) : failed ? (
-          <ErrorState
-            title={online ? 'Не вдалося завантажити діалог' : 'Цей діалог відкриється з інтернетом'}
-            text={
-              online
-                ? 'Перевірте інтернет і спробуйте ще раз.'
-                : 'Без мережі працюють діалоги, які ви вже відкривали, і всі діалоги збережених уроків.'
-            }
-            onRetry={retry}
-          />
-        ) : (
-          <LinesLoading />
-        )}
+      {turns ? (
+        <DialogueLines turns={turns} speakers={speakers} showTranslation={showTranslation} />
+      ) : failed ? (
+        <ErrorState
+          title={online ? 'Не вдалося завантажити діалог' : 'Цей діалог відкриється з інтернетом'}
+          text={
+            online
+              ? 'Перевірте інтернет і спробуйте ще раз.'
+              : 'Без мережі працюють діалоги, які ви вже відкривали, і всі діалоги збережених уроків.'
+          }
+          onRetry={retry}
+        />
+      ) : (
+        <LinesLoading />
+      )}
 
-        {next ? (
-          <Button variant="secondary" block className="mt-6" onClick={() => onNext(next.id)}>
-            <span className="min-w-0 truncate">Далі: {next.title_ua || next.title_hr}</span>
-            <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
-          </Button>
-        ) : (
-          <Button variant="secondary" block className="mt-6" onClick={onBack}>
-            До списку діалогів
-          </Button>
-        )}
-      </main>
-    </div>
+      {next ? (
+        <Button variant="secondary" block className="mt-6" onClick={() => onNext(next.id)}>
+          <span className="min-w-0 truncate">Далі: {next.title_ua || next.title_hr}</span>
+          <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
+        </Button>
+      ) : (
+        <Button variant="secondary" block className="mt-6 xl:hidden" onClick={onBack}>
+          До списку діалогів
+        </Button>
+      )}
+    </section>
   );
 }
 

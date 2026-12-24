@@ -50,7 +50,8 @@ import { cn } from '@/lib/ui';
 
 const noSubscribe = () => () => {};
 
-type Shell = (children: React.ReactNode, footer?: React.ReactNode) => React.ReactNode;
+/** `wide` — на комп'ютері вміст ширший (слова у дві колонки) */
+type Shell = (children: React.ReactNode, footer?: React.ReactNode, wide?: boolean) => React.ReactNode;
 
 const STAGE_LABEL: Record<LessonStage, string> = {
   intro: 'Вступ',
@@ -258,7 +259,7 @@ export default function LessonPlayer({
 
   const header = (
     <header className="sticky top-0 z-10 border-b border-line bg-canvas pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex max-w-md items-center gap-2 px-2 py-2">
+      <div className="mx-auto flex max-w-md items-center gap-2 px-2 py-2 lg:max-w-4xl lg:px-0">
         <IconButton label="Закрити урок" onClick={() => router.push(lessonsHref(lesson.level_code))}>
           <X className="size-5" aria-hidden="true" />
         </IconButton>
@@ -270,10 +271,10 @@ export default function LessonPlayer({
     </header>
   );
 
-  const shell: Shell = (children, footer) => (
+  const shell: Shell = (children, footer, wide) => (
     <div className="flex min-h-screen flex-col">
       {header}
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-5">{children}</main>
+      <main className={cn('mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-5', wide && 'lg:max-w-4xl lg:px-0')}>{children}</main>
       {footer && (
         <footer className="sticky bottom-0 border-t border-line bg-canvas pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
           <div className="mx-auto flex max-w-md flex-col gap-2 px-4">{footer}</div>
@@ -367,10 +368,10 @@ export default function LessonPlayer({
         <StageHeading lv={lv} emoji={icon} title="Слова уроку" note={countUk(words.length, ['слово', 'слова', 'слів'])}>
           Послухайте кожне слово й повторіть уголос. Після уроку вони потраплять у повторення.
         </StageHeading>
-        <ol className="flex flex-col gap-2">
+        <ol className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:gap-3">
           {words.map((w, i) => (
             <li key={w.id}>
-              <Card className="flex items-center gap-3 py-3 pl-3 pr-2">
+              <Card className="flex h-full items-center gap-3 py-3 pl-3 pr-2">
                 <span
                   aria-hidden="true"
                   className={cn('flex size-8 shrink-0 items-center justify-center rounded-full font-heading text-label tabular-nums', lv.soft, lv.ink)}
@@ -391,6 +392,7 @@ export default function LessonPlayer({
         </ol>
       </>,
       <StepButtons label="Далі" onNext={next} onBack={back} />,
+      true,
     );
   }
 
