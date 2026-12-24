@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import PageHeader from '@/components/ui/PageHeader';
 import Card from '@/components/ui/Card';
+import ChoiceButton from '@/components/ui/ChoiceButton';
 import Button from '@/components/ui/Button';
 import Hr from '@/components/ui/Hr';
 import ProgressBar from '@/components/ui/ProgressBar';
@@ -52,13 +53,16 @@ export default function OnboardingFlow({
   initialGoals,
   initialDailyGoal,
   isRepeat,
+  testOnly = false,
 }: {
   initialGoals: string[];
   initialDailyGoal: number | null;
   isRepeat: boolean;
+  /** «Профіль» → «Рівень» → «Пройти тест»: одразу до тесту; цілі й хвилини лишаються, як були */
+  testOnly?: boolean;
 }) {
   const router = useRouter();
-  const [step, setStep] = useState<Step>('goals');
+  const [step, setStep] = useState<Step>(testOnly ? 'test-intro' : 'goals');
   const [goals, setGoals] = useState<string[]>(initialGoals);
   // Головна мета: у профілі вона перша. Новим людям нічого не підказуємо — нехай оберуть самі
   const [mainGoal, setMainGoal] = useState<string | null>(isRepeat ? (initialGoals[0] ?? null) : null);
@@ -80,8 +84,8 @@ export default function OnboardingFlow({
   const [chosenStart, setChosenStart] = useState<string | null>(null);
 
   useEffect(() => {
-    track('onboarding_started', { source: isRepeat ? 'repeat' : 'first' });
-  }, [isRepeat]);
+    if (!testOnly) track('onboarding_started', { source: isRepeat ? 'repeat' : 'first' });
+  }, [isRepeat, testOnly]);
 
   const self = SELF_LEVELS.find((s) => s.key === selfKey) ?? null;
 
@@ -173,6 +177,7 @@ export default function OnboardingFlow({
     if (step === 'main') setStep('goals');
     else if (step === 'daily') setStep(goals.length > 1 ? 'main' : 'goals');
     else if (step === 'level') setStep('daily');
+    else if (step === 'test-intro' && testOnly) router.push('/profile');
     else if (step === 'test-intro') setStep('level');
     else if (step === 'test') setStep('test-intro'); // перервати тест
     else if (step === 'result') setStep('test-intro');
@@ -183,7 +188,7 @@ export default function OnboardingFlow({
   return (
     <div className="min-h-screen pb-10">
       <PageHeader
-        title={step === 'test' ? 'Тест рівня' : step === 'result' ? 'Ваш результат' : 'Налаштуймо навчання'}
+        title={step === 'test' ? 'Тест рівня' : step === 'result' ? 'Ваш результат' : testOnly ? 'Тест рівня' : 'Налаштуймо навчання'}
         onBack={canGoBack ? back : undefined}
         closeMode={step === 'test'}
         action={
@@ -289,7 +294,7 @@ export default function OnboardingFlow({
           </>
         )}
 
-        {step === 'test-intro' && self && (
+        {step === 'test-intro' && (self || testOnly) && (
           <>
             <StepTitle
               title="Короткий тест рівня"
@@ -301,7 +306,8 @@ export default function OnboardingFlow({
             </Card>
             {testMissing ? (
               <Card className="border-warning-line bg-warning-soft text-warning-ink">
-                Тест ще проходить перевірку і скоро з&apos;явиться. Поки що почнемо з рівня {self.level} — змінити можна в профілі.
+                Тест ще проходить перевірку і скоро з&apos;явиться.
+                {self && ` Поки що почнемо з рівня ${self.level} — змінити можна в профілі.`}
               </Card>
             ) : null}
             <div className="flex flex-col gap-2">
@@ -310,9 +316,11 @@ export default function OnboardingFlow({
                   Почати тест
                 </Button>
               )}
-              <Button block variant={testMissing ? 'primary' : 'tertiary'} onClick={() => void finish(self.level, false)} loading={saving}>
-                {testMissing ? `Почати з рівня ${self.level}` : `Пропустити — почати з ${self.level}`}
-              </Button>
+              {self && (
+                <Button block variant={testMissing ? 'primary' : 'tertiary'} onClick={() => void finish(self.level, false)} loading={saving}>
+                  {testMissing ? `Почати з рівня ${self.level}` : `Пропустити — почати з ${self.level}`}
+                </Button>
+              )}
             </div>
           </>
         )}
@@ -376,67 +384,6 @@ function StepTitle({ title, hint }: { title: string; hint?: string }) {
       <h2 className="font-heading text-h1">{title}</h2>
       {hint && <p className="mt-1 text-body text-ink-muted">{hint}</p>}
     </div>
-  );
-}
-
-function ChoiceButton({
-  selected,
-  onClick,
-  label,
-  hint,
-  emoji,
-  badge,
-  multi,
-}: {
-  selected: boolean;
-  onClick: () => void;
-  label: string;
-  hint?: string;
-  /** Знак варіанта (мета навчання) */
-  emoji?: string;
-  /** Бейдж справа (рівень) */
-  badge?: React.ReactNode;
-  multi?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      role={multi ? undefined : 'radio'}
-      aria-pressed={multi ? selected : undefined}
-      aria-checked={multi ? undefined : selected}
-      onClick={onClick}
-      className={cn(
-        'flex min-h-14 w-full items-center gap-3 rounded-card border bg-surface px-4 py-3 text-left transition-colors duration-150 active:scale-[0.98]',
-        selected ? 'border-primary bg-primary-soft' : 'border-line hover:border-primary/40',
-      )}
-    >
-      <span
-        aria-hidden="true"
-        className={cn(
-          'flex size-6 shrink-0 items-center justify-center border-2',
-          multi ? 'rounded-md' : 'rounded-full',
-          selected ? 'border-primary bg-primary text-white' : 'border-line-strong',
-        )}
-      >
-        {selected && <Check className="size-4" strokeWidth={3} />}
-      </span>
-      {emoji && (
-        <span
-          aria-hidden="true"
-          className={cn(
-            'flex size-10 shrink-0 items-center justify-center rounded-control text-2xl leading-none',
-            selected ? 'bg-surface' : 'bg-surface-muted',
-          )}
-        >
-          {emoji}
-        </span>
-      )}
-      <span className="min-w-0 flex-1">
-        <span className="block text-body font-semibold">{label}</span>
-        {hint && <span className="block text-label font-normal text-ink-muted">{hint}</span>}
-      </span>
-      {badge && <span className="shrink-0">{badge}</span>}
-    </button>
   );
 }
 

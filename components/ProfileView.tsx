@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, type ComponentProps } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Check, ChevronRight, KeyRound, LogOut } from 'lucide-react';
 import { clearPageCaches } from '@/lib/offline-prefetch-client';
 import { browserStorage, clearHiddenCopies } from '@/lib/offline-copy';
@@ -17,6 +17,7 @@ import { pluralUk } from '@/lib/format';
 import type { ProgressSummary } from '@/lib/progress';
 import { authErrorUk } from '@/lib/auth';
 import { cn } from '@/lib/ui';
+import { GoalsSheet, LevelSheet, MinutesSheet } from '@/components/LearningSheets';
 import MascotPicker from '@/components/MascotPicker';
 import RestartProgress from '@/components/RestartProgress';
 import SpeechConsentSection from '@/components/SpeechConsentSection';
@@ -24,7 +25,7 @@ import { setMascot as saveMascot } from '@/app/actions/mascot';
 import { setAdultContent } from '@/app/actions/adult-content';
 import { DEFAULT_MASCOT, MASCOTS, storeMascot, type MascotKind } from '@/lib/mascot';
 
-interface ProfileData {
+export interface ProfileData {
   goals: string[];
   dailyGoalMinutes: number | null;
   currentLevel: string | null;
@@ -51,8 +52,9 @@ export default function ProfileView({
   name,
   summary,
   progressError,
-  profile,
+  profile: initialProfile,
   placement,
+  levels,
   mascot: initialMascot,
   mascotAvailable,
   adultContent,
@@ -65,6 +67,8 @@ export default function ProfileView({
   progressError: boolean;
   profile: ProfileData | null;
   placement: PlacementData | null;
+  /** Рівні з опублікованими уроками */
+  levels: string[];
   /** Обраний талісман (null — не обрано) */
   mascot: MascotKind | null;
   /** false — у базі ще немає колонки (міграція M18): вибір не показуємо */
@@ -77,7 +81,15 @@ export default function ProfileView({
   const router = useRouter();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [mascot, setMascot] = useState<MascotKind | null>(initialMascot);
-  const [choosing, setChoosing] = useState(false);
+  // Збережене в панелі видно в рядку одразу, до відповіді сервера на router.refresh()
+  const [profile, setProfile] = useState(initialProfile);
+  const [open, setOpen] = useState<'level' | 'minutes' | 'goals' | 'mascot' | null>(null);
+  const close = () => setOpen(null);
+  const saved = (patch: Partial<ProfileData>) => {
+    setProfile((p) => (p ? { ...p, ...patch } : p));
+    close();
+    router.refresh();
+  };
   const empty = summary.inLearning === 0 && summary.lessonsCompleted === 0;
 
   const logout = async () => {
@@ -135,23 +147,19 @@ export default function ProfileView({
         )}
 
         <Section id="learning" title="Навчання">
-          <LinkRow href="/onboarding" label="Рівень і тест рівня" hint={placement ? placementText(placement) : undefined}>
+          <PanelRow onClick={() => setOpen('level')} label="Рівень і тест рівня" hint={placement ? placementText(placement) : undefined}>
             {profile?.currentLevel ? <LevelBadge level={profile.currentLevel} /> : 'не обрано'}
-          </LinkRow>
-          <LinkRow href="/onboarding" label="Щоденна ціль">
+          </PanelRow>
+          <PanelRow onClick={() => setOpen('minutes')} label="Щоденна ціль">
             {DAILY_GOALS.find((d) => d.minutes === profile?.dailyGoalMinutes)?.label ?? 'не обрано'}
-          </LinkRow>
-          <LinkRow href="/onboarding" label="Мета" hint={goals.length > 1 ? `Також: ${goals.slice(1).join(', ')}` : undefined}>
+          </PanelRow>
+          <PanelRow onClick={() => setOpen('goals')} label="Мета" hint={goals.length > 1 ? `Також: ${goals.slice(1).join(', ')}` : undefined}>
             {goals[0] ?? 'не обрано'}
-          </LinkRow>
+          </PanelRow>
           {mascotAvailable && (
-            <button type="button" aria-haspopup="dialog" onClick={() => setChoosing(true)} className={ROW}>
-              <span className="flex-1 text-body">Талісман</span>
-              <span lang="hr" className="text-label text-ink-muted">
-                {MASCOTS[mascot ?? DEFAULT_MASCOT].name}
-              </span>
-              <ChevronRight className="size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
-            </button>
+            <PanelRow onClick={() => setOpen('mascot')} label="Талісман">
+              <span lang="hr">{MASCOTS[mascot ?? DEFAULT_MASCOT].name}</span>
+            </PanelRow>
           )}
         </Section>
 
@@ -181,7 +189,12 @@ export default function ProfileView({
         </Section>
       </main>
 
-      {choosing && <MascotSheet value={mascot} onValue={setMascot} onClose={() => setChoosing(false)} />}
+      {open === 'level' && (
+        <LevelSheet level={profile?.currentLevel ?? null} levels={levels} test={placement ? placementText(placement) : null} onSaved={saved} onClose={close} />
+      )}
+      {open === 'minutes' && <MinutesSheet minutes={profile?.dailyGoalMinutes ?? null} onSaved={saved} onClose={close} />}
+      {open === 'goals' && <GoalsSheet goals={profile?.goals ?? []} onSaved={saved} onClose={close} />}
+      {open === 'mascot' && <MascotSheet value={mascot} onValue={setMascot} onClose={close} />}
     </div>
   );
 }
@@ -191,13 +204,13 @@ const ROW = 'flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left transit
 
 function placementText(p: PlacementData): string {
   const date = new Date(p.completed_at).toLocaleDateString('uk-UA');
-  return `Тест ${date}: ${p.estimated_cefr}, ${CONFIDENCE_LABEL[p.confidence] ?? p.confidence} оцінка застосунку`;
+  return `Тест рівня ${date}: ${p.estimated_cefr}, ${CONFIDENCE_LABEL[p.confidence] ?? p.confidence} оцінка застосунку`;
 }
 
 /** Група рядків: назва й одна картка. */
 function Section({ id, title, className, children }: { id: string; title: string; className?: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={`${id}-title`} className={cn('flex-col gap-2', className ?? 'flex')}>
+    <section id={id} aria-labelledby={`${id}-title`} className={cn('scroll-mt-6 flex-col gap-2', className ?? 'flex')}>
       <h2 id={`${id}-title`} className="text-label text-ink-muted">
         {title}
       </h2>
@@ -206,16 +219,17 @@ function Section({ id, title, className, children }: { id: string; title: string
   );
 }
 
-function LinkRow({ href, label, hint, children }: { href: string; label: string; hint?: string; children: React.ReactNode }) {
+/** Рядок, що відкриває панель знизу: назва, теперішнє значення. */
+function PanelRow({ onClick, label, hint, children }: { onClick: () => void; label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className={ROW}>
+    <button type="button" aria-haspopup="dialog" onClick={onClick} className={ROW}>
       <span className="min-w-0 flex-1">
         <span className="block text-body">{label}</span>
         {hint && <span className="block text-caption text-ink-muted">{hint}</span>}
       </span>
       <span className="max-w-[55%] text-right text-label text-ink-muted">{children}</span>
       <ChevronRight className="size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
-    </Link>
+    </button>
   );
 }
 

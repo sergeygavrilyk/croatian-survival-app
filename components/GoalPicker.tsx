@@ -11,7 +11,7 @@ import { cn } from '@/lib/ui';
 
 /**
  * Вибір головної мети на «Сьогодні»: раз — тим, хто обрав кілька цілей ще до появи плану (`asking`),
- * далі — за кнопкою «Змінити». Нові цілі й хвилини — в онбордингу.
+ * далі — за кнопкою «Змінити». Нові цілі й хвилини — у «Профіль» → «Навчання».
  */
 export default function GoalPicker({ goals, asking, onDone }: { goals: readonly string[]; asking: boolean; onDone?: () => void }) {
   const router = useRouter();
@@ -82,7 +82,7 @@ export default function GoalPicker({ goals, asking, onDone }: { goals: readonly 
       )}
       {!asking && (
         <div className="flex flex-col gap-1">
-          <Button href="/onboarding" variant="tertiary" block>
+          <Button href="/profile#learning" variant="tertiary" block>
             Інші цілі й хвилини на день
           </Button>
           <Button variant="tertiary" onClick={onDone} block>

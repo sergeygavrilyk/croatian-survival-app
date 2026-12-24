@@ -16,6 +16,7 @@ const ACTIONS: Record<string, string[]> = {
   'dictionary.ts': ['saveDictionaryWord'],
   'goals.ts': ['setMainGoal'],
   'interference.ts': ['answerTypicalError'],
+  'learning-settings.ts': ['setDailyGoal', 'setGoals', 'setLevel'],
   'mascot.ts': ['setMascot'],
   'mistakes.ts': ['rateMistake'],
   'offline-sync.ts': ['syncOfflineOps'],

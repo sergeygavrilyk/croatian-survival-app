@@ -14,7 +14,7 @@ const EXEMPT: Record<string, string> = {
   'app/actions/onboarding.ts': 'лише тест рівня (placement), не модулі',
   'app/actions/offline-sync.ts': 'приймає вже пройдений урок, нічого не показує',
   'app/lessons/grammar/review/page.tsx': 'лише адреса фіналу; модулі — у lib/grammar-repo-supabase.ts',
-  'app/profile/page.tsx': 'лише рівні власного прогресу; слова 18+ ховає isVisibleWord',
+  'app/profile/page.tsx': 'лише рівні: власного прогресу й ті, що можна обрати (без 18+); слова 18+ ховає isVisibleWord',
   'app/trainer/page.tsx': 'лише слова з повторення: 18+ ховає isVisibleWord, тему — lib/word-theme.ts',
 };
 
