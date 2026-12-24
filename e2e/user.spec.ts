@@ -137,6 +137,26 @@ test('«Перекажіть другу»: переписка, «головне�
   await expect(page.getByRole('button', { name: 'Далі', exact: true })).toBeVisible();
 });
 
+test('«Напишіть повідомлення»: слова уроку сховано, «Підказка» відкриває по одному', async ({ page }) => {
+  test.slow();
+  await page.goto(`/lesson/${TEST_LESSON_ID}`);
+  await page.getByRole('button', { name: 'Почати урок' }).click();
+  const answer = page.getByLabel('Ваша відповідь хорватською');
+  await walkThroughLesson(page, page.getByText('Має бути в повідомленні'));
+  await expect(answer).toBeVisible();
+
+  const words = page.getByRole('region', { name: 'Слова з уроку' });
+  await expect(words.getByRole('button')).toHaveCount(1); // лише «Підказка»
+  await words.getByRole('button', { name: 'Підказка' }).click();
+  await expect(words.getByRole('button')).toHaveCount(2); // слово і «Ще слово»
+  const word = words.getByRole('button').filter({ hasNotText: 'Ще слово' });
+  const text = (await word.textContent())!.trim();
+  await word.click();
+  await expect(answer).toHaveValue(`${text} `);
+  await words.getByRole('button', { name: 'Ще слово' }).click();
+  await expect(words.getByRole('button').filter({ hasNotText: 'Ще слово' })).toHaveCount(2);
+});
+
 test('«Послухати носія»: після повернення урок відкривається на останньому діалозі, «Далі» прибирає позначку', async ({ page }) => {
   const lessonId = '8633c234-d638-57f1-ad92-1c78be43fb07'; // A1, урок 89 «Краї Хорватії»
   await page.goto(`/lesson/${lessonId}`);

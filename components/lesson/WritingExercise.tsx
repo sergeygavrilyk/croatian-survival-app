@@ -38,7 +38,8 @@ export interface WritingAttempt {
  * (тоді вона не рахується як власне мовлення).
  * Переказ — як переписка (2026-12-08): текст хорватською → питання друга → ваша відповідь; у переказі hr → ua
  * «головне» видно лише після перевірки (до неї — «Підказка» по одній думці), у полі — початок речення,
- * після перевірки відповідає друг. Зараховано з підказкою — verdict «hint» у exercise_completed.
+ * після перевірки відповідає друг. Слова уроку (task.hints) сховано: «Підказка» відкриває по одному — спершу людина
+ * згадує сама. Зараховано з будь-якою підказкою — verdict «hint» у exercise_completed.
  */
 export default function WritingExercise({
   task,
@@ -54,6 +55,8 @@ export default function WritingExercise({
   const hidePoints = pointsHiddenUntilCheck(task);
   const [text, setText] = useState(() => answerStarter(task));
   const [revealed, setRevealed] = useState(0);
+  /** Скільки слів уроку вже відкрито «Підказкою» */
+  const [wordsShown, setWordsShown] = useState(0);
   /** Уже перевіряли — «головне» лишається на виду, навіть коли людина дописує відповідь */
   const [tried, setTried] = useState(false);
   const [check, setCheck] = useState<WritingCheck | null>(null);
@@ -192,10 +195,17 @@ export default function WritingExercise({
       )}
 
       {task.hints.length > 0 && !finished && (
-        <section aria-label="Підказки з уроку">
-          <p className="text-label text-ink-muted">Підказки з уроку (натисніть, щоб вставити)</p>
-          <div className="mt-1 flex flex-wrap gap-2">
-            {task.hints.map((h) => (
+        <section aria-label="Слова з уроку" aria-live="polite">
+          <div className="flex min-h-11 items-center justify-between gap-2">
+            <p className="text-label text-ink-muted">{wordsShown > 0 ? 'Натисніть, щоб вставити' : 'Забули слово?'}</p>
+            {wordsShown < task.hints.length && (
+              <Button variant="tertiary" className="shrink-0 whitespace-nowrap" onClick={() => setWordsShown((n) => n + 1)}>
+                <Lightbulb className="size-4" aria-hidden="true" /> {wordsShown > 0 ? 'Ще слово' : 'Підказка'}
+              </Button>
+            )}
+          </div>
+          <div className="mt-1 flex flex-wrap gap-2 empty:hidden">
+            {task.hints.slice(0, wordsShown).map((h) => (
               <button
                 key={h}
                 type="button"
@@ -236,7 +246,7 @@ export default function WritingExercise({
             'mt-1 w-full border-2 bg-surface px-4 py-3 text-body-lg focus:border-primary focus:outline-none read-only:bg-surface-muted',
             isMediation ? 'rounded-card rounded-tr-sm border-primary/40' : 'rounded-control border-field',
           )}
-          placeholder={lang === 'hr' ? 'Dobar dan, …' : 'Там написано, що …'}
+          placeholder={lang === 'hr' ? 'Пишіть хорватською…' : 'Там написано, що …'}
         />
         {inputError && (
           <p id="writing-error" role="alert" className="mt-1 text-label text-danger-ink">{inputError}</p>
@@ -293,7 +303,7 @@ export default function WritingExercise({
       )}
 
       {finished ? (
-        <Button block autoFocus onClick={() => onNext(solved ? 'correct' : 'wrong', solved && revealed > 0 ? 'hint' : undefined)}>
+        <Button block autoFocus onClick={() => onNext(solved ? 'correct' : 'wrong', solved && revealed + wordsShown > 0 ? 'hint' : undefined)}>
           Далі
         </Button>
       ) : (
