@@ -27,7 +27,7 @@ export default function PracticeTabs({ className }: { className?: string }) {
             href={href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              '-mb-px flex min-h-11 shrink-0 items-center justify-center border-b-2 px-1 text-label transition-colors duration-150 lg:px-0',
+              '-mb-px flex min-h-11 shrink-0 items-center justify-center border-b-2 px-0.5 text-label transition-colors duration-150 lg:px-0',
               active ? 'border-primary text-primary-ink' : 'border-transparent text-ink-muted hover:text-ink',
             )}
           >
