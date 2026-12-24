@@ -255,12 +255,12 @@ function ShortProgress({ summary }: { summary: ProgressSummary }) {
           <li key={d.date} className="flex flex-col items-center gap-1">
             <span
               aria-hidden="true"
-              className={cn('flex size-7 items-center justify-center rounded-full', d.count > 0 ? 'bg-success text-white' : 'border border-field')}
+              className={cn('flex size-7 items-center justify-center rounded-full', d.count > 0 ? 'bg-success text-white' : d.when === 'future' ? 'border border-dashed border-line-strong' : 'border border-field')}
             >
               {d.count > 0 && <Check className="size-4" strokeWidth={3} />}
             </span>
             <span className="text-caption text-ink-muted">{d.label}</span>
-            <span className="sr-only">{d.count > 0 ? 'займалися' : 'без занять'}</span>
+            <span className="sr-only">{d.when === 'future' ? 'ще попереду' : d.count > 0 ? 'займалися' : 'без занять'}</span>
           </li>
         ))}
       </ul>

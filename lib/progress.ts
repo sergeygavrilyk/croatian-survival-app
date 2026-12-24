@@ -23,6 +23,7 @@ export interface DayActivity {
   date: string;   // YYYY-MM-DD у часовому поясі користувача
   label: string;  // Пн, Вт…
   count: number;
+  when: 'past' | 'today' | 'future';
 }
 
 export interface ProgressSummary {
@@ -34,7 +35,8 @@ export interface ProgressSummary {
   byLevel: Array<{ level: string; count: number }>;
   activity: DayActivity[];
   activeDays: number;
-  reviews7: number;
+  /** Навчальних дій цього тижня */
+  weekActions: number;
 }
 
 /** Інтервал, з якого слово вважаємо засвоєним надовго (3 тижні) */
@@ -65,9 +67,34 @@ export function dayKey(date: Date, timeZone?: string | null): string {
   }
 }
 
+/** День тижня дати YYYY-MM-DD: 0 — неділя. */
+function weekday(key: string): number {
+  return new Date(`${key}T12:00:00Z`).getUTCDay();
+}
+
 function shiftKey(key: string, days: number): string {
   const [y, m, d] = key.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+/** Навчальні дії за днями поточного тижня, Пн–Нд, у часовому поясі користувача — одні дні для «Сьогодні», «Профілю» й «Мого прогресу». */
+function calendarWeek(moments: ReadonlyArray<LearningMoment>, now: Date, timeZone?: string | null): DayActivity[] {
+  const today = dayKey(now, timeZone);
+  const sinceMonday = (weekday(today) + 6) % 7;
+  const keys = Array.from({ length: 7 }, (_, i) => shiftKey(today, i - sinceMonday));
+  const counts = new Map(keys.map((k) => [k, 0]));
+  for (const { at, actions } of moments) {
+    const t = Date.parse(at);
+    if (Number.isNaN(t)) continue;
+    const k = dayKey(new Date(t), timeZone);
+    if (counts.has(k)) counts.set(k, counts.get(k)! + actions);
+  }
+  return keys.map((k) => ({
+    date: k,
+    label: WEEKDAYS[weekday(k)],
+    count: counts.get(k)!,
+    when: k === today ? 'today' : k < today ? 'past' : 'future',
+  }));
 }
 
 export function summarizeProgress(input: ProgressInput): ProgressSummary {
@@ -85,20 +112,7 @@ export function summarizeProgress(input: ProgressInput): ProgressSummary {
     if (c.cefr) levels.set(c.cefr, (levels.get(c.cefr) ?? 0) + 1);
   }
 
-  const today = dayKey(input.now, input.timeZone);
-  const keys = Array.from({ length: 7 }, (_, i) => shiftKey(today, i - 6));
-  const counts = new Map(keys.map((k) => [k, 0]));
-  for (const r of input.reviews) {
-    const t = Date.parse(r.created_at);
-    if (Number.isNaN(t)) continue;
-    const k = dayKey(new Date(t), input.timeZone);
-    if (counts.has(k)) counts.set(k, counts.get(k)! + (r.actions ?? 1));
-  }
-  const activity = keys.map((k) => ({
-    date: k,
-    label: WEEKDAYS[new Date(`${k}T12:00:00Z`).getUTCDay()],
-    count: counts.get(k)!,
-  }));
+  const activity = calendarWeek(input.reviews.map((r) => ({ at: r.created_at, actions: r.actions ?? 1 })), input.now, input.timeZone);
 
   return {
     inLearning: input.cards.length,
@@ -109,12 +123,12 @@ export function summarizeProgress(input: ProgressInput): ProgressSummary {
     byLevel: (LEVEL_CODES as readonly string[]).filter((l) => levels.has(l)).map((l) => ({ level: l, count: levels.get(l)! })),
     activity,
     activeDays: activity.filter((d) => d.count > 0).length,
-    reviews7: activity.reduce((s, d) => s + d.count, 0),
+    weekActions: activity.reduce((s, d) => s + d.count, 0),
   };
 }
 
 /**
- * Активність для «Сьогодні» (баг 2026-10-20): графік «Останні 7 днів» і 🔥 рахували лише картки
+ * Активність для «Сьогодні» (баг 2026-10-20): графік тижня і 🔥 рахували лише картки
  * (user_progress.last_reviewed_at — лише останнє повторення кожного слова) і дні в UTC.
  * Тепер — будь-яке навчання: події уроків, вправ, повторень, читання, говоріння (analytics_events)
  * і історія повторень карток (srs_reviews); дні — у часовому поясі користувача.
@@ -138,28 +152,14 @@ export function activityLevel(count: number): 0 | 1 | 2 | 3 | 4 {
   return 4;
 }
 
-/** Останні 7 днів (сьогодні — останній) з кількістю навчальних дій і рівнем насиченості. Рядок — одна дія. */
+/** Поточний тиждень (Пн–Нд) з кількістю навчальних дій і рівнем насиченості. Рядок — одна дія. */
 export function activityWeek(
   moments: ReadonlyArray<string | LearningMoment>,
   now: Date,
   timeZone?: string | null,
 ): Array<DayActivity & { level: 0 | 1 | 2 | 3 | 4 }> {
-  const today = dayKey(now, timeZone);
-  const keys = Array.from({ length: 7 }, (_, i) => shiftKey(today, i - 6));
-  const counts = new Map(keys.map((k) => [k, 0]));
-  for (const m of moments) {
-    const { at, actions } = typeof m === 'string' ? { at: m, actions: 1 } : m;
-    const t = Date.parse(at);
-    if (Number.isNaN(t)) continue;
-    const k = dayKey(new Date(t), timeZone);
-    if (counts.has(k)) counts.set(k, counts.get(k)! + actions);
-  }
-  return keys.map((k) => ({
-    date: k,
-    label: WEEKDAYS[new Date(`${k}T12:00:00Z`).getUTCDay()],
-    count: counts.get(k)!,
-    level: activityLevel(counts.get(k)!),
-  }));
+  const days = calendarWeek(moments.map((m) => (typeof m === 'string' ? { at: m, actions: 1 } : m)), now, timeZone);
+  return days.map((d) => ({ ...d, level: activityLevel(d.count) }));
 }
 
 /**

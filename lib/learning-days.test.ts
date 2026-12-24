@@ -49,8 +49,8 @@ test('підсумки з бази: один запит, серія 100 днів
   assert.deepEqual(calls, [`rpc:learning_days:${JSON.stringify({ p_since: SINCE.toISOString(), p_events: LEARNING_EVENTS })}`]);
   assert.equal(learningStreak(res.moments.map((m) => m.at), NOW, ZONE), 100);
   const week = activityWeek(res.moments, NOW, ZONE);
-  assert.deepEqual(week.map((d) => d.count), [24, 24, 24, 24, 24, 24, 24]);
-  assert.equal(week[6].level, 3);
+  assert.deepEqual(week.map((d) => d.count), [24, 24, 0, 0, 0, 0, 0]);
+  assert.equal(week[1].level, 3);
 });
 
 test('функції в базі ще немає → сирі події, як раніше (на них і видно обрізання на 1 000 рядків)', async () => {
@@ -62,7 +62,7 @@ test('функції в базі ще немає → сирі події, як �
   assert.equal(res.error, null);
   assert.deepEqual(calls.slice(1), ['from:analytics_events', 'from:srs_reviews']);
   assert.equal(learningStreak(res.moments.map((m) => m.at), NOW, ZONE), 42);
-  assert.equal(activityWeek(res.moments, NOW, ZONE)[6].count, 25);
+  assert.equal(activityWeek(res.moments, NOW, ZONE)[1].count, 25);
 });
 
 test('інша помилка бази — повертаємо її, сирі події не читаємо', async () => {
@@ -85,5 +85,5 @@ test('час із бази (мікросекунди, +00:00) читається
   );
   assert.deepEqual(parseLearningDays(null), []);
   // 23:30 UTC — у Загребі вже 15 грудня
-  assert.equal(activityWeek([{ at, actions: 3 }], NOW, ZONE)[6].count, 3);
+  assert.equal(activityWeek([{ at, actions: 3 }], NOW, ZONE)[1].count, 3);
 });
