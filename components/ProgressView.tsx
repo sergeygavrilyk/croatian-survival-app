@@ -1,4 +1,5 @@
 import { TrendingUp } from 'lucide-react';
+import SkillsCard from '@/components/SkillsCard';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import EmptyState from '@/components/ui/EmptyState';
@@ -7,11 +8,23 @@ import PageHeader from '@/components/ui/PageHeader';
 import { countUk, pluralUk } from '@/lib/format';
 import { levelStyle } from '@/lib/levels';
 import type { ProgressSummary } from '@/lib/progress';
+import type { SkillsOverview } from '@/lib/skill-progress';
 import { weekCheer } from '@/lib/today';
 import { cn } from '@/lib/ui';
 
 /** «Мій прогрес» (UI-012, 2026-12-23): усі числа й графіки, які раніше стояли на початку «Профілю» (docs/DESIGN_SYSTEM.md §10). */
-export default function ProgressView({ summary, progressError }: { summary: ProgressSummary; progressError: boolean }) {
+export default function ProgressView({
+  summary,
+  skills,
+  timeZone,
+  progressError,
+}: {
+  summary: ProgressSummary;
+  /** null — не вдалося завантажити */
+  skills: SkillsOverview | null;
+  timeZone: string;
+  progressError: boolean;
+}) {
   const empty = summary.inLearning === 0 && summary.lessonsCompleted === 0;
   return (
     <div className="min-h-screen pb-28 lg:pb-10">
@@ -22,6 +35,8 @@ export default function ProgressView({ summary, progressError }: { summary: Prog
             Частину даних не вдалося завантажити. Оновіть сторінку.
           </p>
         )}
+        {/* Тест чи перевірку можна пройти й до першого уроку */}
+        {empty && !progressError && (skills?.checks || skills?.placement) && <SkillsCard skills={skills} timeZone={timeZone} />}
         {empty && !progressError ? (
           <EmptyState
             icon={<TrendingUp className="size-6" aria-hidden="true" />}
@@ -41,6 +56,7 @@ export default function ProgressView({ summary, progressError }: { summary: Prog
                 action={summary.dueNow > 0 ? { href: '/trainer', label: 'Повторити' } : undefined}
               />
             </div>
+            {skills && <SkillsCard skills={skills} timeZone={timeZone} />}
             <ActivityChart summary={summary} />
             {summary.byLevel.length > 0 && <WordsByLevel byLevel={summary.byLevel} total={summary.inLearning} />}
           </>

@@ -610,6 +610,8 @@ test('профіль: коротко про прогрес → «Мій прог
   await expect(page.getByRole('heading', { level: 1, name: 'Мій прогрес' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Навчання за 7 днів' })).toBeVisible();
   await expect(page.getByText('повторити зараз')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Навички' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'До перевірок рівня' })).toHaveAttribute('href', '/lessons/tests');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await page.getByRole('button', { name: 'Назад' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Профіль' })).toBeVisible();
