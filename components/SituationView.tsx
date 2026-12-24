@@ -19,6 +19,7 @@ import SessionDone from '@/components/ui/SessionDone';
 import SpeakingPractice from '@/components/SpeakingPractice';
 import { DialogueScreen, DialogueTitles, dialogueRowId, type SituationDialogue } from '@/components/SituationDialogues';
 import { track } from '@/lib/analytics-client';
+import type { DialogueTurn } from '@/lib/dialogue-lines';
 import { countUk } from '@/lib/format';
 import { levelStyle } from '@/lib/levels';
 import { cn, shuffle } from '@/lib/ui';
@@ -53,6 +54,7 @@ export default function SituationView({
   situation,
   phrases,
   dialogues,
+  openedTurns = null,
   loadError,
   roleplay,
   seed,
@@ -60,7 +62,10 @@ export default function SituationView({
 }: {
   situation: SituationInfo;
   phrases: SituationPhrase[];
+  /** Лише назви; репліки — коли діалог відкрили */
   dialogues: SituationDialogue[];
+  /** Репліки діалогу, з яким відкрито сторінку (`?d=<id>`) */
+  openedTurns?: { id: string; turns: DialogueTurn[] } | null;
   loadError?: boolean;
   /**
    * Копія для офлайну (§76, 2026-11-16): сторінку збережено наперед лише з фразами, а стільки діалогів
@@ -152,6 +157,7 @@ export default function SituationView({
     return (
       <DialogueScreen
         dialogue={opened}
+        initialTurns={openedTurns?.id === opened.id ? openedTurns.turns : null}
         next={nextById(visibleDialogues, opened.id)}
         showTranslation={showTranslation}
         onToggleTranslation={() => setShowTranslation((v) => !v)}
