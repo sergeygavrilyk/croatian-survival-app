@@ -27,3 +27,13 @@ export function seededRandom(seed: string): () => number {
 export function newSeed(): string {
   return Math.random().toString(36).slice(2, 10);
 }
+
+/** Перемішування (Фішер — Єйтс). */
+export function shuffled<T>(items: readonly T[], random: () => number): T[] {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}

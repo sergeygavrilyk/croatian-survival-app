@@ -8,6 +8,8 @@
  * зразок / текст запису, lib/writing.ts, lib/listening.ts).
  */
 
+import { shuffled } from './random.ts';
+
 export type LessonStage = 'intro' | 'words' | 'dialogue' | 'grammar' | 'practice' | 'summary';
 
 export const EXERCISE_TYPES = [
@@ -52,6 +54,11 @@ export function orderExercises<T extends { exercise_type: string }>(exercises: r
       return ra - rb || a.i - b.i;
     })
     .map(({ ex }) => ex);
+}
+
+/** Порядок вправ на одне проходження: типи — від простого до складного, у межах типу — щоразу по-новому. */
+export function practiceOrder<T extends { exercise_type: string }>(exercises: readonly T[], random: () => number): T[] {
+  return orderExercises(shuffled(exercises, random));
 }
 
 // ---------------------------------------------------------------- черга вправ
@@ -133,6 +140,20 @@ export function tilesFrom(options: unknown): Array<{ key: string; text: string }
 export function choicesFrom(options: unknown): string[] {
   if (!Array.isArray(options)) return [];
   return [...new Set(options.filter((o): o is string => typeof o === 'string' && o.trim() !== ''))];
+}
+
+/** Варіанти вибору в новому порядку — щоб запам'ятовувалась відповідь, а не її місце. */
+export function shuffledChoices(options: unknown, random: () => number): string[] {
+  return shuffled(choicesFrom(options), random);
+}
+
+/** Плитки в новому порядку, але ніколи не готовою відповіддю (якщо переставити взагалі можливо). */
+export function shuffledTiles(options: unknown, answer: string, random: () => number): Array<{ key: string; text: string }> {
+  const tiles = tilesFrom(options);
+  const solved = (list: typeof tiles) => list.map((t) => t.text).join(' ') === answer.trim().replace(/\s+/g, ' ');
+  let out = shuffled(tiles, random);
+  for (let i = 0; i < 10 && solved(out); i++) out = shuffled(tiles, random);
+  return solved(out) ? [...out.slice(1), ...out.slice(0, 1)] : out;
 }
 
 /**

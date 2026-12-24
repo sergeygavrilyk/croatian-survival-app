@@ -14,13 +14,13 @@ import { BUSY_HELP, DEAF_HELP, LIMIT_HELP, MIC_PHASE_TEXT, type MicPhase } from 
 import { evaluateSpeech, type SpeechEvaluation, type SpeechVerdict } from '@/lib/speaking';
 import { checkTypedAnswer } from '@/lib/answer';
 import { checkSentence } from '@/lib/mistakes';
-import { choiceLabels, choicesFrom, isUkrainian, splitQuestion, tilesFrom, type PracticeOutcome } from '@/lib/lesson-flow';
+import { choiceLabels, isUkrainian, shuffledChoices, shuffledTiles, splitQuestion, type PracticeOutcome } from '@/lib/lesson-flow';
 import { cn } from '@/lib/ui';
 import { isWritingType, mediationHeading, parseWritingTask } from '@/lib/writing';
 import WritingExercise, { type WritingAttempt } from './WritingExercise';
 import ListeningDialogueExercise, { type ListeningDetails } from './ListeningDialogueExercise';
 import { useOnline } from '@/components/useOnline';
-import { LISTENING_TYPE, parseListeningTask } from '@/lib/listening';
+import { LISTENING_TYPE, parseListeningTask, withShuffledOptions } from '@/lib/listening';
 
 export interface LessonExerciseData {
   id: string;
@@ -121,7 +121,10 @@ export default function LessonExercise({
   const [result, setResult] = useState<Result | null>(null);
   const type = exercise.exercise_type;
   const writingTask = useMemo(() => (isWritingType(type) ? parseWritingTask(type, exercise.task) : null), [type, exercise.task]);
-  const listeningTask = useMemo(() => (type === LISTENING_TYPE ? parseListeningTask(exercise.task) : null), [type, exercise.task]);
+  const [listeningTask] = useState(() => {
+    const task = type === LISTENING_TYPE ? parseListeningTask(exercise.task) : null;
+    return task && withShuffledOptions(task, Math.random);
+  });
   const answer = exercise.correct_answer;
   const answerIsHr = !isUkrainian(answer);
   // «Що означає «hvala lijepa»?» — хорватське окремим великим рядком з 🔊 (лише у виборі й «Напишіть»)
@@ -226,7 +229,8 @@ function ChoiceExercise({
   locked: boolean;
   onAnswer: (r: Result) => void;
 }) {
-  const options = useMemo(() => choicesFrom(exercise.options), [exercise.options]);
+  // Щоразу новий порядок: вправи показуємо лише після дії людини, тож сервер цього не малює (lib/random.ts — навіщо це важливо)
+  const [options] = useState(() => shuffledChoices(exercise.options, Math.random));
   const labels = useMemo(() => choiceLabels(options), [options]);
   const [picked, setPicked] = useState<string | null>(null);
 
@@ -323,7 +327,7 @@ function TilesExercise({
   /** Аудіювання без звуку (немає мережі / звук не відтворився): пропуск — не помилка (§76) */
   onSkip?: (reason: 'offline' | 'audio_error') => void;
 }) {
-  const tiles = useMemo(() => tilesFrom(exercise.options), [exercise.options]);
+  const [tiles] = useState(() => shuffledTiles(exercise.options, exercise.correct_answer, Math.random));
   const [picked, setPicked] = useState<typeof tiles>([]);
   const pool = tiles.filter((t) => !picked.some((p) => p.key === t.key));
   const playedRef = useRef(false);
