@@ -11,11 +11,14 @@ const TABS = [
   { href: '/dictionary', label: 'Словник' },
 ] as const;
 
-/** Вкладки розділу «Практика»: тренажер, помилки, читання, словник (docs/DESIGN_SYSTEM.md §7.1). */
+/**
+ * Вкладки розділу «Практика»: тренажер, помилки, читання, словник (docs/DESIGN_SYSTEM.md §7.1).
+ * Телефон і планшет — чотири рівні частини на всю ширину; дуже великий шрифт — рядок гортається вбік.
+ */
 export default function PracticeTabs({ className }: { className?: string }) {
   const pathname = usePathname() ?? '';
   return (
-    <nav aria-label="Розділи практики" className={cn('scroll-row flex gap-5 border-b border-line', className)}>
+    <nav aria-label="Розділи практики" className={cn('scroll-row grid grid-cols-[repeat(4,minmax(max-content,1fr))] border-b border-line lg:flex lg:gap-5', className)}>
       {TABS.map(({ href, label }) => {
         const active = pathname.startsWith(href);
         return (
@@ -24,7 +27,7 @@ export default function PracticeTabs({ className }: { className?: string }) {
             href={href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              '-mb-px flex min-h-11 shrink-0 items-center border-b-2 text-label transition-colors duration-150',
+              '-mb-px flex min-h-11 shrink-0 items-center justify-center border-b-2 px-1 text-label transition-colors duration-150 lg:px-0',
               active ? 'border-primary text-primary-ink' : 'border-transparent text-ink-muted hover:text-ink',
             )}
           >
