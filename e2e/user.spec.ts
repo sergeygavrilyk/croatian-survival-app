@@ -235,7 +235,7 @@ test('комп’ютер: меню збоку, сторінка поруч із
   expect(bottom.width).toBe(1023);
 });
 
-test('комп’ютер: дві колонки — «Сьогодні», «Уроки», слова уроку; вужче за 1280 px поруч із меню — одна', async ({ page }) => {
+test('комп’ютер: дві колонки — «Сьогодні», «Уроки», слова уроку; вужче за 1120 px поруч із меню — одна', async ({ page }) => {
   const box = async (l: ReturnType<typeof page.locator>) => (await l.boundingBox())!;
   // Вміст з'являється з невеликим рухом — порівнюємо, коли він зупинився
   const sameRow = (a: ReturnType<typeof page.locator>, b: ReturnType<typeof page.locator>, what: string) =>
@@ -319,6 +319,42 @@ test('комп’ютер: діалоги — список і діалог по�
   // Новий пошук без вибраного слова — поруч перше знайдене
   await page.getByLabel('Пошук слова').fill('pomidor');
   await expect(page.getByRole('region', { name: 'pomidor', exact: true })).toBeVisible();
+});
+
+test('iPad горизонтально: дві колонки на «Сьогодні», «Уроках», у діалогах і «Словнику»; вертикально — одна', async ({ page }) => {
+  for (const [width, height] of [[1133, 744], [1180, 820]]) {
+    await page.setViewportSize({ width, height });
+    /** `right` — праворуч від `left`, сторінка не ширша за екран */
+    const beside = async (left: ReturnType<typeof page.locator>, right: ReturnType<typeof page.locator>, what: string) => {
+      await expect(right).toBeVisible();
+      await expect(left).toBeVisible();
+      const [l, r] = [(await left.boundingBox())!, (await right.boundingBox())!];
+      expect(r.x, `${what}, ${width} px`).toBeGreaterThanOrEqual(l.x + l.width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${what}, ${width} px`).toBeLessThanOrEqual(width);
+    };
+    await page.goto('/');
+    await beside(page.getByRole('main').locator('> div').first(), page.getByRole('heading', { name: 'Останні 7 днів' }), 'тиждень поруч із планом');
+    await page.goto('/lessons');
+    await beside(page.locator('button[aria-expanded="true"]').first(), page.getByRole('navigation', { name: 'Рівень' }), 'рівень поруч із модулями');
+    await page.goto('/situations/basics');
+    await page.getByRole('tab', { name: /^Діалоги/ }).click();
+    await beside(page.locator('button[id^="dialogue-"]').first(), page.locator('main section ol > li').first(), 'діалог поруч зі списком');
+    await page.goto('/dictionary');
+    await beside(page.getByRole('main').getByRole('listitem').first(), page.getByRole('main').getByRole('region'), 'слово поруч зі списком');
+  }
+
+  // Повернули вертикально: вибраний діалог — на весь екран, «Назад» — до списку
+  await page.goto('/situations/basics');
+  await page.getByRole('tab', { name: /^Діалоги/ }).click();
+  const rows = page.locator('button[id^="dialogue-"]');
+  await rows.nth(2).click();
+  await expect(page).toHaveURL(/\?d=/);
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect(rows.first()).toBeHidden();
+  await expect(page.locator('main section ol > li').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Назад' }).click();
+  await expect(rows.first()).toBeVisible();
+  await expect(page).toHaveURL(/\/situations\/basics$/);
 });
 
 test('«Типові помилки»: список з поясненнями → категорія → вправа з неї → назад до категорії; телефон і планшет', async ({ page }) => {
@@ -631,31 +667,36 @@ test('ситуація: діалоги — спершу назви; відкри
   await expect(page).toHaveURL(/\/situations\/basics$/);
 });
 
-test('ситуація: репліки не прийшли або прийшли не всі — повідомлення й «Спробувати ще раз», а не обрізаний діалог', async ({ page }) => {
-  let broken: 'cut' | 'down' | null = 'cut';
-  await page.route('**/api/dialogues/*', async (route) => {
-    if (broken === 'down') return route.abort('internetdisconnected');
-    if (!broken) return route.continue();
-    const res = await route.fetch();
-    const body = (await res.json()) as { total: number; turns: unknown[] };
-    return route.fulfill({ response: res, json: { ...body, turns: body.turns.slice(0, -1) } });
+test.describe('ситуація: репліки з помилкою', () => {
+  // Без service worker: його запити page.route не перехоплює, і збій, який підставляє тест, до сторінки не дійшов би
+  test.use({ serviceWorkers: 'block' });
+
+  test('ситуація: репліки не прийшли або прийшли не всі — повідомлення й «Спробувати ще раз», а не обрізаний діалог', async ({ page }) => {
+    let broken: 'cut' | 'down' | null = 'cut';
+    await page.route('**/api/dialogues/*', async (route) => {
+      if (broken === 'down') return route.abort('internetdisconnected');
+      if (!broken) return route.continue();
+      const res = await route.fetch();
+      const body = (await res.json()) as { total: number; turns: unknown[] };
+      return route.fulfill({ response: res, json: { ...body, turns: body.turns.slice(0, -1) } });
+    });
+    await page.goto('/situations/basics');
+    await page.getByRole('tab', { name: /^Діалоги/ }).click();
+    await page.locator('button[id^="dialogue-"]').first().click();
+    const failed = page.getByRole('heading', { name: 'Не вдалося завантажити діалог' });
+    const lines = page.locator('main ol > li');
+    await expect(failed, 'бракує останньої репліки').toBeVisible();
+    await expect(lines).toHaveCount(0);
+
+    broken = 'down';
+    await page.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    await expect(failed, 'немає зв’язку').toBeVisible();
+
+    broken = null;
+    await page.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    await expect(lines.nth(1)).toBeVisible();
+    await expect(failed).toBeHidden();
   });
-  await page.goto('/situations/basics');
-  await page.getByRole('tab', { name: /^Діалоги/ }).click();
-  await page.locator('button[id^="dialogue-"]').first().click();
-  const failed = page.getByRole('heading', { name: 'Не вдалося завантажити діалог' });
-  const lines = page.locator('main ol > li');
-  await expect(failed, 'бракує останньої репліки').toBeVisible();
-  await expect(lines).toHaveCount(0);
-
-  broken = 'down';
-  await page.getByRole('button', { name: 'Спробувати ще раз' }).click();
-  await expect(failed, 'немає зв’язку').toBeVisible();
-
-  broken = null;
-  await page.getByRole('button', { name: 'Спробувати ще раз' }).click();
-  await expect(lines.nth(1)).toBeVisible();
-  await expect(failed).toBeHidden();
 });
 
 test('ситуація: фрази фільтруються за рівнем, «Перевір себе» — лише вибрані', async ({ page }) => {

@@ -49,9 +49,9 @@ export default function PageHeader({
   const Icon = closeMode ? X : ArrowLeft;
 
   return (
-    <header className={cn('sticky top-0 z-20 border-b border-line bg-surface px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3', wide && 'xl:px-0', className)}>
-      <div className={cn('mx-auto', innerClassName ?? 'max-w-2xl lg:px-5', wide && cn('xl:flex xl:items-center xl:gap-6', WIDE_CONTAINER))}>
-        <div className={cn('flex items-center gap-2', wide && 'xl:min-w-0 xl:flex-1')}>
+    <header className={cn('sticky top-0 z-20 border-b border-line bg-surface px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3', wide && 'wide:px-0', className)}>
+      <div className={cn('mx-auto', innerClassName ?? 'max-w-2xl lg:px-5', wide && cn('wide:flex wide:items-center wide:gap-6', WIDE_CONTAINER))}>
+        <div className={cn('flex items-center gap-2', wide && 'wide:min-w-0 wide:flex-1')}>
           {hasBack && (
             <IconButton label={closeMode ? 'Закрити' : 'Назад'} onClick={goBack} className="-ml-2">
               <Icon className="size-6" aria-hidden="true" />
@@ -60,7 +60,7 @@ export default function PageHeader({
           <h1 className={cn('min-w-0 flex-1 font-heading text-h2', wrapTitle ? 'line-clamp-2' : 'truncate')}>{title}</h1>
           {action}
         </div>
-        {children && <div className={cn('mt-3', wide && 'xl:mt-0 xl:w-80')}>{children}</div>}
+        {children && <div className={cn('mt-3', wide && 'wide:mt-0 wide:w-80')}>{children}</div>}
       </div>
     </header>
   );

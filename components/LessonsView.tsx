@@ -53,7 +53,7 @@ export interface CurriculumLesson {
  * Кожен рівень — свій колір, кожен модуль — тематична іконка (lib/levels.ts, рішення власника 2026-10-20).
  * З 2026-10-21 дані бере сервер (app/lessons/page.tsx, §75): рівень — в адресі (?level=A1),
  * тут — лише розгортання модулів. З 2026-12-23 модуль, у якому людина зараз, — першим, карткою «Ви тут» з кнопкою. Офлайн (§76) — сторінку, як і решту, кешує PWA.
- * Комп'ютер (UI-009): модулі ліворуч, уроки модуля — у дві колонки; рівень, прогрес, граматика й перевірки — праворуч.
+ * Комп'ютер і горизонтальний iPad (UI-009): модулі ліворуч (від 1280 px уроки модуля — у дві колонки); рівень, прогрес, граматика й перевірки — праворуч.
  */
 export default function LessonsView({
   level: activeLevel,
@@ -111,24 +111,24 @@ export default function LessonsView({
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10">
-      <header className={cn('mx-auto max-w-2xl px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] lg:pt-8 xl:pb-4', WIDE_CONTAINER)}>
+      <header className={cn('mx-auto max-w-2xl px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] lg:pt-8 wide:pb-4', WIDE_CONTAINER)}>
         <h1 className="font-heading text-h1">Уроки</h1>
       </header>
 
       <main
         className={cn(
-          'mx-auto flex max-w-2xl flex-col gap-4 px-5 xl:grid xl:grid-cols-[minmax(0,1fr)_19.5rem] xl:items-start xl:gap-5',
+          'mx-auto flex max-w-2xl flex-col gap-4 px-5 wide:grid wide:grid-cols-[minmax(0,1fr)_17.5rem] wide:items-start wide:gap-5 xl:grid-cols-[minmax(0,1fr)_19.5rem]',
           WIDE_CONTAINER,
         )}
       >
-        <div className="flex flex-col gap-4 xl:sticky xl:top-6 xl:col-start-2">
-          <div className="xl:order-2 xl:rounded-card xl:border xl:border-line xl:bg-surface xl:p-4 xl:shadow-sm">
-            <p className={cn('text-label xl:font-heading xl:text-h3', lv.ink)}>
+        <div className="flex flex-col gap-4 wide:sticky wide:top-6 wide:col-start-2">
+          <div className="wide:order-2 wide:rounded-card wide:border wide:border-line wide:bg-surface wide:p-4 wide:shadow-sm">
+            <p className={cn('text-label wide:font-heading wide:text-h3', lv.ink)}>
               {activeLevel} · {lv.name}
             </p>
             <p className="text-label font-normal text-ink-muted">{lv.goal}</p>
             {!failed && !progressFailed && levelLessons.length > 0 && (
-              <div className="mt-3 hidden flex-col gap-1.5 xl:flex">
+              <div className="mt-3 hidden flex-col gap-1.5 wide:flex">
                 <ProgressBar value={levelDone} max={levelLessons.length} label={`Пройдено уроків ${activeLevel}`} className="h-1.5" barClassName={lv.bar} />
                 <p className="text-caption text-ink-subtle">
                   Пройдено {levelDone} з {levelLessons.length} уроків
@@ -136,13 +136,13 @@ export default function LessonsView({
               </div>
             )}
           </div>
-          <OfflinePendingNote className="items-start xl:order-last" />
+          <OfflinePendingNote className="items-start wide:order-last" />
           {levels.length > 1 && (
-            <SegmentedLinks items={levelTabs(levels, lessonsHref)} activeHref={lessonsHref(activeLevel)} label="Рівень" className="xl:order-1" />
+            <SegmentedLinks items={levelTabs(levels, lessonsHref)} activeHref={lessonsHref(activeLevel)} label="Рівень" className="wide:order-1" />
           )}
           {/* Телефон — дві маленькі плитки в ряд (лише іконка й слово), ширше — з поясненням */}
           {!failed && modules.length + beyond.length > 0 && (
-            <div className={cn('grid gap-3 xl:order-3', assessed && 'grid-cols-2 xl:grid-cols-1')}>
+            <div className={cn('grid gap-3 wide:order-3', assessed && 'grid-cols-2 wide:grid-cols-1')}>
               <Link
                 href={grammarLevelHref(activeLevel)}
                 aria-label={`Граматика рівня ${activeLevel}`}
@@ -184,7 +184,7 @@ export default function LessonsView({
           )}
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">
+        <div className="flex min-w-0 flex-col gap-4 wide:col-start-1 wide:row-start-1">
           {failed ? (
             <ErrorState
               text="Не вдалося завантажити уроки. Перевірте інтернет і спробуйте ще раз."
@@ -395,7 +395,7 @@ function ModuleCard({
                               )}
                             >
                               {/* Комп'ютер: урок, з якого продовжити, підсвічено — у двох колонках його важче знайти */}
-                              {nextUp && <span aria-hidden="true" className={cn('absolute -inset-px -z-10 hidden rounded-control border xl:block', lv.line, lv.soft)} />}
+                              {nextUp && <span aria-hidden="true" className={cn('absolute -inset-px -z-10 hidden rounded-control border wide:block', lv.line, lv.soft)} />}
                               <span
                                 className={cn(
                                   'flex size-9 shrink-0 items-center justify-center rounded-full',

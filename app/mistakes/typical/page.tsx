@@ -36,7 +36,7 @@ export default async function TypicalErrorsPage({ searchParams }: { searchParams
       <header className={cn('mx-auto max-w-2xl px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-4 lg:pt-6', WIDE_CONTAINER)}>
         <h1 className="font-heading text-h1">Практика</h1>
         <PracticeTabs className="mt-2" />
-        <SegmentedLinks items={MISTAKES_SEGMENTS} label="Які помилки" className="mt-4 xl:mx-auto xl:w-158" />
+        <SegmentedLinks items={MISTAKES_SEGMENTS} label="Які помилки" className="mt-4 wide:mx-auto wide:w-158" />
       </header>
       <main className="mx-auto max-w-2xl px-5">
         {items ? (

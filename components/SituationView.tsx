@@ -168,8 +168,8 @@ export default function SituationView({
   return (
     // Позначка копії «лише фрази» (§76): після оновлення застосунку її оновлюємо так само, без діалогів (lib/offline-refresh.ts)
     <div className="min-h-screen pb-28 lg:pb-10" data-offline-copy={dialoguesOnline > 0 ? OFFLINE_COPY_PHRASES : undefined}>
-      {opened && <PageHeader title={opened.title_ua || opened.title_hr || 'Діалог'} wrapTitle onBack={closeDialogue} className="xl:hidden" />}
-      <PageHeader title={situation.label} backHref="/situations" wide className={opened ? 'hidden xl:block' : undefined}>
+      {opened && <PageHeader title={opened.title_ua || opened.title_hr || 'Діалог'} wrapTitle onBack={closeDialogue} className="wide:hidden" />}
+      <PageHeader title={situation.label} backHref="/situations" wide className={opened ? 'hidden wide:block' : undefined}>
         <div role="tablist" aria-label="Розділи ситуації" className="grid grid-cols-2 gap-1 rounded-control bg-surface-muted p-1">
           {tabs.map((t) => (
             <button
@@ -194,11 +194,11 @@ export default function SituationView({
         </div>
       </PageHeader>
 
-      <main className={cn('mx-auto max-w-2xl px-5', opened ? 'pt-3 xl:pt-4' : 'pt-4', WIDE_CONTAINER)}>
+      <main className={cn('mx-auto max-w-2xl px-5', opened ? 'pt-3 wide:pt-4' : 'pt-4', WIDE_CONTAINER)}>
         {loadError && <ErrorState className="py-6" text="Частину даних не вдалося завантажити. Оновіть сторінку." />}
 
         {activeTab === 'phrases' && (
-          <div className="xl:max-w-2xl">
+          <div className="wide:max-w-2xl">
             {practice === 'recall' ? (
               <PhrasePractice situation={situation.code} phrases={visiblePhrases} seed={practiceSeed} onExit={() => setPractice(null)} />
             ) : practice === 'speak' ? (
@@ -224,9 +224,9 @@ export default function SituationView({
         )}
 
         {activeTab === 'dialogues' && (
-          <div className="xl:grid xl:grid-cols-[22.5rem_minmax(0,1fr)] xl:items-start xl:gap-5">
+          <div className="wide:grid wide:grid-cols-[20rem_minmax(0,1fr)] wide:items-start wide:gap-5 xl:grid-cols-[22.5rem_minmax(0,1fr)]">
             {/* На телефоні відкритий діалог — замість списку */}
-            <div className={cn('min-w-0', opened && 'hidden xl:block')}>
+            <div className={cn('min-w-0', opened && 'hidden wide:block')}>
               {dialogues.length === 0 && dialoguesOnline > 0 ? (
                 <DialoguesOnlineNote />
               ) : (
@@ -294,7 +294,7 @@ function LevelFilter({
 }) {
   if (options.length === 0) return null;
   return (
-    <div className="scroll-row scroll-fade -mx-5 mb-3 flex gap-2 px-5 pb-1 xl:mx-0 xl:flex-wrap xl:px-0 xl:mask-none" role="group" aria-label={label}>
+    <div className="scroll-row scroll-fade -mx-5 mb-3 flex gap-2 px-5 pb-1 wide:mx-0 wide:flex-wrap wide:px-0 wide:mask-none" role="group" aria-label={label}>
       {options.map((o) => {
         const active = o.key === value;
         const s = o.key === ALL_LEVELS ? null : levelStyle(o.key);
@@ -305,7 +305,7 @@ function LevelFilter({
             aria-pressed={active}
             onClick={() => onChange(o.key)}
             className={cn(
-              'flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-label transition-colors duration-150',
+              'flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-label transition-colors duration-150 wide:px-3 xl:px-4',
               active
                 ? s
                   ? cn(s.line, s.soft, s.ink, 'font-semibold')

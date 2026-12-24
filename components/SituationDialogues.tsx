@@ -60,7 +60,7 @@ export function DialogueTitles({
                     onClick={() => onOpen(d.id)}
                     className={cn(
                       'flex min-h-14 w-full scroll-my-24 items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 focus-visible:-outline-offset-2',
-                      d.id === currentId ? 'xl:bg-primary-soft xl:text-primary-ink' : 'hover:bg-surface-muted',
+                      d.id === currentId ? 'wide:bg-primary-soft wide:text-primary-ink' : 'hover:bg-surface-muted',
                     )}
                   >
                     <span className="min-w-0 flex-1">
@@ -71,7 +71,7 @@ export function DialogueTitles({
                         </Hr>
                       )}
                     </span>
-                    <ChevronRight className="size-5 shrink-0 text-ink-subtle xl:hidden" aria-hidden="true" />
+                    <ChevronRight className="size-5 shrink-0 text-ink-subtle wide:hidden" aria-hidden="true" />
                   </button>
                 </li>
               ))}
@@ -136,12 +136,12 @@ export function DialoguePane({
       ref={pane}
       tabIndex={-1}
       aria-label={title}
-      className="min-w-0 outline-none xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7.5rem)] xl:overflow-y-auto xl:rounded-hero xl:border xl:border-line xl:bg-surface xl:p-5 xl:shadow-sm"
+      className="min-w-0 outline-none wide:sticky wide:top-24 wide:max-h-[calc(100dvh-7.5rem)] wide:overflow-y-auto wide:rounded-hero wide:border wide:border-line wide:bg-surface wide:p-5 wide:shadow-sm"
     >
       <div className="mb-2 flex min-h-11 items-center gap-2">
         {dialogue.level && <LevelBadge level={dialogue.level} />}
         <div className="min-w-0 flex-1">
-          <h2 className="hidden font-heading text-h2 break-words xl:block">{title}</h2>
+          <h2 className="hidden font-heading text-h2 break-words wide:block">{title}</h2>
           {dialogue.title_ua && dialogue.title_hr && (
             <Hr as="p" className="text-label font-normal text-ink-muted">
               {dialogue.title_hr}
@@ -176,7 +176,7 @@ export function DialoguePane({
           <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
         </Button>
       ) : (
-        <Button variant="secondary" block className="mt-6 xl:hidden" onClick={onBack}>
+        <Button variant="secondary" block className="mt-6 wide:hidden" onClick={onBack}>
           До списку діалогів
         </Button>
       )}
