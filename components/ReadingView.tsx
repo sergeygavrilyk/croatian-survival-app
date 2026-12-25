@@ -19,6 +19,7 @@ import {
   type GlossaryEntry, type ReadingText,
 } from '@/lib/reading';
 import { cn } from '@/lib/ui';
+import { WIDE_CONTAINER } from '@/lib/wide';
 import { playCroatian, stopCroatianAudio } from '@/utils/speech';
 
 /** Результат збереження; `queued` — мережі немає, збережено в черзі на телефоні (офлайн без втрат). */
@@ -124,235 +125,243 @@ export default function ReadingView({
 
   return (
     <>
-      <PageHeader title={text.title_ua} backHref={listHref} closeMode />
-      <div className="mx-auto min-h-screen max-w-2xl px-5 pt-5 pb-40">
-
-      <div className="mb-4 flex items-start gap-4">
-        <span
-          className={cn('flex size-16 shrink-0 items-center justify-center rounded-card text-4xl leading-none', levelStyle(text.cefr).soft)}
-          aria-hidden="true"
-        >
-          {textTypeIcon(text.text_type)}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="mb-1 flex items-center gap-2">
-            <LevelBadge level={text.cefr} />
-            <span className="text-label text-ink-muted">{textTypeLabel(text.text_type)}</span>
-          </p>
-          <Hr as="h2" className="font-heading text-h2 break-words">
-            {text.title_hr}
-          </Hr>
-          {/* У шапці довга назва обрізається — тут вона повністю */}
-          <p className="mb-1 text-body text-ink-muted">{text.title_ua}</p>
-          <p className="text-caption text-ink-muted">
-            ~{readingMinutes(text.word_count)} хв · {text.word_count} слів{known ? ` · ${known}` : ''}
-          </p>
-        </div>
-      </div>
-
-      <div className="mb-4 flex gap-2">
-        <Button size="sm" variant="secondary" onClick={play} aria-pressed={playing}>
-          {playing ? <Square className="size-4" aria-hidden="true" /> : <Volume2 className="size-4" aria-hidden="true" />}
-          {playing ? 'Зупинити' : 'Прослухати'}
-        </Button>
-        <Button size="sm" variant="tertiary" onClick={() => setShowTranslation((v) => !v)} aria-pressed={showTranslation}>
-          <Languages className="size-4" aria-hidden="true" />
-          {showTranslation ? 'Сховати переклад' : 'Переклад'}
-        </Button>
-      </div>
-
-      <p className="mb-2 text-label text-ink-muted">Натисніть слово, щоб побачити переклад.</p>
-      <Card className={cn('mb-4 flex flex-col', isSign ? 'items-center gap-2' : 'gap-3')}>
-        {lines.map((line, li) => (
-          <Hr
-            as="p"
-            key={li}
-            className={cn(
-              'text-body-lg leading-relaxed',
-              // Вивіски (A0): кожен рядок — окрема табличка
-              isSign && 'w-full rounded-control border-2 border-ink px-3 py-2 text-center font-heading tracking-wide',
-            )}
-          >
-            {tokenize(line).map((seg, si) =>
-              seg.word && glossary.has(seg.word) ? (
-                <button
-                  key={si}
-                  type="button"
-                  onClick={() => setSelected(glossary.get(seg.word!) ?? null)}
-                  className={cn(
-                    'rounded-sm px-px underline decoration-line decoration-dotted underline-offset-4 transition-colors duration-150 hover:bg-primary-soft',
-                    selected && selected.form === seg.word && 'bg-primary-soft text-primary-ink',
-                  )}
-                >
-                  {seg.text}
-                </button>
-              ) : (
-                <span key={si}>{seg.text}</span>
-              ),
-            )}
-          </Hr>
-        ))}
-      </Card>
-
-      {showTranslation && (
-        <Card className="mb-4 flex flex-col gap-2 bg-surface-muted">
-          <p className="text-label text-ink-muted">Переклад</p>
-          {paragraphs(text.body_ua).map((l, i) => (
-            <p key={i} className="text-body">
-              {l}
-            </p>
-          ))}
-        </Card>
-      )}
-
-      {/* Питання на розуміння */}
-      <section aria-labelledby="reading-questions" className="flex flex-col gap-3">
-        <h2 id="reading-questions" className="font-heading text-h2">
-          Чи все зрозуміло?
-        </h2>
-        {text.questions.map((q, qi) => (
-          <Card key={qi} className="flex flex-col gap-2">
-            <p className="font-heading text-body-lg">
-              {qi + 1}. {q.question_ua}
-            </p>
-            <div className="flex flex-col gap-2" role="group" aria-label={q.question_ua}>
-              {options[qi].map((o) => {
-                const picked = answers[qi] === o;
-                const isAnswer = o === q.answer;
-                return (
-                  <button
-                    key={o}
-                    type="button"
-                    disabled={checked}
-                    aria-pressed={picked}
-                    onClick={() => setAnswers((a) => a.map((x, i) => (i === qi ? o : x)))}
-                    className={cn(
-                      'flex min-h-12 items-center gap-2 rounded-control border-2 px-3 py-2 text-left text-body transition-colors duration-150',
-                      !checked && (picked ? 'border-primary bg-primary-soft text-primary-ink' : 'border-line bg-surface hover:border-primary'),
-                      checked && isAnswer && 'border-success-line bg-success-soft text-success-ink',
-                      checked && picked && !isAnswer && 'border-danger-line bg-danger-soft text-danger-ink',
-                      checked && !picked && !isAnswer && 'border-line bg-surface text-ink-muted',
-                    )}
-                  >
-                    {checked && isAnswer && <CircleCheck className="size-5 shrink-0" aria-hidden="true" />}
-                    {checked && picked && !isAnswer && <CircleX className="size-5 shrink-0" aria-hidden="true" />}
-                    {isCroatianOption(o) ? (
-                      <Hr className="flex-1">{o}</Hr>
-                    ) : (
-                      <span className="flex-1">{o}</span>
-                    )}
-                    {checked && isAnswer && <span className="sr-only">— правильна відповідь</span>}
-                    {checked && picked && !isAnswer && <span className="sr-only">— ваша відповідь, неправильна</span>}
-                  </button>
-                );
-              })}
-            </div>
-          </Card>
-        ))}
-
-        {!checked ? (
-          <Button block disabled={!allAnswered} onClick={() => void check()}>
-            Перевірити
-          </Button>
-        ) : (
-          <SessionDone
-            correct={correct}
-            total={text.questions.length}
-            actions={
-              <>
-                <Button block href={listHref}>
-                  До списку текстів
-                </Button>
-                <Button block variant="secondary" onClick={again}>
-                  Ще раз
-                </Button>
-              </>
-            }
-          >
-            <p>
-              Правильно: {correct} з {text.questions.length}.
-              {correct < text.questions.length && ' Перечитайте текст — можна відкрити переклад.'}
-            </p>
-            {completeError && <p className="mt-2 text-label text-danger-ink">{completeError}</p>}
-            {completeQueued && (
-              <p className="mt-2 flex items-center justify-center gap-2 text-label text-warning-ink" role="status">
-                <Hourglass className="size-4 shrink-0" aria-hidden="true" />
-                Результат збережемо, щойно з’явиться інтернет.
-              </p>
-            )}
-          </SessionDone>
+      <PageHeader title={text.title_ua} backHref={listHref} closeMode wide />
+      {/* Комп'ютер (від 1120 px): текст ліворуч лишається на місці (довгий — гортається сам), запитання — праворуч */}
+      <main
+        className={cn(
+          'mx-auto min-h-screen max-w-2xl px-5 pt-5 pb-40 wide:grid wide:grid-cols-[minmax(0,1fr)_27.5rem] wide:items-start wide:gap-8 wide:pt-6 wide:pb-10',
+          WIDE_CONTAINER,
         )}
-      </section>
+      >
+        <div className="min-w-0 wide:sticky wide:top-24 wide:-m-1 wide:max-h-[calc(100dvh-7rem)] wide:overflow-y-auto wide:p-1">
 
-      {/* Переклад слова (нижній лист) */}
-      {selected && (
-        <div
-          role="dialog"
-          aria-label={`Слово «${selected.form}»`}
-          className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-2xl rounded-t-hero border border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-md animate-fade-in-up"
-        >
-          <div className="flex items-start gap-2">
+          <div className="mb-4 flex items-start gap-4">
+            <span
+              className={cn('flex size-16 shrink-0 items-center justify-center rounded-card text-4xl leading-none', levelStyle(text.cefr).soft)}
+              aria-hidden="true"
+            >
+              {textTypeIcon(text.text_type)}
+            </span>
             <div className="min-w-0 flex-1">
-              <Hr as="p" className="font-heading text-word">
-                {selected.lemma}
+              <p className="mb-1 flex items-center gap-2">
+                <LevelBadge level={text.cefr} />
+                <span className="text-label text-ink-muted">{textTypeLabel(text.text_type)}</span>
+              </p>
+              <Hr as="h2" className="font-heading text-h2 break-words">
+                {text.title_hr}
               </Hr>
-              {selected.pos && <p className="text-caption text-ink-muted">{selected.pos}</p>}
-              <p className="mt-1 text-body-lg">{selected.ua}</p>
-              {(selected.labels || selected.standard_lemma) && (
-                <WordLabels
-                  labels={selected.labels ?? DEFAULT_LABELS}
-                  standardLemma={selected.standard_lemma}
-                  className="mt-1.5"
-                />
-              )}
+              {/* У шапці довга назва обрізається — тут вона повністю */}
+              <p className="mb-1 text-body text-ink-muted">{text.title_ua}</p>
+              <p className="text-caption text-ink-muted">
+                ~{readingMinutes(text.word_count)} хв · {text.word_count} слів{known ? ` · ${known}` : ''}
+              </p>
             </div>
-            <AudioButton text={selected.lemma} label={`Прослухати «${selected.lemma}»`} />
-            <IconButton label="Закрити переклад" onClick={() => setSelected(null)}>
-              <X className="size-5" aria-hidden="true" />
-            </IconButton>
           </div>
-          {(selected.gram || selected.form !== selected.lemma.toLowerCase()) && (
-            <div className="mt-3 flex gap-2 rounded-control border border-warning-line bg-warning-soft p-3 text-warning-ink">
-              <Lightbulb className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <div className="min-w-0 text-label font-normal">
-                <p>
-                  <span className="sr-only">Граматика: </span>
-                  у тексті — <Hr className="font-semibold">{selected.form}</Hr>
+
+          <div className="mb-4 flex gap-2">
+            <Button size="sm" variant="secondary" onClick={play} aria-pressed={playing}>
+              {playing ? <Square className="size-4" aria-hidden="true" /> : <Volume2 className="size-4" aria-hidden="true" />}
+              {playing ? 'Зупинити' : 'Прослухати'}
+            </Button>
+            <Button size="sm" variant="tertiary" onClick={() => setShowTranslation((v) => !v)} aria-pressed={showTranslation}>
+              <Languages className="size-4" aria-hidden="true" />
+              {showTranslation ? 'Сховати переклад' : 'Переклад'}
+            </Button>
+          </div>
+
+          <p className="mb-2 text-label text-ink-muted">Натисніть слово, щоб побачити переклад.</p>
+          <Card className={cn('mb-4 flex flex-col', isSign ? 'items-center gap-2' : 'gap-3')}>
+            {lines.map((line, li) => (
+              <Hr
+                as="p"
+                key={li}
+                className={cn(
+                  'text-body-lg leading-relaxed',
+                  // Вивіски (A0): кожен рядок — окрема табличка
+                  isSign && 'w-full rounded-control border-2 border-ink px-3 py-2 text-center font-heading tracking-wide',
+                )}
+              >
+                {tokenize(line).map((seg, si) =>
+                  seg.word && glossary.has(seg.word) ? (
+                    <button
+                      key={si}
+                      type="button"
+                      onClick={() => setSelected(glossary.get(seg.word!) ?? null)}
+                      className={cn(
+                        'rounded-sm px-px underline decoration-line decoration-dotted underline-offset-4 transition-colors duration-150 hover:bg-primary-soft',
+                        selected && selected.form === seg.word && 'bg-primary-soft text-primary-ink',
+                      )}
+                    >
+                      {seg.text}
+                    </button>
+                  ) : (
+                    <span key={si}>{seg.text}</span>
+                  ),
+                )}
+              </Hr>
+            ))}
+          </Card>
+
+          {showTranslation && (
+            <Card className="mb-4 flex flex-col gap-2 bg-surface-muted">
+              <p className="text-label text-ink-muted">Переклад</p>
+              {paragraphs(text.body_ua).map((l, i) => (
+                <p key={i} className="text-body">
+                  {l}
                 </p>
-                {selected.gram && <p className="mt-0.5">{selected.gram}</p>}
-              </div>
-            </div>
+              ))}
+            </Card>
           )}
-          {selected.lesson && (
-            <div className="mt-3">
-              {selectedState === 'saved' ? (
-                <p className="flex items-center gap-2 text-label text-success-ink" role="status">
-                  <CircleCheck className="size-5" aria-hidden="true" />
-                  Збережено в тренажер
-                </p>
-              ) : selectedState === 'queued' ? (
-                <p className="flex items-center gap-2 text-label text-warning-ink" role="status">
-                  <Hourglass className="size-5" aria-hidden="true" />
-                  Слово додамо в тренажер, щойно з’явиться інтернет
-                </p>
-              ) : (
-                <>
-                  <Button block size="sm" variant="secondary" loading={selectedState === 'saving'} onClick={() => void save(selected)}>
-                    <BookmarkPlus className="size-4" aria-hidden="true" />
-                    Зберегти в тренажер
-                  </Button>
-                  {selectedState && selectedState !== 'saving' && (
-                    <p className="mt-2 text-label text-danger-ink" role="status">
-                      {selectedState}
-                    </p>
+
+          {/* Переклад слова: нижній лист; комп'ютер — картка під текстом, яку видно й посеред довгого тексту */}
+          {selected && (
+            <div
+              role="dialog"
+              aria-label={`Слово «${selected.form}»`}
+              className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-2xl rounded-t-hero border border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-md animate-fade-in-up wide:sticky wide:max-w-none wide:rounded-card wide:pb-5"
+            >
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <Hr as="p" className="font-heading text-word">
+                    {selected.lemma}
+                  </Hr>
+                  {selected.pos && <p className="text-caption text-ink-muted">{selected.pos}</p>}
+                  <p className="mt-1 text-body-lg">{selected.ua}</p>
+                  {(selected.labels || selected.standard_lemma) && (
+                    <WordLabels
+                      labels={selected.labels ?? DEFAULT_LABELS}
+                      standardLemma={selected.standard_lemma}
+                      className="mt-1.5"
+                    />
                   )}
-                </>
+                </div>
+                <AudioButton text={selected.lemma} label={`Прослухати «${selected.lemma}»`} />
+                <IconButton label="Закрити переклад" onClick={() => setSelected(null)}>
+                  <X className="size-5" aria-hidden="true" />
+                </IconButton>
+              </div>
+              {(selected.gram || selected.form !== selected.lemma.toLowerCase()) && (
+                <div className="mt-3 flex gap-2 rounded-control border border-warning-line bg-warning-soft p-3 text-warning-ink">
+                  <Lightbulb className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <div className="min-w-0 text-label font-normal">
+                    <p>
+                      <span className="sr-only">Граматика: </span>
+                      у тексті — <Hr className="font-semibold">{selected.form}</Hr>
+                    </p>
+                    {selected.gram && <p className="mt-0.5">{selected.gram}</p>}
+                  </div>
+                </div>
+              )}
+              {selected.lesson && (
+                <div className="mt-3">
+                  {selectedState === 'saved' ? (
+                    <p className="flex items-center gap-2 text-label text-success-ink" role="status">
+                      <CircleCheck className="size-5" aria-hidden="true" />
+                      Збережено в тренажер
+                    </p>
+                  ) : selectedState === 'queued' ? (
+                    <p className="flex items-center gap-2 text-label text-warning-ink" role="status">
+                      <Hourglass className="size-5" aria-hidden="true" />
+                      Слово додамо в тренажер, щойно з’явиться інтернет
+                    </p>
+                  ) : (
+                    <>
+                      <Button block size="sm" variant="secondary" loading={selectedState === 'saving'} onClick={() => void save(selected)}>
+                        <BookmarkPlus className="size-4" aria-hidden="true" />
+                        Зберегти в тренажер
+                      </Button>
+                      {selectedState && selectedState !== 'saving' && (
+                        <p className="mt-2 text-label text-danger-ink" role="status">
+                          {selectedState}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
               )}
             </div>
           )}
         </div>
-      )}
-      </div>
+
+        {/* Питання на розуміння */}
+        <section aria-labelledby="reading-questions" className="flex flex-col gap-3">
+          <h2 id="reading-questions" className="font-heading text-h2">
+            Чи все зрозуміло?
+          </h2>
+          {text.questions.map((q, qi) => (
+            <Card key={qi} className="flex flex-col gap-2">
+              <p className="font-heading text-body-lg">
+                {qi + 1}. {q.question_ua}
+              </p>
+              <div className="flex flex-col gap-2" role="group" aria-label={q.question_ua}>
+                {options[qi].map((o) => {
+                  const picked = answers[qi] === o;
+                  const isAnswer = o === q.answer;
+                  return (
+                    <button
+                      key={o}
+                      type="button"
+                      disabled={checked}
+                      aria-pressed={picked}
+                      onClick={() => setAnswers((a) => a.map((x, i) => (i === qi ? o : x)))}
+                      className={cn(
+                        'flex min-h-12 items-center gap-2 rounded-control border-2 px-3 py-2 text-left text-body transition-colors duration-150',
+                        !checked && (picked ? 'border-primary bg-primary-soft text-primary-ink' : 'border-line bg-surface hover:border-primary'),
+                        checked && isAnswer && 'border-success-line bg-success-soft text-success-ink',
+                        checked && picked && !isAnswer && 'border-danger-line bg-danger-soft text-danger-ink',
+                        checked && !picked && !isAnswer && 'border-line bg-surface text-ink-muted',
+                      )}
+                    >
+                      {checked && isAnswer && <CircleCheck className="size-5 shrink-0" aria-hidden="true" />}
+                      {checked && picked && !isAnswer && <CircleX className="size-5 shrink-0" aria-hidden="true" />}
+                      {isCroatianOption(o) ? (
+                        <Hr className="flex-1">{o}</Hr>
+                      ) : (
+                        <span className="flex-1">{o}</span>
+                      )}
+                      {checked && isAnswer && <span className="sr-only">— правильна відповідь</span>}
+                      {checked && picked && !isAnswer && <span className="sr-only">— ваша відповідь, неправильна</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </Card>
+          ))}
+
+          {!checked ? (
+            <Button block disabled={!allAnswered} onClick={() => void check()}>
+              Перевірити
+            </Button>
+          ) : (
+            <SessionDone
+              correct={correct}
+              total={text.questions.length}
+              actions={
+                <>
+                  <Button block href={listHref}>
+                    До списку текстів
+                  </Button>
+                  <Button block variant="secondary" onClick={again}>
+                    Ще раз
+                  </Button>
+                </>
+              }
+            >
+              <p>
+                Правильно: {correct} з {text.questions.length}.
+                {correct < text.questions.length && ' Перечитайте текст — можна відкрити переклад.'}
+              </p>
+              {completeError && <p className="mt-2 text-label text-danger-ink">{completeError}</p>}
+              {completeQueued && (
+                <p className="mt-2 flex items-center justify-center gap-2 text-label text-warning-ink" role="status">
+                  <Hourglass className="size-4 shrink-0" aria-hidden="true" />
+                  Результат збережемо, щойно з’явиться інтернет.
+                </p>
+              )}
+            </SessionDone>
+          )}
+        </section>
+      </main>
     </>
   );
 }

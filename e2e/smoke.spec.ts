@@ -36,6 +36,16 @@ test('вхід: форма українською, перемикач «Реєс
   await expect(page.getByRole('button', { name: 'Створити акаунт' })).toBeVisible();
 });
 
+test('вхід на низькому екрані ноутбука: привітання ліворуч, форма праворуч, «Увійти» видно без прокручування', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await page.goto('/login');
+  const submit = page.getByRole('button', { name: 'Увійти', exact: true });
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  const [title, form] = [(await page.getByRole('heading', { level: 1 }).boundingBox())!, (await submit.boundingBox())!];
+  expect(form.x).toBeGreaterThan(title.x + title.width);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(650);
+});
+
 test('поворот екрана: вхід і 404 не ширші за екран, кнопки видно', UI, async ({ page }) => {
   const size = page.viewportSize()!;
   for (const viewport of [size, { width: size.height, height: size.width }]) {

@@ -1,15 +1,14 @@
 'use client';
 
 import { useMemo, useState, useTransition } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Sparkles, X } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import AudioButton from '@/components/ui/AudioButton';
 import Button from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
 import Hr from '@/components/ui/Hr';
-import IconButton from '@/components/ui/IconButton';
+import PageHeader from '@/components/ui/PageHeader';
 import GrammarPractice from '@/components/grammar/GrammarPractice';
 import {
   answeredCount, grammarLevelHref, pickReviewExercises, topicsWord, weakTopicIds,
@@ -90,13 +89,7 @@ export default function GrammarReview({
 
   if (step === 'practice') {
     return (
-      <div className="mx-auto flex min-h-screen max-w-2xl flex-col gap-4 px-5 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-10">
-        <div className="flex items-center gap-2">
-          <IconButton label="Повернутися до кроку «Згадати»" onClick={() => setStep('check')} className="-ml-2">
-            <X className="size-6" aria-hidden="true" />
-          </IconButton>
-          <p className="min-w-0 flex-1 truncate font-heading text-h3">Підсумок граматики {level}</p>
-        </div>
+      <Shell level={level} backLabel="Повернутися до кроку «Згадати»" onBack={() => setStep('check')}>
         <Steps current={2} level={level} />
         {exercises.length === 0 ? (
           <EmptyState
@@ -132,7 +125,7 @@ export default function GrammarReview({
             }
           />
         )}
-      </div>
+      </Shell>
     );
   }
 
@@ -142,12 +135,9 @@ export default function GrammarReview({
   return (
     <Shell backHref={backHref} level={level}>
       <Steps current={1} level={level} />
-      <div>
-        <h1 className="font-heading text-h1">Підсумок граматики {level}</h1>
-        <p className="mt-1 text-body text-ink-muted">
-          Що ви вже вмієте сказати? Прочитайте приклад, спробуйте сказати схоже речення про себе й позначте чесно. Те, що треба повторити, потренуємо першим.
-        </p>
-      </div>
+      <p className="text-body text-ink-muted">
+        Що ви вже вмієте сказати? Прочитайте приклад, спробуйте сказати схоже речення про себе й позначте чесно. Те, що треба повторити, потренуємо першим.
+      </p>
       <p className={cn('text-label', lv.ink)} aria-live="polite">
         Позначено {marked} з {topics.length}
       </p>
@@ -207,7 +197,7 @@ export default function GrammarReview({
       </ul>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-        <div className="mx-auto flex max-w-2xl flex-col gap-1">
+        <div className="mx-auto flex max-w-2xl flex-col gap-1 md:px-5">
           <p className="text-center text-label font-normal text-ink-muted">
             {weak.length > 0 ? `Потренуємо ${topicsWord(weak.length)}, які треба повторити` : 'Нічого не позначено «повторити» — вправи на все потроху'}
           </p>
@@ -225,14 +215,22 @@ export default function GrammarReview({
   );
 }
 
-function Shell({ backHref, level, children }: { backHref: string; level: string; children: React.ReactNode }) {
+/** Шапка й колонка обох кроків; крок 2 закривається до кроку 1 (`onBack`), крок 1 — до тем рівня (`backHref`). */
+function Shell({
+  level,
+  children,
+  ...back
+}: {
+  level: string;
+  children: React.ReactNode;
+  backHref?: string;
+  onBack?: () => void;
+  backLabel?: string;
+}) {
   return (
-    <div className="mx-auto flex min-h-screen max-w-2xl flex-col gap-4 px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-10">
-      <Link href={backHref} className="-ml-1 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-control px-1 text-label text-ink-muted hover:text-ink">
-        <ArrowLeft className="size-5" aria-hidden="true" />
-        Граматика {level}
-      </Link>
-      {children}
+    <div className="min-h-screen">
+      <PageHeader title={`Підсумок граматики ${level}`} closeMode={Boolean(back.onBack)} {...back} />
+      <main className="mx-auto flex max-w-2xl flex-col gap-4 px-5 pt-4 pb-10">{children}</main>
     </div>
   );
 }

@@ -15,6 +15,7 @@ export default function PageHeader({
   wrapTitle,
   backHref,
   closeMode,
+  backLabel,
   onBack,
   action,
   wide,
@@ -28,6 +29,8 @@ export default function PageHeader({
   backHref?: string;
   /** × замість ← (модалки, повноекранні заняття) */
   closeMode?: boolean;
+  /** Назва кнопки ← / × для програм читання з екрана, коли «Назад» чи «Закрити» неточно */
+  backLabel?: string;
   /** Власна дія для ← (напр. підтвердження виходу) */
   onBack?: () => void;
   action?: React.ReactNode;
@@ -53,7 +56,7 @@ export default function PageHeader({
       <div className={cn('mx-auto', innerClassName ?? 'max-w-2xl md:px-5', wide && cn('wide:flex wide:items-center wide:gap-6', WIDE_CONTAINER))}>
         <div className={cn('flex items-center gap-2', wide && 'wide:min-w-0 wide:flex-1')}>
           {hasBack && (
-            <IconButton label={closeMode ? 'Закрити' : 'Назад'} onClick={goBack} className="-ml-2">
+            <IconButton label={backLabel ?? (closeMode ? 'Закрити' : 'Назад')} onClick={goBack} className="-ml-2">
               <Icon className="size-6" aria-hidden="true" />
             </IconButton>
           )}

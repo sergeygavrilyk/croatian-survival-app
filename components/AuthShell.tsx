@@ -5,20 +5,21 @@ import { useStoredMascot } from '@/utils/use-stored-mascot';
 /**
  * Обгортка сторінок входу й нового пароля (радісний дизайн, DESIGN_SYSTEM §3.4):
  * талісман вітається (обраний на цьому пристрої, інакше Pjegica; з «Зменшити рух» — стоїть), назва застосунку, картка з формою.
+ * Від 1024 px — дві половини: привітання ліворуч, форма праворуч, тож кнопку видно й на низькому екрані ноутбука.
  */
 export default function AuthShell({ title, subtitle, children }: { title: string; subtitle?: React.ReactNode; children: React.ReactNode }) {
   const mascot = useStoredMascot();
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-5 py-10">
-      <div className="flex w-full max-w-sm animate-fade-in-up flex-col gap-6">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <Mascot kind={mascot} size={112} hello />
-          <div>
-            <p className="font-heading text-label text-level-a0-ink">Croatia survival</p>
-            <h1 className="font-heading text-h1">{title}</h1>
-            {subtitle && <p className="mt-1 text-body text-balance text-ink-muted">{subtitle}</p>}
-          </div>
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 px-5 py-10 lg:grid lg:grid-cols-[4fr_5fr] lg:items-stretch lg:gap-0 lg:p-0">
+      <div className="flex w-full max-w-sm animate-fade-in-up flex-col items-center gap-3 text-center lg:max-w-none lg:justify-center lg:bg-level-a0-soft lg:p-10">
+        <Mascot kind={mascot} size={112} hello className="lg:size-56" />
+        <div>
+          <p className="font-heading text-label text-level-a0-ink">Croatia survival</p>
+          <h1 className="font-heading text-h1 lg:text-display">{title}</h1>
+          {subtitle && <p className="mt-1 text-body text-balance text-ink-muted lg:max-w-80 lg:text-body-lg">{subtitle}</p>}
         </div>
+      </div>
+      <div className="flex w-full max-w-sm animate-fade-in-up flex-col lg:max-w-md lg:place-self-center lg:px-5 lg:py-8">
         <Card hero className="flex flex-col gap-4">
           {children}
         </Card>
