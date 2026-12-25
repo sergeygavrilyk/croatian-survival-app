@@ -77,7 +77,7 @@ function shiftKey(key: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
-/** Навчальні дії за днями поточного тижня, Пн–Нд, у часовому поясі користувача — одні дні для «Сьогодні», «Профілю» й «Мого прогресу». */
+/** Навчальні дії за днями поточного тижня, Пн–Нд, у часовому поясі користувача — одні дні для «Профілю» й «Мого прогресу». */
 function calendarWeek(moments: ReadonlyArray<LearningMoment>, now: Date, timeZone?: string | null): DayActivity[] {
   const today = dayKey(now, timeZone);
   const sinceMonday = (weekday(today) + 6) % 7;
@@ -128,7 +128,7 @@ export function summarizeProgress(input: ProgressInput): ProgressSummary {
 }
 
 /**
- * Активність для «Сьогодні» (баг 2026-10-20): графік тижня і 🔥 рахували лише картки
+ * Що вважаємо навчанням (баг 2026-10-20): графік тижня і 🔥 рахували лише картки
  * (user_progress.last_reviewed_at — лише останнє повторення кожного слова) і дні в UTC.
  * Тепер — будь-яке навчання: події уроків, вправ, повторень, читання, говоріння (analytics_events)
  * і історія повторень карток (srs_reviews); дні — у часовому поясі користувача.
@@ -141,25 +141,6 @@ export const LEARNING_EVENTS = [
 export interface LearningMoment {
   at: string;
   actions: number;
-}
-
-/** Насиченість клітинки графіка за кількістю дій за день: 0 — нічого, 4 — дуже активно. */
-export function activityLevel(count: number): 0 | 1 | 2 | 3 | 4 {
-  if (count <= 0) return 0;
-  if (count <= 5) return 1;
-  if (count <= 15) return 2;
-  if (count <= 30) return 3;
-  return 4;
-}
-
-/** Поточний тиждень (Пн–Нд) з кількістю навчальних дій і рівнем насиченості. Рядок — одна дія. */
-export function activityWeek(
-  moments: ReadonlyArray<string | LearningMoment>,
-  now: Date,
-  timeZone?: string | null,
-): Array<DayActivity & { level: 0 | 1 | 2 | 3 | 4 }> {
-  const days = calendarWeek(moments.map((m) => (typeof m === 'string' ? { at: m, actions: 1 } : m)), now, timeZone);
-  return days.map((d) => ({ ...d, level: activityLevel(d.count) }));
 }
 
 /**

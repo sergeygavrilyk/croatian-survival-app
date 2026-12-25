@@ -3,12 +3,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { parseLearningDays, readLearningDays } from './learning-days.ts';
-import { LEARNING_EVENTS, activityWeek, learningStreak } from './progress.ts';
+import { LEARNING_EVENTS, learningStreak, summarizeProgress, type LearningMoment } from './progress.ts';
 
 const NOW = new Date('2026-12-15T18:00:00Z');
 const SINCE = new Date(NOW.getTime() - 120 * 86_400_000);
 const ZONE = 'Europe/Zagreb';
 const USER = '11111111-1111-1111-1111-111111111111';
+
+/** Дії за днями тижня так, як їх рахують «Профіль» і «Мій прогрес». */
+const weekCounts = (moments: readonly LearningMoment[]) =>
+  summarizeProgress({ now: NOW, timeZone: ZONE, cards: [], reviews: moments.map((m) => ({ created_at: m.at, actions: m.actions })), lessonsCompleted: 0 })
+    .activity.map((d) => d.count);
 
 type Result = { data: unknown; error: { code?: string; message: string } | null };
 
@@ -48,9 +53,7 @@ test('підсумки з бази: один запит, серія 100 днів
   assert.equal(res.error, null);
   assert.deepEqual(calls, [`rpc:learning_days:${JSON.stringify({ p_since: SINCE.toISOString(), p_events: LEARNING_EVENTS })}`]);
   assert.equal(learningStreak(res.moments.map((m) => m.at), NOW, ZONE), 100);
-  const week = activityWeek(res.moments, NOW, ZONE);
-  assert.deepEqual(week.map((d) => d.count), [24, 24, 0, 0, 0, 0, 0]);
-  assert.equal(week[1].level, 3);
+  assert.deepEqual(weekCounts(res.moments), [24, 24, 0, 0, 0, 0, 0]);
 });
 
 test('функції в базі ще немає → сирі події, як раніше (на них і видно обрізання на 1 000 рядків)', async () => {
@@ -62,7 +65,7 @@ test('функції в базі ще немає → сирі події, як �
   assert.equal(res.error, null);
   assert.deepEqual(calls.slice(1), ['from:analytics_events', 'from:srs_reviews']);
   assert.equal(learningStreak(res.moments.map((m) => m.at), NOW, ZONE), 42);
-  assert.equal(activityWeek(res.moments, NOW, ZONE)[1].count, 25);
+  assert.equal(weekCounts(res.moments)[1], 25);
 });
 
 test('інша помилка бази — повертаємо її, сирі події не читаємо', async () => {
@@ -85,5 +88,5 @@ test('час із бази (мікросекунди, +00:00) читається
   );
   assert.deepEqual(parseLearningDays(null), []);
   // 23:30 UTC — у Загребі вже 15 грудня
-  assert.equal(activityWeek([{ at, actions: 3 }], NOW, ZONE)[1].count, 3);
+  assert.equal(weekCounts([{ at, actions: 3 }])[1], 3);
 });
