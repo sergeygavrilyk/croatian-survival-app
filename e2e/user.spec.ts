@@ -74,7 +74,53 @@ test('«Граматика рівня»: з «Уроків» → теми A1 →
     await expect(page.getByText(/^Вправа 1 з \d+$/)).toBeVisible();
     await page.getByRole('button', { name: 'Закрити тренування' }).click();
   }
-  await expect(page.getByRole('link', { name: 'Граматика A1' })).toHaveAttribute('href', '/lessons/grammar?level=A1');
+  await page.getByRole('button', { name: 'Назад' }).click();
+  await expect(page).toHaveURL(/\/lessons\/grammar\?level=A1$/);
+});
+
+test('комп’ютер: тема граматики — зміст і «Потренувати» праворуч; вужче — кнопка внизу, рівна з текстом', async ({ page }) => {
+  await page.goto('/lessons/grammar?level=A1');
+  const href = await page.locator('main a[href^="/lessons/grammar/"]:not([href*="review"])').first().getAttribute('href');
+  const rules = page.locator('[id^="rule-"]');
+  const contents = page.getByRole('navigation', { name: 'У цій темі' });
+  const train = page.getByRole('button', { name: /Потренувати тему/ });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto(href!);
+  await expect(contents).toBeVisible();
+  await expect(train).toHaveCount(1);
+  const [rule, side] = [(await rules.first().boundingBox())!, (await contents.boundingBox())!];
+  expect(side.x).toBeGreaterThan(rule.x + rule.width);
+  await contents.getByRole('link').nth(1).click();
+  await expect(rules.nth(1)).toBeInViewport();
+  await expect(contents.getByRole('link').nth(1)).toHaveAttribute('aria-current', 'location');
+  await expect(train, 'зміст і кнопка лишаються на місці').toBeInViewport({ ratio: 1 });
+
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect(contents).toBeHidden();
+  const [button, card] = [(await train.boundingBox())!, (await rules.nth(1).boundingBox())!];
+  expect(Math.abs(button.x - card.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(button.width - card.width)).toBeLessThanOrEqual(1);
+});
+
+test('комп’ютер: текст для читання — запитання поруч, переклад слова під текстом; телефон — лист знизу', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await openFirstReadingText(page);
+  const word = page.getByRole('main').locator('p[lang="hr"] button').first();
+  const questions = page.getByRole('region', { name: 'Чи все зрозуміло?' });
+  const sheet = page.getByRole('dialog', { name: /^Слово «/ });
+  await word.click();
+  await expect(sheet).toBeVisible();
+  const [left, right, card] = [(await word.boundingBox())!, (await questions.boundingBox())!, (await sheet.boundingBox())!];
+  expect(right.x).toBeGreaterThan(left.x + left.width);
+  expect(card.x + card.width, 'переклад не закриває запитань').toBeLessThanOrEqual(right.x);
+  await expect(sheet).toBeInViewport({ ratio: 0.9 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1366);
+
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(async () => {
+    const bottom = (await sheet.boundingBox())!;
+    expect(Math.abs(bottom.y + bottom.height - 740)).toBeLessThanOrEqual(1);
+  }).toPass({ timeout: 5000 });
 });
 
 test('«Підсумок граматики»: позначити тему → вправи', async ({ page }) => {
