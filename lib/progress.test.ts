@@ -1,41 +1,39 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { activityLevel, activityWeek, dayKey, learningStreak } from './progress.ts';
+import { dayKey, learningStreak, summarizeProgress } from './progress.ts';
 
 const NOW = new Date('2026-10-20T09:00:00Z'); // вівторок, 11:00 у Варшаві
 
+/** Тиждень так, як його рахують «Профіль» і «Мій прогрес». */
+const weekOf = (timestamps: readonly string[], now: Date, timeZone: string) =>
+  summarizeProgress({ now, timeZone, cards: [], reviews: timestamps.map((created_at) => ({ created_at })), lessonsCompleted: 0 }).activity;
+
 test('тиждень: Пн–Нд з сьогоднішнім днем, підписи українською (Вт, не Вв)', () => {
-  const week = activityWeek([], NOW, 'Europe/Warsaw');
+  const week = weekOf([], NOW, 'Europe/Warsaw');
   assert.deepEqual(week.map((d) => d.label), ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд']);
   assert.equal(week[0].date, '2026-10-19');
   assert.equal(week[1].date, '2026-10-20');
   assert.equal(week[6].date, '2026-10-25');
   assert.deepEqual(week.map((d) => d.when), ['past', 'today', 'future', 'future', 'future', 'future', 'future']);
-  assert.ok(week.every((d) => d.count === 0 && d.level === 0));
+  assert.ok(week.every((d) => d.count === 0));
 });
 
 test('тиждень: у неділю — той самий, що почався в понеділок; у понеділок — новий, минула неділя вже не рахується', () => {
-  const sunday = activityWeek(['2026-10-19T10:00:00Z', '2026-10-18T10:00:00Z'], new Date('2026-10-25T10:00:00Z'), 'Europe/Zagreb');
+  const sunday = weekOf(['2026-10-19T10:00:00Z', '2026-10-18T10:00:00Z'], new Date('2026-10-25T10:00:00Z'), 'Europe/Zagreb');
   assert.deepEqual([sunday[0].date, sunday[6].date, sunday[6].when], ['2026-10-19', '2026-10-25', 'today']);
   assert.deepEqual(sunday.map((d) => d.count), [1, 0, 0, 0, 0, 0, 0]);
   // неділя 23:30 UTC — у Загребі вже понеділок
-  const monday = activityWeek(['2026-10-25T10:00:00Z', '2026-10-25T23:20:00Z'], new Date('2026-10-25T23:30:00Z'), 'Europe/Zagreb');
+  const monday = weekOf(['2026-10-25T10:00:00Z', '2026-10-25T23:20:00Z'], new Date('2026-10-25T23:30:00Z'), 'Europe/Zagreb');
   assert.deepEqual([monday[0].date, monday[0].when, monday[6].date], ['2026-10-26', 'today', '2026-11-01']);
   assert.deepEqual(monday.map((d) => d.count), [1, 0, 0, 0, 0, 0, 0]);
 });
 
 test('заняття о 00:30 за Варшавою — сьогоднішній день, а не вчорашній (UTC)', () => {
-  const week = activityWeek(['2026-10-19T22:30:00Z'], NOW, 'Europe/Warsaw');
+  const week = weekOf(['2026-10-19T22:30:00Z'], NOW, 'Europe/Warsaw');
   assert.equal(week[1].count, 1);
   assert.equal(week[0].count, 0);
-  const utc = activityWeek(['2026-10-19T22:30:00Z'], NOW, 'UTC');
+  const utc = weekOf(['2026-10-19T22:30:00Z'], NOW, 'UTC');
   assert.equal(utc[0].count, 1);
-});
-
-test('рівні насиченості', () => {
-  assert.deepEqual([0, 1, 5, 6, 15, 16, 30, 31].map(activityLevel), [0, 1, 1, 2, 2, 3, 3, 4]);
-  const week = activityWeek(Array.from({ length: 7 }, () => '2026-10-20T08:00:00Z'), NOW, 'Europe/Warsaw');
-  assert.equal(week[1].level, 2);
 });
 
 test('серія: дні поспіль; сьогодні ще не вчилися — рахуємо від учора', () => {
@@ -71,6 +69,6 @@ test('форматер дати створюється один раз на по
   } as unknown as typeof Real);
   const ts = Array.from({ length: 1000 }, (_, i) => new Date(NOW.getTime() - i * 900_000).toISOString());
   assert.equal(learningStreak(ts, NOW, 'Europe/Lisbon'), 11);
-  activityWeek(ts, NOW, 'Europe/Lisbon');
+  weekOf(ts, NOW, 'Europe/Lisbon');
   assert.ok(created <= 1, `створено ${created}`);
 });
