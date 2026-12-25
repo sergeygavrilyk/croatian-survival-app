@@ -81,21 +81,21 @@ function StatTile({ label, value, hint, action }: { label: string; value: number
   );
 }
 
-/** Навчання за 7 днів (уроки, вправи, повторення, читання): одна серія, стовпці ≤ 24 px, підказка при наведенні / фокусі, таблиця для читачів екрана. */
+/** Навчання цього тижня, Пн–Нд (уроки, вправи, повторення, читання): одна серія, стовпці ≤ 24 px, підказка при наведенні / фокусі, таблиця для читачів екрана. */
 function ActivityChart({ summary }: { summary: ProgressSummary }) {
   const max = Math.max(1, ...summary.activity.map((d) => d.count));
   const peak = summary.activity.reduce((a, b) => (b.count > a.count ? b : a), summary.activity[0]);
   return (
     <Card>
-      <h2 className="font-heading text-h3">Навчання за 7 днів</h2>
+      <h2 className="font-heading text-h3">Навчання цього тижня</h2>
       <p className="text-label font-normal text-ink-muted">
-        Уроків, вправ, повторень і текстів: {summary.reviews7} · днів із заняттями: {summary.activeDays} з 7
+        Уроків, вправ, повторень і текстів: {summary.weekActions} · днів із заняттями: {summary.activeDays}
       </p>
       <p className="mt-1 text-body text-ink-muted">{weekCheer(summary.activeDays)}</p>
 
       <ul className="mt-4 grid h-36 grid-cols-7 items-end gap-2 border-b border-line" aria-hidden="true">
-        {summary.activity.map((d, i) => {
-          const isToday = i === summary.activity.length - 1;
+        {summary.activity.map((d) => {
+          const isToday = d.when === 'today';
           const showLabel = d.count > 0 && (d === peak || isToday);
           return (
             <li key={d.date} className="group relative flex h-full flex-col items-center justify-end">
@@ -115,8 +115,8 @@ function ActivityChart({ summary }: { summary: ProgressSummary }) {
         })}
       </ul>
       <ul className="mt-2 grid grid-cols-7 gap-2" aria-hidden="true">
-        {summary.activity.map((d, i) => (
-          <li key={d.date} className={cn('text-center text-caption', i === summary.activity.length - 1 ? 'font-bold text-ink' : 'text-ink-subtle')}>
+        {summary.activity.map((d) => (
+          <li key={d.date} className={cn('text-center text-caption', d.when === 'today' ? 'font-bold text-ink' : 'text-ink-subtle')}>
             {d.label}
           </li>
         ))}
@@ -125,7 +125,7 @@ function ActivityChart({ summary }: { summary: ProgressSummary }) {
       {/* sr-only — на обгортці: таблиця ігнорує width: 1px і розтягувала сторінку ширше за телефон */}
       <div className="sr-only">
         <table>
-          <caption>Навчальні дії за останні 7 днів: уроки, вправи, повторення, читання</caption>
+          <caption>Навчальні дії цього тижня: уроки, вправи, повторення, читання</caption>
           <thead>
             <tr>
               <th scope="col">День</th>
@@ -138,7 +138,7 @@ function ActivityChart({ summary }: { summary: ProgressSummary }) {
                 <th scope="row">
                   {d.label}, {d.date}
                 </th>
-                <td>{d.count}</td>
+                <td>{d.when === 'future' ? 'ще попереду' : d.count}</td>
               </tr>
             ))}
           </tbody>

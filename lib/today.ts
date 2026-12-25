@@ -71,12 +71,15 @@ export function displayName(fullName: string | null | undefined, email: string |
   return local || 'друже';
 }
 
-/** Підбадьорення під «Останні 7 днів» за кількістю днів із навчанням. */
+/** Від скількох днів поспіль показуємо 🔥 у шапці «Сьогодні»: нуль чи один після пропуску виглядав би як втрата. */
+export const STREAK_SHOWN_FROM = 2;
+
+/** Підбадьорення за кількістю днів із навчанням цього тижня (Пн–Нд). */
 export function weekCheer(activeDays: number): string {
   if (activeDays >= 7) return 'Цілий тиждень без пропусків — неймовірно! 🏆';
   if (activeDays >= 5) return 'Чудовий тиждень, так тримати! 💪';
   if (activeDays >= 3) return 'Добрий ритм — ще трохи, і буде звичка 🌱';
-  if (activeDays >= 1) return 'Гарний початок! Повертайтеся завтра 🙂';
+  if (activeDays >= 1) return 'Гарний початок! 🙂';
   return 'Почніть сьогодні — 5 хвилин уже рахуються ✨';
 }
 

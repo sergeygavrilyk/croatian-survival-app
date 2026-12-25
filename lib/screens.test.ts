@@ -114,7 +114,7 @@ test('онбординг: некоректні значення відхиляю
 });
 
 // ------------------------------------------------------------ прогрес
-test('прогрес: слова, повторення і активність за 7 днів у часовому поясі', () => {
+test('прогрес: слова, повторення і активність цього тижня у часовому поясі', () => {
   const now = new Date('2026-10-12T22:30:00Z'); // у Загребі (UTC+2) вже 13-те, 00:30
   const s = summarizeProgress({
     now,
@@ -128,8 +128,8 @@ test('прогрес: слова, повторення і активність �
     reviews: [
       { created_at: '2026-10-12T22:10:00Z' }, // 13.10 у Загребі
       { created_at: '2026-10-12T10:00:00Z' },
-      { created_at: '2026-10-07T10:00:00Z' },
-      { created_at: '2026-10-01T10:00:00Z' }, // поза 7 днями
+      { created_at: '2026-10-11T10:00:00Z' }, // минула неділя — вже інший тиждень
+      { created_at: '2026-10-01T10:00:00Z' },
       { created_at: 'not a date' },
     ],
   });
@@ -139,13 +139,15 @@ test('прогрес: слова, повторення і активність �
   assert.equal(s.longTerm, 1);
   assert.deepEqual(s.byLevel, [{ level: 'A0', count: 2 }, { level: 'A1', count: 1 }]);
   assert.equal(s.activity.length, 7);
-  assert.equal(s.activity[6].date, '2026-10-13');
-  assert.equal(s.activity[6].label, 'Вт');
-  assert.equal(s.activity[6].count, 1);
-  assert.equal(s.activity[5].count, 1);
-  assert.equal(s.activity[0].date, '2026-10-07');
-  assert.equal(s.reviews7, 3);
-  assert.equal(s.activeDays, 3);
+  assert.equal(s.activity[1].date, '2026-10-13');
+  assert.equal(s.activity[1].label, 'Вт');
+  assert.equal(s.activity[1].when, 'today');
+  assert.equal(s.activity[1].count, 1);
+  assert.equal(s.activity[0].count, 1);
+  assert.equal(s.activity[0].date, '2026-10-12');
+  assert.equal(s.activity[6].date, '2026-10-18');
+  assert.equal(s.weekActions, 2);
+  assert.equal(s.activeDays, 2);
 });
 
 test('прогрес: підсумок дня рахується всіма діями, а не одним рядком (як на «Сьогодні»)', () => {
@@ -153,8 +155,8 @@ test('прогрес: підсумок дня рахується всіма ді
     now: new Date('2026-12-23T17:00:00Z'), timeZone: 'Europe/Zagreb', lessonsCompleted: 0, cards: [],
     reviews: [{ created_at: '2026-12-22T20:00:00Z', actions: 2141 }, { created_at: '2026-12-23T16:00:00Z', actions: 478 }],
   });
-  assert.deepEqual(s.activity.slice(-2).map((d) => d.count), [2141, 478]);
-  assert.equal(s.reviews7, 2619);
+  assert.deepEqual(s.activity.slice(1, 3).map((d) => d.count), [2141, 478]);
+  assert.equal(s.weekActions, 2619);
   assert.equal(s.activeDays, 2);
 });
 

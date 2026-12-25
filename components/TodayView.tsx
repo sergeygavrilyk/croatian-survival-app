@@ -6,7 +6,7 @@ import { ArrowRight, BadgeCheck, Flame, MessageCircle, Repeat, RotateCcw, Send, 
 import { quickTranslateToCroatian, type TranslationSource } from '@/app/actions/translate';
 import { countUk } from '@/lib/format';
 import { levelStyle, moduleIcon } from '@/lib/levels';
-import { weekCheer, type AssessmentSuggestion } from '@/lib/today';
+import { STREAK_SHOWN_FROM, weekCheer, type AssessmentSuggestion } from '@/lib/today';
 import { cn } from '@/lib/ui';
 import { WIDE_CONTAINER } from '@/lib/wide';
 import type { DayActivity } from '@/lib/progress';
@@ -108,17 +108,16 @@ export default function TodayView(props: TodayViewProps) {
             </h1>
           </div>
         </div>
-        <p
-          className={cn(
-            'mt-1 flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-label',
-            streak > 0 ? 'border-warning-line bg-warning-soft text-warning-ink' : 'border-line bg-surface text-ink-subtle',
-          )}
-          aria-label={`Днів поспіль із навчанням: ${streak}`}
-          title="Днів поспіль із навчанням"
-        >
-          <Flame className="size-4" aria-hidden="true" />
-          <span className="font-heading tabular-nums">{streak}</span>
-        </p>
+        {streak >= STREAK_SHOWN_FROM && (
+          <p
+            className="mt-1 flex shrink-0 items-center gap-1.5 rounded-full border border-warning-line bg-warning-soft px-3 py-1.5 text-label text-warning-ink"
+            aria-label={`Днів поспіль із навчанням: ${streak}`}
+            title="Днів поспіль із навчанням"
+          >
+            <Flame className="size-4" aria-hidden="true" />
+            <span className="font-heading tabular-nums">{streak}</span>
+          </p>
+        )}
       </header>
 
       <main
@@ -484,30 +483,32 @@ function TranslationResult({ result, onClear }: { result: { text: string; source
   );
 }
 
-// ---------------------------------------------------------------- активність за 7 днів
+// ---------------------------------------------------------------- поточний тиждень, Пн–Нд
 function WeekCard({ week }: { week: Day[] }) {
   const active = week.filter((d) => d.count > 0).length;
   return (
     <Card className="flex flex-col gap-3 lg:order-1">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-heading text-h3">Останні 7 днів</h2>
+        <h2 className="font-heading text-h3">Цей тиждень</h2>
         <p className="text-caption text-ink-subtle">
-          <span className="lg:sr-only">Днів із навчанням: </span>
-          {active} з 7
+          Днів із навчанням: {active}
         </p>
       </div>
       <p className="text-body text-ink-muted">{weekCheer(active)}</p>
       <ol className="grid grid-cols-7 gap-2">
-        {week.map((d, i) => {
-          const today = i === week.length - 1;
+        {week.map((d) => {
+          const today = d.when === 'today';
           return (
             <li key={d.date} className="flex flex-col items-center gap-1.5">
-              <span className={cn('size-9 rounded-control', LEVEL_CLASSES[d.level])} aria-hidden="true" />
+              <span
+                className={cn('size-9 rounded-control', d.when === 'future' ? 'border border-dashed border-line-strong' : LEVEL_CLASSES[d.level])}
+                aria-hidden="true"
+              />
               <span className={cn('text-caption', today ? 'font-semibold text-ink' : 'text-ink-subtle')} aria-hidden="true">
                 {d.label}
               </span>
               <span className="sr-only">
-                {today ? 'Сьогодні' : d.label}: {d.count > 0 ? `занять — ${d.count}` : 'без занять'}
+                {today ? 'Сьогодні' : d.label}: {d.when === 'future' ? 'ще попереду' : d.count > 0 ? `занять — ${d.count}` : 'без занять'}
               </span>
             </li>
           );
