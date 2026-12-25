@@ -8,6 +8,9 @@ import { overTarget, readTiming, throttle, timingTable, writeStepSummary, type P
  */
 test.skip(!HAS_USER, NO_USER_REASON);
 
+/** Картка вмінь на «Сьогодні»: другий заголовок — поки не пройдено жодного уроку */
+const SKILLS_HEADING = /^(Ви вже вмієте|Після першого уроку ви зможете)$/;
+
 test('/api/health: робоча база відповідає — 200 ok (адреса монітора доступності)', async ({ request }) => {
   const res = await request.get('/api/health');
   expect(res.status()).toBe(200);
@@ -309,14 +312,15 @@ test('комп’ютер: дві колонки — «Сьогодні», «У�
     }).toPass({ timeout: 5000 });
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
-  const week = page.getByRole('heading', { name: 'Цей тиждень' });
+  const skills = page.getByRole('heading', { name: SKILLS_HEADING });
   const say = page.getByRole('heading', { name: 'Мені потрібно сказати…' });
-  await expect(week).toBeVisible();
-  // дні — завжди з понеділка
-  await expect(page.locator('ol', { has: page.getByText('Пн', { exact: true }) }).getByRole('listitem').first()).toContainText('Пн');
+  await expect(skills).toBeVisible();
+  const shown = await page.getByRole('list', { name: SKILLS_HEADING }).getByRole('listitem').allInnerTexts();
+  expect(shown.length, 'від одного до трьох умінь').toBeGreaterThan(0);
+  expect(shown.length, 'від одного до трьох умінь').toBeLessThanOrEqual(3);
   const left = await box(page.getByRole('main').locator('> div').first());
-  expect((await box(week)).x, 'тиждень — праворуч від плану').toBeGreaterThan(left.x + left.width);
-  expect((await box(say)).y, '«Мені потрібно сказати» — під тижнем').toBeGreaterThan((await box(week)).y);
+  expect((await box(skills)).x, 'уміння — праворуч від плану').toBeGreaterThan(left.x + left.width);
+  expect((await box(say)).y, '«Мені потрібно сказати» — під уміннями').toBeGreaterThan((await box(skills)).y);
 
   await page.goto('/lessons');
   const levels = page.getByRole('navigation', { name: 'Рівень' });
@@ -398,7 +402,7 @@ test('iPad горизонтально: дві колонки на «Сьогод
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${what}, ${width} px`).toBeLessThanOrEqual(width);
     };
     await page.goto('/');
-    await beside(page.getByRole('main').locator('> div').first(), page.getByRole('heading', { name: 'Цей тиждень' }), 'тиждень поруч із планом');
+    await beside(page.getByRole('main').locator('> div').first(), page.getByRole('heading', { name: SKILLS_HEADING }), 'уміння поруч із планом');
     await page.goto('/lessons');
     await beside(page.locator('button[aria-expanded="true"]').first(), page.getByRole('navigation', { name: 'Рівень' }), 'рівень поруч із модулями');
     await page.goto('/situations/basics');
@@ -789,6 +793,8 @@ test('профіль: коротко про прогрес → «Мій прог
   await page.goto('/profile');
   for (const name of ['Навчання', 'Акаунт']) await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Дні занять за тиждень' }).getByRole('listitem')).toHaveCount(7);
+  // дні — завжди з понеділка
+  await expect(page.getByRole('list', { name: 'Дні занять за тиждень' }).getByRole('listitem').first()).toContainText('Пн');
   await expect(page.getByRole('heading', { name: 'Навчання цього тижня' })).toHaveCount(0);
 
   await page.getByRole('button', { name: /^Талісман/ }).click();
@@ -801,6 +807,7 @@ test('профіль: коротко про прогрес → «Мій прог
   await expect(page).toHaveURL(/\/profile\/progress$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Мій прогрес' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Навчання цього тижня' })).toBeVisible();
+  await expect(page.getByRole('table').getByRole('rowheader').first()).toContainText('Пн');
   await expect(page.getByText('повторити зараз')).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Навички' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'До перевірок рівня' })).toHaveAttribute('href', '/lessons/tests');

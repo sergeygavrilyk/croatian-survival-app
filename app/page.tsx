@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
-import { DEFAULT_TIME_ZONE, activityWeek, dayKey, learningStreak } from '@/lib/progress';
+import { DEFAULT_TIME_ZONE, dayKey, learningStreak } from '@/lib/progress';
 import { buildDayPlan, type PlanLesson } from '@/lib/day-plan';
 import { aheadLesson, isGoal, isGoalTrack, mainGoal, upcomingLessons } from '@/lib/goal-practice';
 import { pickTodayPractice, practiceHistory, readGoalContent } from '@/lib/goal-practice-repo-supabase';
@@ -9,6 +9,7 @@ import { midLastModule } from '@/lib/assessment';
 import { parseMascot } from '@/lib/mascot';
 import { levelsPresent } from '@/lib/levels';
 import { readLearningDays } from '@/lib/learning-days';
+import { readLearnedSkills, readLessonSkills } from '@/lib/lesson-skills-repo-supabase';
 import { comebackDays, isMissingInDb } from '@/lib/restart';
 import TodayView from '@/components/TodayView';
 import { getSessionUser } from '@/lib/session-user';
@@ -50,7 +51,7 @@ async function hiddenDueCount(supabase: Awaited<ReturnType<typeof createClient>>
 
 /**
  * «Сьогодні» (docs/DESIGN_SYSTEM.md §7.1): одна головна дія «Продовжити» (наступний урок), повторення на сьогодні,
- * «Мені потрібно сказати…», тиждень із заняттями. Сервер бере дані (§75), TodayView — інтерактив.
+ * «Мені потрібно сказати…», останні вміння. Сервер бере дані (§75), TodayView — інтерактив.
  * Привітання, дні й серія рахуються тут, у часовому поясі профілю, — сервер і браузер показують однаковий текст.
  */
 export default async function TodayPage() {
@@ -71,7 +72,7 @@ export default async function TodayPage() {
       .eq('lexemes.status', 'PUBLISHED')
       .lte('next_review_date', now.toISOString()),
     supabase.from('lesson_progress').select('lesson_id, completed_at').eq('user_id', user.id).eq('status', 'completed'),
-    // Активність і 🔥 — усе навчання, підсумки по днях (lib/learning-days.ts)
+    // 🔥 і перерва — усе навчання, підсумки по днях (lib/learning-days.ts)
     readLearningDays(supabase, user.id, since),
     // Талісман — окремим запитом: якщо міграції M18 ще немає, решта профілю не страждає
     supabase.from('profiles').select('mascot').eq('id', user.id).maybeSingle(),
@@ -103,6 +104,8 @@ export default async function TodayPage() {
       .limit(300),
     supabase.from('reading_progress').select('text_id, completed_at').eq('user_id', user.id).limit(1000),
     supabase.from('analytics_events').select('id').eq('user_id', user.id).eq('event_name', 'main_goal_chosen').limit(1),
+    // «Ви вже вмієте» — уроки всіх рівнів, не лише поточного
+    readLearnedSkills(supabase, user.id),
   ]);
 
   // Профіль і рівні з уроками — паралельно. Рівні — з опублікованих модулів, а не з переліку в коді (ARCH-03)
@@ -120,7 +123,7 @@ export default async function TodayPage() {
   const goals = ((!profileError && (profile?.learning_goals as string[] | null)) || []).filter(isGoal);
   const goal = mainGoal(goals);
 
-  const [[lessonsRes, testsRes, goalContent], [dueRes, doneRes, learning, mascotRes, attemptsRes, restartRes, hiddenDue, reviewsRes, practicesRes, readingsRes, goalAskedRes]] = await Promise.all([
+  const [[lessonsRes, testsRes, goalContent], [dueRes, doneRes, learning, mascotRes, attemptsRes, restartRes, hiddenDue, reviewsRes, practicesRes, readingsRes, goalAskedRes, learned]] = await Promise.all([
     Promise.all([
       supabase
         .from('lessons')
@@ -235,6 +238,10 @@ export default async function TodayPage() {
 
   const learnedAt = learning.moments.map((m) => m.at);
 
+  // Ще жодного уроку — чого навчить перший. Пройдені не прочиталися — картки немає
+  const firstLessonId = !doneRes.error && completed.size === 0 ? upcoming[0]?.id ?? next.lesson?.id ?? null : null;
+  const firstSkills = firstLessonId ? await readLessonSkills(supabase, firstLessonId) : [];
+
   // Не знаємо, коли людина вчилася востаннє, — про перерву не говоримо
   const comeback =
     learning.error
@@ -262,7 +269,8 @@ export default async function TodayPage() {
       askMainGoal={goals.length > 1 && !goalAskedRes.error && (goalAskedRes.data ?? []).length === 0}
       today={today}
       timeZone={timeZone}
-      week={activityWeek(learning.moments, now, timeZone)}
+      learned={learned}
+      firstSkills={firstSkills}
       streak={learningStreak(learnedAt, now, timeZone)}
       loadFailed={Boolean(lessonsRes.error || dueRes.error)}
       assessment={suggestion}

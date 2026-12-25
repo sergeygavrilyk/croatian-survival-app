@@ -1,15 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, BadgeCheck, Flame, MessageCircle, Repeat, RotateCcw, Send, X } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Circle, CircleCheck, Flame, MessageCircle, Repeat, RotateCcw, Send, X } from 'lucide-react';
 import { quickTranslateToCroatian, type TranslationSource } from '@/app/actions/translate';
 import { countUk } from '@/lib/format';
 import { levelStyle, moduleIcon } from '@/lib/levels';
-import { STREAK_SHOWN_FROM, weekCheer, type AssessmentSuggestion } from '@/lib/today';
+import { STREAK_SHOWN_FROM, type AssessmentSuggestion } from '@/lib/today';
 import { cn } from '@/lib/ui';
 import { WIDE_CONTAINER } from '@/lib/wide';
-import type { DayActivity } from '@/lib/progress';
+import type { LearnedSkills } from '@/lib/lesson-skills';
 import type { PlanStep } from '@/lib/day-plan';
 import OfflinePendingNote from '@/components/OfflinePendingNote';
 import InstallHint from '@/components/InstallHint';
@@ -26,8 +26,6 @@ import LevelBadge from '@/components/ui/LevelBadge';
 import ProgressBar from '@/components/ui/ProgressBar';
 import Mascot from '@/components/ui/Mascot';
 import { storeMascot, type MascotKind } from '@/lib/mascot';
-
-type Day = DayActivity & { level: 0 | 1 | 2 | 3 | 4 };
 
 export interface TodayViewProps {
   name: string;
@@ -47,7 +45,10 @@ export interface TodayViewProps {
   /** Сьогодні (YYYY-MM-DD) і пояс людини */
   today: string;
   timeZone: string;
-  week: Day[];
+  /** Уміння з пройдених уроків (lib/lesson-skills.ts); null — не вдалося прочитати */
+  learned: LearnedSkills | null;
+  /** Чого навчить перший урок — лише поки не пройдено жодного */
+  firstSkills: string[];
   streak: number;
   loadFailed: boolean;
   /** Талісман з профілю (null — не обрано → Pjegica) */
@@ -60,21 +61,12 @@ export interface TodayViewProps {
   canRestart: boolean;
 }
 
-/** Насиченість клітинки за кількістю занять (зелений — «вчився», docs/DESIGN_SYSTEM.md §3). */
-const LEVEL_CLASSES: Record<Day['level'], string> = {
-  0: 'bg-surface-muted border border-line',
-  1: 'bg-success-soft border border-success-line',
-  2: 'bg-success/40',
-  3: 'bg-success/70',
-  4: 'bg-success',
-};
-
 /**
- * «Сьогодні» (docs/DESIGN_SYSTEM.md §7.1): одна головна дія, повторення, «Що сказати?», активність за тиждень.
- * Комп'ютер (UI-009): план ліворуч, тиждень і «Мені потрібно сказати» — праворуч; 1024–1119 px — двома картками під планом.
+ * «Сьогодні» (docs/DESIGN_SYSTEM.md §7.1): одна головна дія, повторення, «Що сказати?», останні вміння.
+ * Комп'ютер (UI-009): план ліворуч, уміння й «Мені потрібно сказати» — праворуч; 1024–1119 px — двома картками під планом.
  */
 export default function TodayView(props: TodayViewProps) {
-  const { name, greeting, level, next, lessonsDone, lessonsTotal, dueCount, week, streak, loadFailed, mascot, assessment, comeback, canRestart } = props;
+  const { name, greeting, level, next, lessonsDone, lessonsTotal, dueCount, learned, firstSkills, streak, loadFailed, mascot, assessment, comeback, canRestart } = props;
   const { plan, goals, dailyMinutes, askMainGoal, today, timeZone } = props;
   const router = useRouter();
   const [changing, setChanging] = useState(false);
@@ -170,7 +162,7 @@ export default function TodayView(props: TodayViewProps) {
         </div>
         <div className="flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start wide:flex wide:items-stretch wide:gap-5">
           <QuickTranslateCard />
-          <WeekCard week={week} />
+          <SkillsCard learned={learned} firstSkills={firstSkills} />
         </div>
       </main>
     </div>
@@ -483,37 +475,28 @@ function TranslationResult({ result, onClear }: { result: { text: string; source
   );
 }
 
-// ---------------------------------------------------------------- поточний тиждень, Пн–Нд
-function WeekCard({ week }: { week: Day[] }) {
-  const active = week.filter((d) => d.count > 0).length;
+// ---------------------------------------------------------------- уміння з пройдених уроків
+/** «Ви вже вмієте» — три останні вміння; ще жодного уроку — чого навчить перший. Немає що показати — картки немає. */
+function SkillsCard({ learned, firstSkills }: { learned: LearnedSkills | null; firstSkills: string[] }) {
+  const headingId = useId();
+  const done = learned !== null && learned.total > 0;
+  const skills = done ? learned.recent : firstSkills;
+  if (skills.length === 0) return null;
+  const Icon = done ? CircleCheck : Circle;
   return (
     <Card className="flex flex-col gap-3 lg:order-1">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-heading text-h3">Цей тиждень</h2>
-        <p className="text-caption text-ink-subtle">
-          Днів із навчанням: {active}
-        </p>
+        <h2 id={headingId} className="font-heading text-h3">{done ? 'Ви вже вмієте' : 'Після першого уроку ви зможете'}</h2>
+        {done && <p className="shrink-0 text-caption text-ink-subtle">{countUk(learned.total, ['уміння', 'уміння', 'умінь'])}</p>}
       </div>
-      <p className="text-body text-ink-muted">{weekCheer(active)}</p>
-      <ol className="grid grid-cols-7 gap-2">
-        {week.map((d) => {
-          const today = d.when === 'today';
-          return (
-            <li key={d.date} className="flex flex-col items-center gap-1.5">
-              <span
-                className={cn('size-9 rounded-control', d.when === 'future' ? 'border border-dashed border-line-strong' : LEVEL_CLASSES[d.level])}
-                aria-hidden="true"
-              />
-              <span className={cn('text-caption', today ? 'font-semibold text-ink' : 'text-ink-subtle')} aria-hidden="true">
-                {d.label}
-              </span>
-              <span className="sr-only">
-                {today ? 'Сьогодні' : d.label}: {d.when === 'future' ? 'ще попереду' : d.count > 0 ? `занять — ${d.count}` : 'без занять'}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+      <ul aria-labelledby={headingId} className="flex flex-col gap-3">
+        {skills.map((skill) => (
+          <li key={skill} className="flex items-start gap-3 text-body">
+            <Icon className={cn('mt-0.5 size-5 shrink-0', done ? 'text-success' : 'text-field')} aria-hidden="true" />
+            <span className="min-w-0 break-words">{skill}</span>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }
