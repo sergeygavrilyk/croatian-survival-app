@@ -6,8 +6,10 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Hr from '@/components/ui/Hr';
 import AudioButton from '@/components/ui/AudioButton';
+import { ChoiceKeysHint, ChoiceList, ChoiceNumber } from '@/components/ui/ChoiceKeys';
 import FeedbackBanner, { type FeedbackKind } from '@/components/ui/FeedbackBanner';
 import { speakCroatian, playCroatian } from '@/utils/speech';
+import { useChoiceKeys } from '@/utils/use-choice-keys';
 import { speechInput, micHelpHere } from '@/utils/speech-input';
 import { SpeechError, type ListeningSession, type SpeechErrorCode } from '@/lib/speech-provider';
 import { BUSY_HELP, DEAF_HELP, LIMIT_HELP, MIC_PHASE_TEXT, type MicPhase } from '@/lib/speech-session';
@@ -233,37 +235,45 @@ function ChoiceExercise({
   const [options] = useState(() => shuffledChoices(exercise.options, Math.random));
   const labels = useMemo(() => choiceLabels(options), [options]);
   const [picked, setPicked] = useState<string | null>(null);
+  const answerWith = (opt: string) => {
+    const right = opt === exercise.correct_answer;
+    setPicked(opt);
+    onAnswer({ outcome: right ? 'correct' : 'wrong', kind: right ? 'exact' : 'wrong' });
+  };
+  // Комп'ютер: 1–4 — відповідь; «Далі» після неї у фокусі, тож Enter веде далі
+  useChoiceKeys({ count: options.length, enabled: !locked, onPick: (i) => answerWith(options[i]) });
 
   return (
-    <div className="flex flex-col gap-2" role="group" aria-label="Варіанти відповіді">
-      {options.map((opt, i) => {
-        const isAnswer = opt === exercise.correct_answer;
-        const isPicked = opt === picked;
-        const state = !locked ? 'idle' : isAnswer ? 'right' : isPicked ? 'wrong' : 'dim';
-        const Text = isUkrainian(opt) ? 'span' : Hr;
-        return (
-          <button
-            key={opt}
-            type="button"
-            disabled={locked}
-            onClick={() => {
-              setPicked(opt);
-              onAnswer({ outcome: isAnswer ? 'correct' : 'wrong', kind: isAnswer ? 'exact' : 'wrong' });
-            }}
-            className={cn(
-              'flex min-h-14 items-center justify-between gap-3 rounded-control border-2 px-4 py-3 text-left text-body-lg transition-colors duration-150',
-              state === 'idle' && 'border-line bg-surface hover:border-primary active:scale-[0.98]',
-              state === 'right' && 'border-success-line bg-success-soft text-success-ink',
-              state === 'wrong' && 'border-danger-line bg-danger-soft text-danger-ink',
-              state === 'dim' && 'border-line bg-surface opacity-60',
-            )}
-          >
-            <Text>{labels[i]}</Text>
-            {state === 'right' && <CircleCheck className="size-5 shrink-0" aria-label="Правильна відповідь" />}
-            {state === 'wrong' && <CircleAlert className="size-5 shrink-0" aria-label="Ваша відповідь" />}
-          </button>
-        );
-      })}
+    <div className="flex flex-col gap-4">
+      <ChoiceList labels={labels} role="group" aria-label="Варіанти відповіді">
+        {options.map((opt, i) => {
+          const isAnswer = opt === exercise.correct_answer;
+          const isPicked = opt === picked;
+          const state = !locked ? 'idle' : isAnswer ? 'right' : isPicked ? 'wrong' : 'dim';
+          const Text = isUkrainian(opt) ? 'span' : Hr;
+          return (
+            <button
+              key={opt}
+              type="button"
+              disabled={locked}
+              onClick={() => answerWith(opt)}
+              className={cn(
+                'flex min-h-14 items-center gap-3 rounded-control border-2 px-4 py-3 text-left text-body-lg transition-colors duration-150',
+                state === 'idle' && 'border-line bg-surface hover:border-primary active:scale-[0.98]',
+                state === 'right' && 'border-success-line bg-success-soft text-success-ink',
+                state === 'wrong' && 'border-danger-line bg-danger-soft text-danger-ink',
+                state === 'dim' && 'border-line bg-surface opacity-60',
+              )}
+            >
+              <ChoiceNumber index={i} />
+              <Text className="min-w-0 flex-1">{labels[i]}</Text>
+              {state === 'right' && <CircleCheck className="size-5 shrink-0" aria-label="Правильна відповідь" />}
+              {state === 'wrong' && <CircleAlert className="size-5 shrink-0" aria-label="Ваша відповідь" />}
+            </button>
+          );
+        })}
+      </ChoiceList>
+      {!locked && <ChoiceKeysHint count={options.length} />}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import type { WordTheme } from '@/lib/word-theme';
 import AudioButton from '@/components/ui/AudioButton';
 import Button, { buttonClasses } from '@/components/ui/Button';
 import Hr from '@/components/ui/Hr';
+import KeyHint from '@/components/ui/KeyHint';
 import LevelBadge from '@/components/ui/LevelBadge';
 import WordTile from '@/components/ui/WordTile';
 import TrainerSessionDone from '@/components/TrainerSessionDone';
@@ -275,14 +276,5 @@ export default function FlashcardTrainer({ cards, onFinishSession, onRateCard, o
         <KeyHint keys="Пробіл">переклад</KeyHint>
       </p>
     </div>
-  );
-}
-
-function KeyHint({ keys, children }: { keys: string; children: string }) {
-  return (
-    <span className="flex items-center gap-1.5">
-      <kbd className="flex h-6 min-w-6 items-center justify-center rounded-md border border-line-strong bg-surface px-1.5 font-sans">{keys}</kbd>
-      {children}
-    </span>
   );
 }

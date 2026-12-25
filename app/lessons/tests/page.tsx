@@ -13,6 +13,8 @@ import {
 } from '@/lib/assessment';
 import { readAdultContent } from '@/lib/adult-content';
 import { isCoreTrack, isVisibleTrack } from '@/lib/module-track';
+import { cn } from '@/lib/ui';
+import { WIDE_CONTAINER } from '@/lib/wide';
 
 export const metadata = { title: 'Перевірки рівня · Croatia survival' };
 export const dynamic = 'force-dynamic';
@@ -87,19 +89,20 @@ export default async function AssessmentsPage({ searchParams }: { searchParams: 
   const status = levelStatus(coreTests.map((t) => ({ id: t.id as string, kind: t.kind as string })), summaries);
   // Вибраний рівень — залитий своїм кольором, як на «Уроках» (DESIGN_SYSTEM §3.4)
   const testsHref = (l: string) => `/lessons/tests?level=${l}`;
+  const levelSwitch =
+    available.length > 1 && level ? <SegmentedLinks items={levelTabs(available, testsHref)} activeHref={testsHref(level)} label="Рівень" /> : null;
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10">
-      <PageHeader title="Перевірки рівня" backHref={lessonsHref(level)}>
-        {available.length > 1 && level && <SegmentedLinks items={levelTabs(available, testsHref)} activeHref={testsHref(level)} label="Рівень" />}
+      <PageHeader title="Перевірки рівня" backHref={lessonsHref(level)} wide>
+        {/* Комп'ютер: рівень — праворуч, над підсумком */}
+        {levelSwitch && <div className="wide:hidden">{levelSwitch}</div>}
       </PageHeader>
-      <main className="mx-auto max-w-md px-4 py-4">
+      <main className={cn('mx-auto max-w-md px-4 py-4 md:max-w-2xl md:px-5 wide:py-6', WIDE_CONTAINER)}>
         {testsRes.error ? (
           <ErrorState text="Не вдалося завантажити перевірки. Перевірте інтернет і оновіть сторінку." />
         ) : (
-          <>
-            <AssessmentListView level={level} items={items} status={status} />
-          </>
+          <AssessmentListView level={level} items={items} status={status} levels={levelSwitch} />
         )}
       </main>
     </div>
