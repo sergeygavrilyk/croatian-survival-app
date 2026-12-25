@@ -62,7 +62,7 @@ export default function AssessmentIntroView({
   }[intro.kind];
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-4 px-4 py-6">
+    <main className="mx-auto flex max-w-md flex-col gap-4 px-4 py-6 md:max-w-2xl md:px-5">
       <Card hero className="flex flex-col gap-4 animate-fade-in-up">
         <div className="flex items-center gap-3">
           <span

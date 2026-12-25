@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, CircleCheck, Clock, Hourglass, Languages, Mic, Sparkles, Target, X } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
-import SessionDone from '@/components/ui/SessionDone';
+import Confetti from '@/components/ui/Confetti';
 import Mascot from '@/components/ui/Mascot';
 import { useStoredMascot } from '@/utils/use-stored-mascot';
 import StatTile from '@/components/ui/StatTile';
@@ -35,6 +35,7 @@ import {
   type LessonStage, type PracticeOutcome,
 } from '@/lib/lesson-flow';
 import { countUk, pluralUk } from '@/lib/format';
+import { trainedInLesson, type TrainedRow } from '@/lib/lesson-result';
 import { answerStreakNote, lessonCelebration } from '@/lib/celebration';
 import { levelStyle, moduleIcon, moduleLabel, type LevelStyle } from '@/lib/levels';
 import type { CompleteLessonResult } from '@/lib/learning';
@@ -50,8 +51,18 @@ import { cn } from '@/lib/ui';
 
 const noSubscribe = () => () => {};
 
-/** `wide` — на комп'ютері вміст ширший (слова у дві колонки) */
-type Shell = (children: React.ReactNode, footer?: React.ReactNode, wide?: boolean) => React.ReactNode;
+/**
+ * Ширина шапки й вмісту — однакова (DESIGN_SYSTEM §13): телефон — 448 px, від планшета — 632 px, як на інших сторінках.
+ * `words` і `summary` на комп'ютері ширші — вміст у дві колонки.
+ */
+const COLUMN = 'max-w-md md:max-w-2xl md:px-5';
+const STEP_WIDTH = {
+  normal: COLUMN,
+  words: `${COLUMN} lg:max-w-4xl lg:px-0`,
+  summary: `${COLUMN} wide:max-w-240 wide:px-0`,
+} as const;
+
+type Shell = (children: React.ReactNode, footer?: React.ReactNode, width?: keyof typeof STEP_WIDTH) => React.ReactNode;
 
 const STAGE_LABEL: Record<LessonStage, string> = {
   intro: 'Вступ',
@@ -259,10 +270,10 @@ export default function LessonPlayer({
         ? stageIndex + scene / Math.max(dialogues.length, 1)
         : stageIndex;
 
-  const header = (
+  const header = (width: keyof typeof STEP_WIDTH) => (
     <header className="sticky top-0 z-10 border-b border-line bg-canvas pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex max-w-md items-center gap-2 px-2 py-2 lg:max-w-4xl lg:px-0">
-        <IconButton label="Закрити урок" onClick={() => router.push(lessonsHref(lesson.level_code))}>
+      <div className={cn('mx-auto flex items-center gap-2 px-2 py-2', STEP_WIDTH[width])}>
+        <IconButton label="Закрити урок" onClick={() => router.push(lessonsHref(lesson.level_code))} className="md:-ml-3">
           <X className="size-5" aria-hidden="true" />
         </IconButton>
         <ProgressBar value={progressValue} max={stages.length - 1} label="Прогрес уроку" className="flex-1" barClassName={lv.bar} />
@@ -273,13 +284,13 @@ export default function LessonPlayer({
     </header>
   );
 
-  const shell: Shell = (children, footer, wide) => (
+  const shell: Shell = (children, footer, width = 'normal') => (
     <div className="flex min-h-screen flex-col">
-      {header}
-      <main className={cn('mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-5', wide && 'lg:max-w-4xl lg:px-0')}>{children}</main>
+      {header(width)}
+      <main className={cn('mx-auto flex w-full flex-1 flex-col gap-4 px-4 py-5', STEP_WIDTH[width])}>{children}</main>
       {footer && (
-        <footer className="sticky bottom-0 border-t border-line bg-canvas pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
-          <div className="mx-auto flex max-w-md flex-col gap-2 px-4">{footer}</div>
+        <footer className={cn('sticky bottom-0 border-t border-line bg-canvas pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3', width === 'summary' && 'wide:hidden')}>
+          <div className={cn('mx-auto flex flex-col gap-2 px-4', COLUMN)}>{footer}</div>
         </footer>
       )}
     </div>
@@ -394,7 +405,7 @@ export default function LessonPlayer({
         </ol>
       </>,
       <StepButtons label="Далі" onNext={next} onBack={back} />,
-      true,
+      'words',
     );
   }
 
@@ -537,6 +548,7 @@ export default function LessonPlayer({
       firstTry={practice.firstTry.length}
       solved={practice.solved.length}
       total={practice.total}
+      trained={trainedInLesson(exercises, practice)}
       words={words.length}
       objectives={lesson.objectives ?? []}
       situation={situation}
@@ -720,7 +732,8 @@ function DialogueStep({
 // ---------------------------------------------------------------- святковий підсумок
 /**
  * Свято після уроку (рішення власника 2026-10-20): 🎉 + конфеті один раз, «+N нових слів», серія днів 🔥,
- * «Тепер ви вмієте…» (цілі уроку). Тексти — lib/celebration.ts. Прогрес зберігаємо один раз, щойно відкрився підсумок.
+ * «Що ви тренували в уроці», «Тепер ви вмієте…» (цілі уроку). Телефон і планшет — одна картка, кнопки внизу екрана;
+ * комп'ютер — дві картки поруч, кнопки в лівій. Тексти — lib/celebration.ts. Прогрес зберігаємо один раз, щойно відкрився підсумок.
  */
 function SummaryStep({
   shell,
@@ -728,6 +741,7 @@ function SummaryStep({
   firstTry,
   solved,
   total,
+  trained,
   words,
   objectives,
   situation,
@@ -739,6 +753,8 @@ function SummaryStep({
   firstTry: number;
   solved: number;
   total: number;
+  /** Результат цього проходження за видами вправ */
+  trained: TrainedRow[];
   words: number;
   objectives: string[];
   situation: string | null;
@@ -779,69 +795,7 @@ function SummaryStep({
     ? lessonCelebration({ newWords: result.addedToReview, lessonWords: result.lessonWords, streak: result.streak })
     : null;
 
-  return shell(
-    <SessionDone
-      correct={firstTry}
-      total={total}
-      emoji="🎉"
-      hero={<Mascot kind={mascot} size={128} pop />}
-      title="Урок пройдено!"
-      headingAs="h1"
-      celebrate
-      barLabel="Правильних з першої спроби"
-      stats={
-        save === 'saved' && party && party.tiles.length > 0 ? (
-          <ul className={cn('grid w-full gap-2', party.tiles.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
-            {party.tiles.map((t, i) => (
-              <StatTile key={t.emoji} {...t} index={i} />
-            ))}
-          </ul>
-        ) : null
-      }
-      footer={
-        <>
-          {objectives.length > 0 && (
-            <div className="w-full rounded-card bg-surface-muted px-4 py-3 text-left">
-              <p className="flex items-center gap-2 text-label">
-                <Target className="size-4 text-success-ink" aria-hidden="true" />
-                Тепер ви вмієте:
-              </p>
-              <ul className="mt-2 flex flex-col gap-1.5">
-                {objectives.map((o) => (
-                  <li key={o} className="flex items-start gap-2 text-body">
-                    <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
-                    {o}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <p className="text-body">
-            {save === 'saving' && 'Зберігаємо прогрес…'}
-            {save === 'saved' &&
-              (party
-                ? [party.streakNote, party.reviewNote].filter(Boolean).join(' ') || 'Прогрес збережено.'
-                : words > 0
-                  ? `Прогрес збережено. ${countUk(words, ['слово', 'слова', 'слів'])} уроку чекають на вас у повторенні завтра.`
-                  : 'Прогрес збережено.')}
-            {save === 'queued' && (
-              <span className="inline-flex items-center gap-2 text-warning-ink" role="status">
-                <Hourglass className="size-4 shrink-0" aria-hidden="true" />
-                🎉 Прогрес збережемо, щойно з’явиться інтернет.
-              </span>
-            )}
-            {save === 'error' && <span className="text-danger-ink">Не вдалося зберегти прогрес — перевірте інтернет.</span>}
-          </p>
-        </>
-      }
-    >
-      {total > 0 && (
-        <>
-          З першої спроби: {firstTry} з {total}
-          {solved > firstTry ? ` · після повтору ще ${solved - firstTry}` : ''}.
-        </>
-      )}
-    </SessionDone>,
+  const actions = (
     <>
       {save === 'error' ? (
         <Button block onClick={retrySave}>
@@ -861,7 +815,104 @@ function SummaryStep({
       <Button block variant="tertiary" onClick={onRestart}>
         Пройти урок ще раз
       </Button>
+    </>
+  );
+  // На комп'ютері кожна половина — своя картка
+  const panel = 'wide:rounded-hero wide:border wide:border-line wide:bg-surface wide:p-6 wide:shadow-sm';
+
+  return shell(
+    <>
+      <Confetti />
+      <div className="grid animate-fade-in-up gap-5 rounded-hero border border-line bg-surface p-5 shadow-sm md:p-6 wide:grid-cols-[25rem_minmax(0,1fr)] wide:items-start wide:gap-6 wide:rounded-none wide:border-0 wide:bg-transparent wide:p-0 wide:shadow-none">
+        <div className={cn('flex flex-col items-center gap-4 text-center', panel)}>
+          <Mascot kind={mascot} size={128} pop />
+          <div role="status">
+            <h1 className="font-heading text-h1">Урок пройдено!</h1>
+            {total > 0 && (
+              <p className="mt-1 text-body text-ink-muted">
+                З першої спроби: {firstTry} з {total}
+                {solved > firstTry ? ` · після повтору ще ${solved - firstTry}` : ''}.
+              </p>
+            )}
+          </div>
+          {save === 'saved' && party && party.tiles.length > 0 && (
+            <ul className={cn('grid w-full gap-2', party.tiles.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
+              {party.tiles.map((t, i) => (
+                <StatTile key={t.emoji} {...t} index={i} />
+              ))}
+            </ul>
+          )}
+          <p className="text-body">
+            {save === 'saving' && 'Зберігаємо прогрес…'}
+            {save === 'saved' &&
+              (party
+                ? [party.streakNote, party.reviewNote].filter(Boolean).join(' ') || 'Прогрес збережено.'
+                : words > 0
+                  ? `Прогрес збережено. ${countUk(words, ['слово', 'слова', 'слів'])} уроку чекають на вас у повторенні завтра.`
+                  : 'Прогрес збережено.')}
+            {save === 'queued' && (
+              <span className="inline-flex items-center gap-2 text-warning-ink" role="status">
+                <Hourglass className="size-4 shrink-0" aria-hidden="true" />
+                🎉 Прогрес збережемо, щойно з’явиться інтернет.
+              </span>
+            )}
+            {save === 'error' && <span className="text-danger-ink">Не вдалося зберегти прогрес — перевірте інтернет.</span>}
+          </p>
+          <div className="hidden w-full flex-col gap-2 wide:flex">{actions}</div>
+        </div>
+        {(trained.length > 0 || objectives.length > 0) && (
+          <div className={cn('flex flex-col gap-5', panel)}>
+            {trained.length > 0 && <TrainedSection rows={trained} />}
+            {objectives.length > 0 && (
+              <div className="rounded-card bg-surface-muted px-4 py-3">
+                <h2 className="flex items-center gap-2 text-label">
+                  <Target className="size-4 text-success-ink" aria-hidden="true" />
+                  Тепер ви вмієте:
+                </h2>
+                <ul className="mt-2 flex flex-col gap-1.5">
+                  {objectives.map((o) => (
+                    <li key={o} className="flex items-start gap-2 text-body">
+                      <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+                      {o}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </>,
+    actions,
+    'summary',
   );
 }
 
+/** Види вправ цього уроку: скільки вдалося з першої спроби (lib/lesson-result.ts). Не рівень навички. */
+function TrainedSection({ rows }: { rows: TrainedRow[] }) {
+  return (
+    <section aria-labelledby="trained-title">
+      <h2 id="trained-title" className="text-label">
+        Що ви тренували в уроці
+      </h2>
+      <ul className="mt-3 grid grid-cols-[auto_auto_minmax(2rem,1fr)_auto] items-center gap-x-3 gap-y-2.5">
+        {rows.map((r) => (
+          <li key={r.key} className="contents">
+            <span aria-hidden="true">{r.emoji}</span>
+            <span className="text-body">{r.label}</span>
+            {r.skipped ? (
+              <span className="col-span-2 text-right text-label font-normal text-ink-muted">пропущено</span>
+            ) : (
+              <>
+                <ProgressBar value={r.correct} max={r.total} label={`${r.label}: з першої спроби`} barClassName={r.correct === r.total ? 'bg-success' : undefined} />
+                <span className="text-right text-label tabular-nums">
+                  {r.correct} з {r.total}
+                </span>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

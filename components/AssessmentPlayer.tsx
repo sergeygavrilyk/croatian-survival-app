@@ -6,6 +6,7 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Hr from '@/components/ui/Hr';
 import AudioButton from '@/components/ui/AudioButton';
+import { ChoiceKeysHint, ChoiceList, ChoiceNumber } from '@/components/ui/ChoiceKeys';
 import PageHeader from '@/components/ui/PageHeader';
 import ProgressBar from '@/components/ui/ProgressBar';
 import ErrorState from '@/components/ui/ErrorState';
@@ -24,6 +25,7 @@ import { speakCroatian } from '@/utils/speech';
 import { micHelpHere, speechInput, speechPrivacyNote } from '@/utils/speech-input';
 import { SpeechError, type ListeningSession, type SpeechErrorCode } from '@/lib/speech-provider';
 import { BUSY_HELP, DEAF_HELP, LIMIT_HELP, MIC_PHASE_TEXT, type MicPhase } from '@/lib/speech-session';
+import { useChoiceKeys } from '@/utils/use-choice-keys';
 import { cn } from '@/lib/ui';
 
 /** Завдання без правильної відповіді (її знає лише сервер). */
@@ -196,7 +198,7 @@ export default function AssessmentPlayer(props: {
           </span>
         </div>
       </PageHeader>
-      <main className="mx-auto flex max-w-md flex-col gap-4 px-4 py-6">
+      <main className="mx-auto flex max-w-md flex-col gap-4 px-4 py-6 md:max-w-2xl md:px-5">
         <p className="flex flex-wrap items-center gap-2 text-label text-ink-muted">
           <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-caption font-semibold', lv.soft, lv.ink)}>
             <Icon className="size-3.5" aria-hidden="true" />
@@ -281,6 +283,10 @@ function ListenButton({ text }: { text: string }) {
 
 function ChoiceItem({ item, onAnswer }: { item: PlayerItem; onAnswer: (r: ItemResponse) => void }) {
   const [picked, setPicked] = useState<number | null>(null);
+  const submit = () => {
+    if (picked !== null) onAnswer({ item_id: item.id, choice: picked });
+  };
+  useChoiceKeys({ count: item.options.length, onPick: setPicked, onEnter: submit });
   const listenOnly = item.skill === 'listening' && item.audio_hr;
   // У читанні prompt_hr — назва тексту («SMS od kurira»): підпис над текстом, а не окрема фраза
   const titleInPassage = item.skill === 'reading' && Boolean(item.passage_hr);
@@ -295,7 +301,7 @@ function ChoiceItem({ item, onAnswer }: { item: PlayerItem; onAnswer: (r: ItemRe
           {item.skill !== 'reading' && <AudioButton text={item.prompt_hr} />}
         </div>
       )}
-      <div className="flex flex-col gap-2" role="radiogroup" aria-label="Варіанти відповіді">
+      <ChoiceList labels={item.options} role="radiogroup" aria-label="Варіанти відповіді">
         {item.options.map((opt, i) => {
           const Text = isUkrainian(opt) ? 'span' : Hr;
           return (
@@ -306,16 +312,18 @@ function ChoiceItem({ item, onAnswer }: { item: PlayerItem; onAnswer: (r: ItemRe
               aria-checked={picked === i}
               onClick={() => setPicked(i)}
               className={cn(
-                'flex min-h-14 items-center rounded-control border-2 px-4 py-3 text-left text-body-lg transition-colors duration-150',
+                'flex min-h-14 items-center gap-3 rounded-control border-2 px-4 py-3 text-left text-body-lg transition-colors duration-150',
                 picked === i ? 'border-primary bg-primary-soft text-primary-ink' : 'border-line bg-surface hover:border-primary',
               )}
             >
-              <Text>{opt}</Text>
+              <ChoiceNumber index={i} />
+              <Text className="min-w-0 flex-1">{opt}</Text>
             </button>
           );
         })}
-      </div>
-      <Button block disabled={picked === null} onClick={() => onAnswer({ item_id: item.id, choice: picked })}>
+      </ChoiceList>
+      <ChoiceKeysHint count={item.options.length} />
+      <Button block disabled={picked === null} onClick={submit}>
         Далі
       </Button>
       <Button variant="tertiary" block onClick={() => onAnswer({ item_id: item.id, choice: null })}>

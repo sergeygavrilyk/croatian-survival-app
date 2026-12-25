@@ -29,16 +29,20 @@ export interface AssessmentListItem {
 
 /**
  * Список перевірок рівня (§60): модулі до середини → середина → решта модулів → фінал (A0: 1–5 | 6–10, A1: 1–6 | 7–13).
+ * Комп'ютер (від 1120 px): перевірки — у два стовпчики, рівень і підсумок — праворуч, як на «Уроках».
  * Стан — іконкою й текстом (не лише кольором, §98). Тести не блокують уроки.
  */
 export default function AssessmentListView({
   level,
   items,
   status,
+  levels,
 }: {
   level: string | null;
   items: AssessmentListItem[];
   status: LevelStatus;
+  /** Перемикач рівня для комп'ютера — над підсумком праворуч; вужче він у шапці сторінки */
+  levels?: React.ReactNode;
 }) {
   if (!level || items.length === 0) {
     return (
@@ -53,50 +57,55 @@ export default function AssessmentListView({
   const lv = levelStyle(level);
   const beyond = items.filter((t) => t.beyond);
   return (
-    <div className="flex flex-col gap-4">
-      <Card className={cn('flex flex-col gap-3', status.finalPassed ? 'border-success-line bg-success-soft' : cn('border-t-4', lv.line))}>
-        <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className={cn(
-              'flex size-12 shrink-0 items-center justify-center rounded-card text-2xl leading-none',
-              status.finalPassed ? 'bg-surface' : lv.soft,
-            )}
-          >
-            {status.finalPassed ? '🏅' : '📝'}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-2">
-              <LevelBadge level={level} />
-              <span className={cn('text-label', status.finalPassed ? 'text-success-ink' : lv.ink)}>{lv.name}</span>
-            </p>
-            <p className="font-heading text-h3">
-              {status.finalPassed ? `Рівень ${level} підтверджено! 🎉` : `Пройдено ${status.passed} з ${status.total}`}
-            </p>
+    <div className="flex flex-col gap-4 wide:grid wide:grid-cols-[minmax(0,1fr)_17.5rem] wide:items-start wide:gap-5 xl:grid-cols-[minmax(0,1fr)_19.5rem]">
+      <div className="flex flex-col gap-4 wide:sticky wide:top-24 wide:col-start-2">
+        {levels && <div className="hidden wide:block">{levels}</div>}
+        <Card className={cn('flex flex-col gap-3', status.finalPassed ? 'border-success-line bg-success-soft' : cn('border-t-4', lv.line))}>
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'flex size-12 shrink-0 items-center justify-center rounded-card text-2xl leading-none',
+                status.finalPassed ? 'bg-surface' : lv.soft,
+              )}
+            >
+              {status.finalPassed ? '🏅' : '📝'}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="flex flex-wrap items-center gap-2">
+                <LevelBadge level={level} />
+                <span className={cn('text-label', status.finalPassed ? 'text-success-ink' : lv.ink)}>{lv.name}</span>
+              </p>
+              <p className="font-heading text-h3">
+                {status.finalPassed ? `Рівень ${level} підтверджено! 🎉` : `Пройдено ${status.passed} з ${status.total}`}
+              </p>
+            </div>
           </div>
-        </div>
-        {!status.finalPassed && status.total > 0 && (
-          <ProgressBar value={status.passed} max={status.total} label={`Пройдено перевірок рівня ${level}`} barClassName="bg-success" />
-        )}
-        <Disclosure label="Як рахуємо" className="border-t border-line">
-          Кожна перевірка міряє 4 навички: розумію, кажу, спілкуюся, переказую. Пройдено — {percent(DEFAULT_PASS_RATIO)} % загалом і хоча б{' '}
-          {percent(DEFAULT_AREA_MIN_RATIO)} % у кожній навичці. Уроки відкриті незалежно від результату.
-        </Disclosure>
-        <p className="text-caption text-ink-subtle">Це оцінка застосунку, а не офіційний сертифікат CEFR.</p>
-      </Card>
+          {!status.finalPassed && status.total > 0 && (
+            <ProgressBar value={status.passed} max={status.total} label={`Пройдено перевірок рівня ${level}`} barClassName="bg-success" />
+          )}
+          <Disclosure label="Як рахуємо" className="border-t border-line">
+            Кожна перевірка міряє 4 навички: розумію, кажу, спілкуюся, переказую. Пройдено — {percent(DEFAULT_PASS_RATIO)} % загалом і хоча б{' '}
+            {percent(DEFAULT_AREA_MIN_RATIO)} % у кожній навичці. Уроки відкриті незалежно від результату.
+          </Disclosure>
+          <p className="text-caption text-ink-subtle">Це оцінка застосунку, а не офіційний сертифікат CEFR.</p>
+        </Card>
+      </div>
 
-      <TestList items={items.filter((t) => !t.beyond)} level={level} />
-      {beyond.length > 0 && (
-        <section aria-labelledby="beyond-tests-title" className="mt-2 flex flex-col gap-3">
-          <div>
-            <h2 id="beyond-tests-title" className="font-heading text-h3">
-              Поза рівнем
-            </h2>
-            <p className="text-label font-normal text-ink-muted">За бажанням: на «рівень пройдено» не впливає.</p>
-          </div>
-          <TestList items={beyond} level={level} />
-        </section>
-      )}
+      <div className="flex min-w-0 flex-col gap-4 wide:col-start-1 wide:row-start-1">
+        <TestList items={items.filter((t) => !t.beyond)} level={level} />
+        {beyond.length > 0 && (
+          <section aria-labelledby="beyond-tests-title" className="mt-2 flex flex-col gap-3">
+            <div>
+              <h2 id="beyond-tests-title" className="font-heading text-h3">
+                Поза рівнем
+              </h2>
+              <p className="text-label font-normal text-ink-muted">За бажанням: на «рівень пройдено» не впливає.</p>
+            </div>
+            <TestList items={beyond} level={level} />
+          </section>
+        )}
+      </div>
     </div>
   );
 }
@@ -104,7 +113,7 @@ export default function AssessmentListView({
 function TestList({ items, level }: { items: AssessmentListItem[]; level: string }) {
   const lv = levelStyle(level);
   return (
-    <ol className="flex flex-col gap-2">
+    <ol className="flex flex-col gap-2 wide:grid wide:grid-cols-2 wide:gap-3">
       {items.map((t) => {
         const big = t.kind !== 'module';
         const state = t.passed
@@ -119,7 +128,7 @@ function TestList({ items, level }: { items: AssessmentListItem[]; level: string
               <Link
                 href={grammarReviewHref(level)}
                 className={cn(
-                  'flex min-h-16 items-center gap-3 rounded-card border-2 border-dashed p-4 transition-colors hover:bg-surface',
+                  'flex h-full min-h-16 items-center gap-3 rounded-card border-2 border-dashed p-4 transition-colors hover:bg-surface',
                   lv.line,
                   lv.soft,
                 )}
@@ -139,7 +148,7 @@ function TestList({ items, level }: { items: AssessmentListItem[]; level: string
             <Link
               href={`/assessment/${t.slug}`}
               className={cn(
-                'flex min-h-16 items-center gap-3 rounded-card border bg-surface p-4 shadow-sm transition-colors hover:border-primary',
+                'flex h-full min-h-16 items-center gap-3 rounded-card border bg-surface p-4 shadow-sm transition-colors hover:border-primary',
                 t.passed ? 'border-success-line' : big ? cn('border-2', lv.line) : 'border-line',
               )}
             >

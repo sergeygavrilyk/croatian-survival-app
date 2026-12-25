@@ -117,8 +117,8 @@ export default function AssessmentResult({
   return (
     <div className="min-h-screen pb-10">
       {passed && <Confetti />}
-      <PageHeader title={title} backHref={backHref} closeMode innerClassName="max-w-2xl lg:max-w-240" />
-      <main className="mx-auto flex max-w-md flex-col gap-4 px-4 py-6 lg:grid lg:max-w-248 lg:grid-cols-[26.25rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-5">
+      <PageHeader title={title} backHref={backHref} closeMode innerClassName="max-w-2xl md:px-5 lg:max-w-240 lg:px-0" />
+      <main className="mx-auto flex max-w-md flex-col gap-4 px-4 py-6 md:max-w-2xl md:px-5 lg:grid lg:max-w-248 lg:px-4 lg:grid-cols-[26.25rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-5">
         {passed ? (
           <Card hero role="status" className="relative flex animate-fade-in-up flex-col items-center gap-4 border-success-line text-center">
             <Mascot kind={mascot} size={128} pop />

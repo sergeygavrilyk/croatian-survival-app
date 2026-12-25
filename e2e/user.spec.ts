@@ -101,6 +101,65 @@ test('урок від початку до святкового екрана: п�
   await expect(page.getByText('Зберігаємо прогрес…')).toBeHidden({ timeout: 30_000 });
   await expect(page.getByText('Не вдалося зберегти прогрес')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'До уроків' })).toHaveAttribute('href', /^\/lessons/);
+
+  // «Що ви тренували»: п'ять видів вправ; говоріння й письмо walkThroughLesson пропускає — «пропущено», а не «0 з 2»
+  const trained = page.getByRole('region', { name: 'Що ви тренували в уроці' });
+  for (const kind of ['Слова', 'Слухання', 'Речення', 'Говоріння', 'Письмо й переказ']) await expect(trained.getByText(kind, { exact: true })).toBeVisible();
+  await expect(trained.getByRole('listitem').filter({ hasText: 'Говоріння' })).toContainText('пропущено');
+  await expect(trained.getByRole('listitem').filter({ hasText: 'Слова' })).toContainText(/\d+ з \d+/);
+
+  // Комп'ютер — дві картки поруч, кнопки в лівій; телефон — одна картка, кнопки внизу екрана
+  const title = page.getByRole('heading', { name: 'Урок пройдено!' });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  expect((await trained.boundingBox())!.x).toBeGreaterThan((await title.boundingBox())!.x + (await title.boundingBox())!.width);
+  await expect(page.getByRole('link', { name: 'До уроків' })).toBeInViewport();
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect((await trained.boundingBox())!.y).toBeGreaterThan((await title.boundingBox())!.y);
+  await expect(page.getByRole('link', { name: 'До уроків' })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test('урок на планшеті й комп’ютері: шапка й вправа однакової ширини; 1–4 — відповідь, Enter — далі', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto(`/lesson/${TEST_LESSON_ID}`);
+  await page.getByRole('button', { name: /^(Почати урок|Почати спочатку)$/ }).click();
+  await walkThroughLesson(page, page.getByText(/^🏋️ Вправа 1 з \d+$/));
+  const options = page.getByRole('group', { name: 'Варіанти відповіді' });
+  const closeIcon = page.getByRole('button', { name: 'Закрити урок' }).locator('svg');
+  for (const [width, height] of [[1366, 768], [820, 1180]]) {
+    await page.setViewportSize({ width, height });
+    await expect(async () => {
+      const [icon, list] = [(await closeIcon.boundingBox())!, (await options.boundingBox())!];
+      expect(Math.abs(icon.x - list.x), `${width} px: ліві краї`).toBeLessThanOrEqual(2);
+      expect(Math.round(list.width), `${width} px: колонка`).toBe(632);
+    }).toPass({ timeout: 5000 });
+  }
+
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.keyboard.press('9'); // такого варіанта немає
+  await expect(options.getByRole('button').first()).toBeEnabled();
+  await page.keyboard.press('2');
+  await expect(options.getByRole('button').first()).toBeDisabled();
+  await expect(options.getByRole('button').nth(1).getByLabel(/^(Правильна відповідь|Ваша відповідь)$/)).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(options.getByRole('button').first()).toBeEnabled(); // наступна вправа
+});
+
+test('«Перевірки рівня»: комп’ютер — перевірки у два стовпчики, рівень праворуч; вужче — рівень у шапці', async ({ page }) => {
+  const levels = page.getByRole('navigation', { name: 'Рівень' });
+  const tests = page.getByRole('main').getByRole('link', { name: /^A1\.\d+ · / });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/lessons/tests?level=A1');
+  const [first, second, level] = [(await tests.nth(0).boundingBox())!, (await tests.nth(1).boundingBox())!, (await levels.boundingBox())!];
+  expect(Math.abs(first.y - second.y)).toBeLessThan(1);
+  expect(second.x).toBeGreaterThan(first.x + first.width);
+  expect(level.x).toBeGreaterThan(second.x + second.width);
+
+  await page.setViewportSize({ width: 820, height: 1180 });
+  const [above, card] = [(await levels.boundingBox())!, (await tests.nth(0).boundingBox())!];
+  expect(above.y + above.height).toBeLessThan(card.y);
+  expect(Math.abs(above.x - card.x), 'шапка й картки — від одного краю').toBeLessThanOrEqual(1);
+  expect(Math.abs(above.width - card.width)).toBeLessThanOrEqual(1);
 });
 
 test('«Перекажіть другу»: переписка, «головне» лише після спроби, відповідає друг', async ({ page }) => {
