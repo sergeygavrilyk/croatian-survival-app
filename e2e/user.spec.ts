@@ -342,8 +342,8 @@ test('комп’ютер: дві колонки — «Сьогодні», «У�
   await expect(card).toBeVisible();
   expect((await box(levels)).y + (await box(levels)).height, '1024 px: рівень — над модулями').toBeLessThan((await box(card)).y);
   await page.goto('/');
-  await expect(week).toBeVisible();
-  expect((await box(say)).x, '1024 px: дві картки під планом поруч').toBeGreaterThan((await box(week)).x);
+  await expect(skills).toBeVisible();
+  expect((await box(say)).x, '1024 px: дві картки під планом поруч').toBeGreaterThan((await box(skills)).x);
 });
 
 test('комп’ютер: діалоги — список і діалог поруч; словник — слово поруч зі списком, без панелі поверх', async ({ page }) => {
