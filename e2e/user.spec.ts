@@ -170,6 +170,11 @@ test('урок на планшеті й комп’ютері: шапка й в�
   await page.goto(`/lesson/${TEST_LESSON_ID}`);
   await page.getByRole('button', { name: /^(Почати урок|Почати спочатку)$/ }).click();
   await walkThroughLesson(page, page.getByText(/^🏋️ Вправа 1 з \d+$/));
+  // Смуга — за часом етапів: на першій вправі позаду близько половини уроку, а не 80 %
+  const lessonBar = page.getByRole('progressbar', { name: 'Прогрес уроку' });
+  const atStart = Number(await lessonBar.getAttribute('aria-valuenow'));
+  expect(atStart).toBeGreaterThan(30);
+  expect(atStart).toBeLessThan(65);
   const options = page.getByRole('group', { name: 'Варіанти відповіді' });
   const closeIcon = page.getByRole('button', { name: 'Закрити урок' }).locator('svg');
   for (const [width, height] of [[1366, 768], [820, 1180]]) {
@@ -189,6 +194,9 @@ test('урок на планшеті й комп’ютері: шапка й в�
   await expect(options.getByRole('button').nth(1).getByLabel(/^(Правильна відповідь|Ваша відповідь)$/)).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(options.getByRole('button').first()).toBeEnabled(); // наступна вправа
+  // Лічильник і смуга рухаються й після неправильної відповіді
+  await expect(page.getByText(/^🏋️ Вправа 2 з \d+$/)).toBeVisible();
+  expect(Number(await lessonBar.getAttribute('aria-valuenow'))).toBeGreaterThan(atStart);
 });
 
 test('«Перевірки рівня»: комп’ютер — перевірки у два стовпчики, рівень праворуч; вужче — рівень у шапці', async ({ page }) => {

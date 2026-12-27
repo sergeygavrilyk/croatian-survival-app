@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  answerCurrent, choiceLabels, choicesFrom, DOUBLE_TAP_MS, estimateMinutes, isDoubleTap, isRetry, isUkrainian, lessonStages, NO_RETRY_TYPES, orderExercises, practiceDone, practiceOrder,
+  answerCurrent, choiceLabels, choicesFrom, DOUBLE_TAP_MS, estimateMinutes, isDoubleTap, isRetry, isUkrainian, lessonProgress, lessonStages, NO_RETRY_TYPES, orderExercises, practiceDone, practiceOrder, practiceShare, practiceStep,
   shuffledChoices, shuffledTiles, splitQuestion, startPractice, tilesFrom,
 } from './lesson-flow.ts';
 import { seededRandom } from './random.ts';
@@ -52,6 +52,47 @@ test('урок: правильно з другої спроби — розв’�
   s = answerCurrent(s, 'correct');
   assert.deepEqual(s.solved, ['a']);
   assert.deepEqual(s.firstTry, []);
+});
+
+test('урок: лічильник рухається й після помилки, повтори — окремо', () => {
+  let s = startPractice(['a', 'b', 'c']);
+  assert.deepEqual(practiceStep(s), { retry: false, number: 1, of: 3 });
+  s = answerCurrent(s, 'wrong');
+  assert.deepEqual(practiceStep(s), { retry: false, number: 2, of: 3 });
+  s = answerCurrent(s, 'wrong');
+  s = answerCurrent(s, 'correct');
+  assert.deepEqual(practiceStep(s), { retry: true, number: 1, of: 2 });
+  s = answerCurrent(s, 'wrong');
+  assert.deepEqual(practiceStep(s), { retry: true, number: 2, of: 2 });
+});
+
+test('урок: смуга — за часом етапів, перша вправа — близько половини', () => {
+  const ids = Array.from({ length: 17 }, (_, i) => String(i));
+  const size = { words: 20, turns: [6, 6], rules: 4, exercises: 17 };
+  const start = startPractice(ids);
+  const at = (stage: Parameters<typeof lessonProgress>[1]['stage'], scene = 0, practice = start) => lessonProgress(size, { stage, scene, practice });
+  assert.deepEqual([at('intro'), at('words'), at('dialogue'), at('dialogue', 1), at('grammar'), at('practice'), at('summary')], [0, 3, 30, 36, 43, 54, 100]);
+  // без граматики — теж не «майже кінець»
+  assert.equal(lessonProgress({ ...size, rules: 0 }, { stage: 'practice', scene: 0, practice: start }), 48);
+  assert.equal(lessonProgress({ words: 0, turns: [], rules: 0, exercises: 0 }, { stage: 'intro', scene: 0, practice: startPractice([]) }), 0);
+});
+
+test('урок: смуга росте після кожної відповіді й ніколи не йде назад', () => {
+  const random = seededRandom(7);
+  for (let run = 0; run < 50; run++) {
+    let s = startPractice(Array.from({ length: 17 }, (_, i) => String(i)));
+    let last = practiceShare(s);
+    assert.equal(last, 0);
+    while (s.queue.length > 0) {
+      const r = random();
+      s = answerCurrent(s, r < 0.5 ? 'wrong' : r < 0.9 ? 'correct' : 'skipped');
+      const share = practiceShare(s);
+      assert.ok(share > last, `${last} → ${share}`);
+      last = share;
+    }
+    assert.equal(last, 1);
+  }
+  assert.equal(practiceShare(startPractice([])), 1);
 });
 
 test('урок: варіанти, плитки й мова варіанта', () => {

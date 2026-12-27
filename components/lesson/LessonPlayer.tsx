@@ -31,7 +31,7 @@ import { evaluateSpeech, isUnderstood } from '@/lib/speaking';
 import { situationInfo } from '@/lib/situations';
 import { wordInitial } from '@/lib/word-theme';
 import {
-  answerCurrent, estimateMinutes, isDoubleTap, isRetry, lessonStages, NO_RETRY_TYPES, orderExercises, practiceDone, practiceOrder, startPractice,
+  answerCurrent, estimateMinutes, isDoubleTap, isRetry, lessonProgress, lessonStages, NO_RETRY_TYPES, orderExercises, practiceDone, practiceOrder, practiceStep, startPractice,
   type LessonStage, type PracticeOutcome,
 } from '@/lib/lesson-flow';
 import { countUk, pluralUk } from '@/lib/format';
@@ -250,6 +250,7 @@ export default function LessonPlayer({
   };
 
   const situation = dialogues.find((d) => d.situation)?.situation ?? null;
+  const placeStep = place?.stage === 'practice' ? practiceStep(place.practice) : null;
   const minutes =
     lesson.estimated_minutes ??
     estimateMinutes({ words: words.length, turns: dialogues.reduce((n, d) => n + d.lines.length, 0), exercises: exercises.length });
@@ -263,12 +264,15 @@ export default function LessonPlayer({
   };
 
   // ---------------------------------------------------------------- шапка
-  const progressValue =
-    stage === 'practice'
-      ? stageIndex + practiceDone(practice) / Math.max(practice.total, 1)
-      : stage === 'dialogue'
-        ? stageIndex + scene / Math.max(dialogues.length, 1)
-        : stageIndex;
+  const progressValue = lessonProgress(
+    {
+      words: words.length,
+      turns: dialogues.map((d) => d.lines.length),
+      rules: grammar.reduce((n, topic) => n + topic.rules.length, 0),
+      exercises: exercises.length,
+    },
+    { stage, scene, practice },
+  );
 
   const header = (width: keyof typeof STEP_WIDTH) => (
     <header className="sticky top-0 z-10 border-b border-line bg-canvas pt-[env(safe-area-inset-top)]">
@@ -276,7 +280,7 @@ export default function LessonPlayer({
         <IconButton label="Закрити урок" onClick={() => router.push(lessonsHref(lesson.level_code))} className="md:-ml-3">
           <X className="size-5" aria-hidden="true" />
         </IconButton>
-        <ProgressBar value={progressValue} max={stages.length - 1} label="Прогрес уроку" className="flex-1" barClassName={lv.bar} />
+        <ProgressBar value={progressValue} label="Прогрес уроку" className="flex-1" barClassName={lv.bar} />
         <span className={cn('w-24 shrink-0 text-right text-caption', lv.ink)}>
           <span aria-hidden="true">{STAGE_EMOJI[stage]}</span> {STAGE_LABEL[stage]}
         </span>
@@ -356,7 +360,7 @@ export default function LessonPlayer({
         <>
           <p className="text-center text-label font-normal text-ink-muted">
             Ви зупинилися тут: {STAGE_LABEL[place.stage].toLowerCase()}
-            {place.stage === 'practice' && `, ${practiceDone(place.practice) + 1} з ${place.practice.total}`}
+            {placeStep && `, ${placeStep.retry ? 'повтор ' : ''}${placeStep.number} з ${placeStep.of}`}
             {place.stage === 'dialogue' && dialogues.length > 1 && `, ${place.scene + 1} з ${dialogues.length}`}
           </p>
           <Button block variant="tertiary" onClick={next}>
@@ -490,6 +494,7 @@ export default function LessonPlayer({
   const current = stage === 'practice' && currentId ? byId.get(currentId) : undefined;
   if (current) {
     const retry = isRetry(practice);
+    const step = practiceStep(practice);
     const onNext = (outcome: PracticeOutcome, verdict?: string, details?: ListeningDetails) => {
       track('exercise_completed', {
         lesson_id: lesson.id,
@@ -516,7 +521,7 @@ export default function LessonPlayer({
       <>
         <div className="flex min-h-7 items-center justify-between gap-2">
           <p className={cn('rounded-full px-2.5 py-0.5 text-caption font-semibold', lv.soft, lv.ink)}>
-            <span aria-hidden="true">🏋️</span> Вправа {Math.min(practiceDone(practice) + 1, practice.total)} з {practice.total}
+            <span aria-hidden="true">🏋️</span> {step.retry ? 'Повтор' : 'Вправа'} {step.number} з {step.of}
           </p>
           {answerStreakNote(streak) && (
             <p key={streak} className="animate-pop rounded-full bg-warning-soft px-2.5 py-0.5 text-caption font-semibold text-warning-ink" aria-live="polite">
