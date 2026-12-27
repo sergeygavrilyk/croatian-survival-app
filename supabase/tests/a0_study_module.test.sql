@@ -20,8 +20,8 @@ create temp view w_words as
 
 select pg_temp.ok((select count(*) = 1 and bool_and(track = 'extra' and status = 'PUBLISHED' and title_ua like 'Модуль A0.13 — %')
   from public.modules where level_code = 'A0' and order_index = 13), 'A0.13 — один модуль, поза рівнем');
-select pg_temp.ok((select count(*) = 7 and bool_and(title_ua like 'Навчання ' || order_index || ': %' and title_hr like 'Učenje ' || order_index || ': %'
-  and estimated_minutes = 15 and jsonb_array_length(objectives) >= 2) from w_lessons), '7 уроків «Навчання 1…7», по 15 хвилин');
+select pg_temp.ok((select count(*) = 7 and bool_and(title_ua !~ '[0-9]' and title_hr !~ '[0-9]' and order_index between 1 and 7
+  and estimated_minutes = 15 and jsonb_array_length(objectives) >= 2) from w_lessons), '7 уроків, назви без номерів, по 15 хвилин');
 select pg_temp.ok((select array_agg(c order by n) from (select n, count(*) as c from w_words group by n) t) = array[20, 22, 21, 21, 22, 24, 20]::bigint[],
   'слів в уроках: 20, 22, 21, 21, 22, 24, 20');
 select pg_temp.ok((select count(distinct id) from w_words) = 150, 'слова в модулі не повторюються');
@@ -60,7 +60,7 @@ select pg_temp.ok(not exists (select 1 from public.assessments a join public.mod
   and not exists (select 1 from public.assessment_items i join w_lessons l on l.id = i.lesson_id), 'перевірки рівня не беруть завдань з модуля');
 
 set local role anon;
-select pg_temp.ok((select count(*) from public.lessons where title_ua like 'Навчання %' and level_code = 'A0') = 7, 'гість бачить уроки модуля');
+select pg_temp.ok((select count(*) from public.lessons where unit_id = '9e901671-ff6b-5466-b890-e10caf4295cd' and level_code = 'A0') = 7, 'гість бачить уроки модуля');
 reset role;
 
 select 'ALL TESTS PASSED' as result;
