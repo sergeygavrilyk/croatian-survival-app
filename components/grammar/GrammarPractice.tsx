@@ -5,7 +5,7 @@ import LessonExercise from '@/components/lesson/LessonExercise';
 import ProgressBar from '@/components/ui/ProgressBar';
 import SessionDone from '@/components/ui/SessionDone';
 import { track } from '@/lib/analytics-client';
-import { answerCurrent, isRetry, practiceDone, startPractice, type PracticeOutcome } from '@/lib/lesson-flow';
+import { answerCurrent, isRetry, practiceShare, practiceStep, startPractice, type PracticeOutcome } from '@/lib/lesson-flow';
 import { levelStyle } from '@/lib/levels';
 import type { PracticeExercise } from '@/lib/grammar';
 import { cn } from '@/lib/ui';
@@ -58,6 +58,7 @@ export default function GrammarPractice({
   }
 
   const retry = isRetry(practice);
+  const step = practiceStep(practice);
   const onNext = (outcome: PracticeOutcome, verdict?: string) => {
     const now = Date.now();
     track('exercise_completed', {
@@ -94,9 +95,9 @@ export default function GrammarPractice({
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
         <p className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-caption font-semibold', lv.soft, lv.ink)}>
-          Вправа {Math.min(practiceDone(practice) + 1, practice.total)} з {practice.total}
+          {step.retry ? 'Повтор' : 'Вправа'} {step.number} з {step.of}
         </p>
-        <ProgressBar value={practiceDone(practice)} max={practice.total} label="Пройдено вправ" barClassName={lv.bar} className="flex-1" />
+        <ProgressBar value={Math.round(practiceShare(practice) * 100)} label="Пройдено вправ" barClassName={lv.bar} className="flex-1" />
       </div>
       <LessonExercise key={`${current.id}:${round}`} exercise={current} retry={retry} onNext={onNext} />
     </div>
