@@ -1,5 +1,6 @@
 -- =====================================================================
--- Правила уроку B1 (основні модулі 1–14): 3 діалоги по 8–10 реплік з кодом ситуації, 20–25 одиниць, з них ≥ 5 сталих словосполучень,
+-- Правила уроку B1 (основні модулі 1–14): 3 діалоги по 8–10 реплік з кодом ситуації, 20–25 одиниць, з них ≥ 5 сталих словосполучень
+-- і ≥ 4 дієслова окремим словом (уроки-винятки — перелік b1_few_verbs),
 -- 15 обов'язкових вправ. Поки уроків B1 у базі немає, правила перевіряються на пробних уроках у цій транзакції;
 -- щойно з'явиться перший модуль — і на справжніх. Кількість модулів і уроків перевірятиме curriculum_b1.test.sql разом із контентом.
 -- БЕЗПЕЧНО для робочої бази: одна транзакція, у кінці ROLLBACK. Успіх: «ALL TESTS PASSED».
@@ -11,6 +12,9 @@ begin
   if cond is distinct from true then raise exception 'FAIL: %', msg; end if;
   return 'ok - ' || msg;
 end $$;
+
+-- Уроки B1, де тема не дає 4 дієслів: lessons.id. Дописувати лише погоджені (у даних генератора — few_verbs з причиною)
+create temp table b1_few_verbs (lesson_id uuid primary key) on commit drop;
 
 -- Порушення правил у опублікованих уроках B1: рядок на порушення
 create temp view b1_bad as
@@ -31,6 +35,9 @@ create temp view b1_bad as
   union all select b1.id, 'слів не 20–25' from b1 where (select count(*) from w where w.id = b1.id) not between 20 and 25
   union all select b1.id, 'словосполучень менше 5' from b1
     where (select count(*) from w where w.id = b1.id and w.part_of_speech = 'phrase' and w.lemma like '% %') < 5
+  union all select b1.id, 'дієслів менше 4' from b1
+    where (select count(*) from w where w.id = b1.id and w.part_of_speech = 'verb') < 4
+      and not exists (select 1 from b1_few_verbs f where f.lesson_id = b1.id)
   union all select b1.id, 'обов''язкових вправ не 15' from b1
     where (select count(*) from public.lesson_items i where i.lesson_id = b1.id and i.item_type = 'exercise' and i.required) <> 15;
 
@@ -51,7 +58,8 @@ insert into public.conversation_turns (conversation_id, speaker_name, hr_text, u
    where c.lesson_id = 'b1000000-0000-4000-8000-000000000003';
 insert into public.lesson_items (lesson_id, item_type, item_id, order_index)
   select 'b1000000-0000-4000-8000-000000000003', 'lexeme', x.id, row_number() over (order by x.lemma)
-    from (select id, lemma from public.lexemes where part_of_speech = 'phrase' and lemma like '% %' order by lemma limit 20) x;
+    from ((select id, lemma from public.lexemes where part_of_speech = 'phrase' and lemma like '% %' order by lemma limit 16)
+          union all (select id, lemma from public.lexemes where part_of_speech = 'verb' order by lemma limit 4)) x;
 insert into public.lesson_items (lesson_id, item_type, item_id, order_index, required)
   select 'b1000000-0000-4000-8000-000000000003', 'exercise', e.id, 100 + row_number() over (order by e.id), true
     from (select id from public.exercises order by id limit 15) e;
@@ -82,6 +90,14 @@ select pg_temp.ok(pg_temp.broken($q$update public.conversations set situation = 
   = 'діалог без коду ситуації', 'діалог без ситуації — порушення');
 select pg_temp.ok(r like '%слів не 20–25%' and r like '%словосполучень менше 5%', 'чотири слова — порушення обох правил про слова')
   from pg_temp.broken($q$delete from public.lesson_items where lesson_id = 'b1000000-0000-4000-8000-000000000003' and item_type = 'lexeme' and order_index > 4$q$) r;
+-- Одне дієслово → іменник зі словника: слів і словосполучень стільки ж, дієслів — 3
+select pg_temp.ok(pg_temp.broken($q$update public.lesson_items set item_id = (select id from public.lexemes where part_of_speech = 'noun' order by lemma limit 1)
+   where id = (select i.id from public.lesson_items i join public.lexemes x on x.id = i.item_id
+                where i.lesson_id = 'b1000000-0000-4000-8000-000000000003' and i.item_type = 'lexeme' and x.part_of_speech = 'verb' limit 1)$q$)
+  = 'дієслів менше 4', 'три дієслова — порушення');
+select pg_temp.ok(pg_temp.broken($q$with f as (insert into b1_few_verbs values ('b1000000-0000-4000-8000-000000000003') returning 1)
+  delete from public.lesson_items i using public.lexemes x where x.id = i.item_id and i.lesson_id = 'b1000000-0000-4000-8000-000000000003'
+    and i.item_type = 'lexeme' and x.part_of_speech = 'verb'$q$) = 'слів не 20–25', 'урок з переліку винятків — дієслова не рахуємо');
 select pg_temp.ok(pg_temp.broken($q$delete from public.lesson_items where lesson_id = 'b1000000-0000-4000-8000-000000000003' and order_index = 101$q$)
   = 'обов''язкових вправ не 15', '14 вправ — порушення');
 select pg_temp.ok(pg_temp.rules() = '', 'після проб пробний урок знову без порушень');

@@ -8,6 +8,8 @@
   * 3 діалоги по 8–10 реплік; ролі — рівно в такому порядку: L['scene_roles'] = ['neutral', 'problem', 'friends'];
   * L['zivi'] — 1–3 розмовні вирази третього діалогу (між друзями), кожен справді є в його репліках;
   * 20–25 одиниць, з них щонайменше 5 сталих словосполучень (pos 'ph', два слова й більше);
+  * щонайменше 4 дієслова окремим словом (pos 'v'; дієслово всередині словосполучення не рахується). Виняток — тема цього
+    не дає: L['few_verbs'] = 'причина'; такі уроки збирає CourseB1.few_verbs, а в curriculum_b1_rules.test.sql їх треба вписати;
   * кожне слово — з мітками: (лема, переклад, pos, forms, приклад, {'register', 'regionality', 'usage_tags'});
   * не більше 2 слів з уроків нижчих рівнів (L['known']);
   * у «Прослухайте» одне запитання — з короткою відповіддю (в усіх модулях B1).
@@ -29,6 +31,7 @@ LEVEL = 'B1'
 WORDS_RANGE = (20, 25)
 OLD_MAX = 2
 MIN_COLLOCATIONS = 5
+MIN_VERBS = 4
 SCENE_ROLES = ['neutral', 'problem', 'friends']
 ZIVI_RANGE = (1, 3)
 
@@ -37,10 +40,20 @@ def is_collocation(entry) -> bool:
     return entry[2] == 'ph' and len(entry[0].split()) >= 2
 
 
+def is_verb(entry) -> bool:
+    return entry[2] == 'v'
+
+
 class CourseB1(A2.CourseA2):
     SCENES = 3
     TURNS = (8, 10)
     SHORT_FROM = 1
+
+    @property
+    def few_verbs(self) -> list[str]:
+        """Уроки-винятки з правила про дієслова: «урок: скільки є — причина» (показати перед PR)."""
+        return [f'{self.name(k)}: {sum(map(is_verb, L["vocab"]))} — {L["few_verbs"]}'
+                for k, L in self.lessons.items() if L.get('few_verbs')]
 
     def validate_lesson(self, key):
         super().validate_lesson(key)
@@ -57,6 +70,13 @@ class CourseB1(A2.CourseA2):
         n = sum(is_collocation(v) for v in L['vocab'])
         if n < MIN_COLLOCATIONS:
             self.errors.append(f'{w}: сталих словосполучень {n} (має бути щонайменше {MIN_COLLOCATIONS})')
+        n, why = sum(map(is_verb, L['vocab'])), L.get('few_verbs')
+        if why is not None and not str(why).strip():
+            self.errors.append(f'{w}: few_verbs без причини')
+        if n < MIN_VERBS and not why:
+            self.errors.append(f'{w}: дієслів окремим словом {n} (має бути щонайменше {MIN_VERBS})')
+        if n >= MIN_VERBS and why:
+            self.errors.append(f'{w}: виняток few_verbs зайвий, дієслів {n}')
         if len(L.get('known', [])) > OLD_MAX:
             self.errors.append(f'{w}: слів з нижчих рівнів {len(L["known"])} (не більше {OLD_MAX})')
         for v in L['vocab']:
@@ -85,18 +105,21 @@ def _sample() -> dict:
     for i in singles[:max(0, MIN_COLLOCATIONS - sum(map(is_collocation, vocab)))]:
         v = vocab[i]
         vocab[i] = (f'{v[0]} proba', v[1], 'ph', *v[3:])
+    others = [i for i, v in enumerate(vocab) if v[2] not in ('v', 'ph')]
+    for i in others[:max(0, MIN_VERBS - sum(map(is_verb, vocab)))]:     # щонайменше 4 дієслова
+        vocab[i] = (*vocab[i][:2], 'v', *vocab[i][3:])
     L.update(vocab=vocab, scene_roles=list(SCENE_ROLES), zivi=[turns[2][1].split()[0]])
     L['listening']['questions'][1] = ('Скільки євро коштує ніч з людини?', '30', ['trideset'], 2)
     return L
 
 
-def _errors(L: dict) -> list[str]:
+def _course(L: dict) -> CourseB1:
     L = dict(L, words=[v[0] for v in L['vocab']] + list(L.get('known', [])))
     lex = {v[0].lower(): (v[0], v[1]) for v in L['vocab']} | {k: (k, k) for k in map(str.lower, L.get('known', []))}
     c = CourseB1(level=LEVEL, lessons={(1, 1): L}, place={(1, 1): Place(1, 1, 1)}, lex=lex, situations=A2.SITUATIONS,
                  grammar_keys=set(A2.D.GRAMMAR), seed_prefix='b1', words_range=WORDS_RANGE, vocab_counts=(3, 2, 3))
     c.validate_lesson((1, 1))
-    return c.errors
+    return c
 
 
 def selftest() -> int:
@@ -112,6 +135,14 @@ def selftest() -> int:
     case('немає живих виразів', '«Živi hrvatski» 0', zivi=[])
     case('вираз не з діалогу', 'немає в діалозі між друзями', zivi=['nema frke'])
     case('мало словосполучень', 'сталих словосполучень 0', vocab=[(v[0], v[1], 'n', *v[3:]) for v in good['vocab']])
+    verbs = [i for i, v in enumerate(good['vocab']) if is_verb(v)]
+    three = [(*v[:2], 'n', *v[3:]) if i in verbs[3:] else v for i, v in enumerate(good['vocab'])]
+    case('три дієслова', 'дієслів окремим словом 3', vocab=three)
+    case('дієслово лише в словосполученні', 'дієслів окремим словом 3',
+         vocab=[(*v[:2], 'ph', *v[3:]) if i in verbs[3:] else v for i, v in enumerate(good['vocab'])])
+    case('три дієслова з причиною', None, vocab=three, few_verbs='тема — назви установ')
+    case('виняток без причини', 'few_verbs без причини', vocab=three, few_verbs=' ')
+    case('зайвий виняток', 'few_verbs зайвий', few_verbs='тема — назви установ')
     case('слово без міток', 'немає міток', vocab=[good['vocab'][0][:5], *good['vocab'][1:]])
     case('невідома мітка', 'register «xxx»', vocab=[(*good['vocab'][0][:5], {**MARKS, 'register': 'xxx'}), *good['vocab'][1:]])
     case('забагато знайомих', 'з нижчих рівнів 3', known=['a', 'b', 'c'])
@@ -119,7 +150,8 @@ def selftest() -> int:
     case('без короткої відповіді', 'коротка відповідь', listening=copy.deepcopy(A2.MODULES[1].LESSONS[0]['listening']))
     bad = 0
     for name, (lesson, needle) in cases.items():
-        errs = _errors(lesson)
+        c = _course(lesson)
+        errs = c.errors + ([] if len(c.few_verbs) == ('few_verbs' in lesson) else ['перелік винятків few_verbs неповний'])
         ok = not errs if needle is None else any(needle in e for e in errs)
         if not ok:
             bad += 1
