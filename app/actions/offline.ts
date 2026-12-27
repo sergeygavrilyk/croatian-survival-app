@@ -4,6 +4,7 @@ import { createClient } from '@/utils/supabase/server';
 import { isSituationCode } from '@/lib/situations';
 import { readAdultContent } from '@/lib/adult-content';
 import { isVisibleTrack } from '@/lib/module-track';
+import { parseStoryImages } from '@/lib/story-data';
 import { MODULE_TEXTS, nextLessonIds, planUrls, type OrderedLesson } from '@/lib/offline-prefetch';
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -34,7 +35,8 @@ export async function getOfflinePlan(input: {
       lessonId ? moduleLessonsAndTexts(supabase, user.id, lessonId, Boolean(input.includeCurrent)) : Promise.resolve({ lessonIds: [], textIds: [] }),
       input.situations ? situationsWithPhrases(supabase) : Promise.resolve(null),
     ]);
-    return { urls: planUrls({ ...module, situationCodes, practice: input.practice }) };
+    const photos = await storyPhotos(supabase, module);
+    return { urls: planUrls({ ...module, situationCodes, practice: input.practice, photos }) };
   } catch (err) {
     console.warn('План офлайну не склався:', err instanceof Error ? err.message : err);
     return { urls: [] };
@@ -93,6 +95,19 @@ async function moduleLessonsAndTexts(
   if (textsRes.error) console.warn('Тексти модуля для офлайну не завантажились:', textsRes.error.message);
   const textIds = textsRes.error ? [] : ((textsRes.data ?? []) as { id: string }[]).map((t) => t.id);
   return { lessonIds: nextLessonIds(lessons, lessonId, { includeCurrent }), textIds };
+}
+
+/** Фото й картини цих уроків (історія уроку) і текстів. Необов'язкові: збій не скасовує збереження сторінок. */
+async function storyPhotos(supabase: Supabase, { lessonIds, textIds }: { lessonIds: string[]; textIds: string[] }): Promise<string[]> {
+  if (lessonIds.length + textIds.length === 0) return [];
+  const [byLesson, byText] = await Promise.all(
+    [['lesson_id', lessonIds] as const, ['id', textIds] as const].map(([column, ids]) =>
+      supabase.from('reading_texts').select('images').eq('status', 'PUBLISHED').in(column, ids),
+    ),
+  );
+  if (byLesson.error || byText.error) console.warn('Фото уроків для офлайну не завантажились:', (byLesson.error ?? byText.error)?.message);
+  const rows = [...(byLesson.data ?? []), ...(byText.data ?? [])] as { images: unknown }[];
+  return rows.flatMap((r) => parseStoryImages(r.images).pictures.map((p) => p.src));
 }
 
 /** Коди ситуацій, у яких є опубліковані фрази (сторінку ситуації наперед зберігаємо лише з фразами). */

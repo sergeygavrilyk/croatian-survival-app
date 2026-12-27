@@ -1,3 +1,4 @@
+import { preload } from 'react-dom';
 import { createClient } from '@/utils/supabase/server';
 import LessonScreen from '@/components/lesson/LessonScreen';
 import AdultLocked from '@/components/AdultLocked';
@@ -20,6 +21,8 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const content = UUID_RE.test(id) ? await loadLesson(id) : { content: null, notFound: true, adultLocked: false };
   if (content.adultLocked) return <AdultLocked what="урок" />;
+  // Фото історії — одразу з уроком: до вправ людина може дійти вже без інтернету (§76)
+  for (const p of content.content?.story?.pictures ?? []) if (!p.src.endsWith('.svg')) preload(p.src, { as: 'image', fetchPriority: 'low' });
   return <LessonScreen lessonId={id} initial={content.content} notFound={content.notFound} />;
 }
 

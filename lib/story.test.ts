@@ -45,13 +45,28 @@ test('ініціали', () => {
   assert.equal(initials('Tin'), 'T');
 });
 
-test('файли малюнків: лише дозволені назви, без скриптів і чужих адрес, разом до 300 КБ (вантажаться в кеш наперед)', () => {
+test('історія: посилання в підписі — лише Commons і Creative Commons; розмір — додатні цілі числа', () => {
+  const source_url = 'https://commons.wikimedia.org/wiki/File:Pa%C5%A1ka_%C4%8Dipka.JPG';
+  const license_url = 'https://creativecommons.org/licenses/by-sa/3.0/';
+  const [p] = parseStoryImages([{ ...picture, source_url, license_url, width: 880, height: 814 }]).pictures;
+  assert.deepEqual([p.source_url, p.license_url, p.width, p.height], [source_url, license_url, 880, 814]);
+  for (const bad of ['javascript:alert(1)', 'http://commons.wikimedia.org/wiki/File:A.jpg', 'https://example.org/File:A.jpg', 'https://commons.wikimedia.org.evil.org/wiki/File:A.jpg', 5]) {
+    const [q] = parseStoryImages([{ ...picture, source_url: bad, license_url: bad }]).pictures;
+    assert.equal(q.source_url, undefined, String(bad));
+    assert.equal(q.license_url, undefined, String(bad));
+  }
+  for (const width of [0, -1, 1.5, '880', 99999]) assert.equal(parseStoryImages([{ ...picture, width, height: 10 }]).pictures[0].width, undefined);
+});
+
+test('файли малюнків: лише дозволені назви, без скриптів і чужих адрес; SVG (у кеші застосунку наперед) — разом до 300 КБ, кожне фото — до 120 КБ', () => {
   const dir = new URL('../public/lesson-images/', import.meta.url);
   assert.ok(existsSync(dir));
   let total = 0;
   for (const f of readdirSync(dir)) {
     assert.match(f, /^[a-z0-9-]+\.(svg|webp|jpg)$/);
-    total += statSync(new URL(f, dir)).size;
+    const bytes = statSync(new URL(f, dir)).size;
+    if (f.endsWith('.svg')) total += bytes;
+    else assert.ok(bytes <= 120 * 1024, `${f}: ${Math.round(bytes / 1024)} КБ`);
     if (f.endsWith('.svg')) assert.doesNotMatch(readFileSync(new URL(f, dir), 'utf8').replace('http://www.w3.org/2000/svg', ''), /<script|href|https?:|on\w+=/i, f);
   }
   assert.ok(total <= 300 * 1024, `${Math.round(total / 1024)} КБ`);

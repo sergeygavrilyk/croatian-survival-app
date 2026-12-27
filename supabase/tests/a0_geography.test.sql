@@ -1,5 +1,5 @@
 -- =====================================================================
--- Тест пакета 20270101_2_a0_geography.sql: уроки 6 і 7 модуля A0.13 — географія.
+-- Тест пакета 20270101_2_a0_geography.sql: «Навчання 6» і «Навчання 7» — уроки географії в модулі A0.13.
 -- БЕЗПЕЧНО для робочої бази: одна транзакція, у кінці ROLLBACK. Успіх: «ALL TESTS PASSED».
 -- =====================================================================
 begin;
@@ -17,7 +17,7 @@ create temp view g_words as
   select l.order_index as n, x.* from g_lessons l join public.lesson_items i on i.lesson_id = l.id and i.item_type = 'lexeme' join public.lexemes x on x.id = i.item_id;
 
 select pg_temp.ok((select array_agg(title_ua order by order_index) from g_lessons)
-  = array['Країни, столиці й народи', 'Карта: море, гори, річки'], 'два уроки після уроку 5');
+  = array['Навчання 6: Країни, столиці й народи', 'Навчання 7: Карта: море, гори, річки'], 'два уроки після уроку 5');
 select pg_temp.ok((select array_agg(c order by n) from (select n, count(*) as c from g_words group by n) t) = array[24, 20]::bigint[], 'слів в уроках: 24 і 20');
 select pg_temp.ok((select count(*) = 35 and bool_and(cefr = 'A0' and status = 'PUBLISHED' and normalized !~ '[čćđšž]' and lemma !~ '[Ѐ-ӿ]'
   and ukrainian_translation ~ '[Ѐ-ӿ]' and jsonb_array_length(examples) = 1 and register = 'standard' and regionality = 'general' and (part_of_speech <> 'noun' or forms ? 'gender'))

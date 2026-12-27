@@ -277,10 +277,12 @@ export function buildPracticeItems(src: PracticeSource): PracticeItem[] {
   return items;
 }
 
-/** «Урок 12: Ким ви працюєте?» → «урок 12»; урок поза рівнем (без номера) — за назвою: «урок «Хто є хто на роботі»». */
+/** «Урок 12: Ким ви працюєте?» → «урок 12»; урок під мету «Робота 1: Хто є хто» → «урок «Робота 1»». */
 export function lessonNumber(title: string): string {
   const n = /^Урок\s+(\d+)/i.exec(title)?.[1];
-  return n ? `урок ${n}` : `урок «${title}»`;
+  if (n) return `урок ${n}`;
+  const own = /^(\p{L}+\s+\d+):/u.exec(title)?.[1];
+  return own ? `урок «${own}»` : title;
 }
 
 // ---------------------------------------------------------------- короткий модуль під мету (поза рівнем)

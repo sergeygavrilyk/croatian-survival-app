@@ -69,14 +69,19 @@ export interface OfflinePlanInput {
   situationCodes?: readonly string[] | null;
   /** Практика під мету на сьогодні (ключ з lib/goal-practice.ts) */
   practice?: string | null;
+  /** Фото й картини цих уроків і текстів (адреси lib/story-data.ts); SVG уже в кеші застосунку */
+  photos?: readonly string[];
 }
 
-/** Адреси сторінок для збереження: уроки, тексти, потім список ситуацій і кожна ситуація. Без повторів і сміття. */
-export function planUrls({ lessonIds = [], textIds = [], situationCodes = null, practice = null }: OfflinePlanInput): string[] {
+const PHOTO_RE = /^\/lesson-images\/[a-z0-9-]+\.(webp|jpg)$/;
+
+/** Адреси для збереження: уроки, тексти, практика, їхні фото, потім список ситуацій і кожна ситуація. Без повторів і сміття. */
+export function planUrls({ lessonIds = [], textIds = [], situationCodes = null, practice = null, photos = [] }: OfflinePlanInput): string[] {
   const urls: string[] = [];
   for (const id of lessonIds) if (UUID_RE.test(id)) urls.push(`/lesson/${id}`);
   for (const id of textIds.slice(0, MODULE_TEXTS)) if (UUID_RE.test(id)) urls.push(`/reading/${id}`);
   if (practice && parsePracticeKey(practice)) urls.push(practiceHref(practice));
+  for (const src of photos) if (PHOTO_RE.test(src)) urls.push(src);
   if (situationCodes) {
     urls.push('/situations');
     for (const code of [...new Set(situationCodes)].sort()) if (/^[a-z][a-z_]{1,39}$/.test(code)) urls.push(`/situations/${code}`);

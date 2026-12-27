@@ -21,8 +21,8 @@ create temp view d_words as
 select pg_temp.ok((select count(*) = 1 and bool_and(track = 'extra' and status = 'PUBLISHED' and title_ua like 'Модуль A0.14 — %'
   and description like '%не юридична порада%') from public.modules where level_code = 'A0' and order_index = 14),
   'A0.14 — один модуль, поза рівнем; в описі — що це не юридична порада');
-select pg_temp.ok((select count(*) = 8 and bool_and(title_ua !~ '[0-9]' and title_hr !~ '[0-9]' and order_index between 1 and 8
-  and estimated_minutes = 15 and jsonb_array_length(objectives) >= 2) from d_lessons), '8 уроків, назви без номерів, по 15 хвилин');
+select pg_temp.ok((select count(*) = 8 and bool_and(title_ua like 'Документи ' || order_index || ': %' and title_hr like 'Dokumenti ' || order_index || ': %'
+  and estimated_minutes = 15 and jsonb_array_length(objectives) >= 2) from d_lessons), '8 уроків «Документи 1…8», по 15 хвилин');
 select pg_temp.ok((select array_agg(c order by n) from (select n, count(*) as c from d_words group by n) t) = array[22, 22, 22, 21, 22, 22, 22, 22]::bigint[],
   'слів в уроках: 22, 22, 22, 21, 22, 22, 22, 22');
 select pg_temp.ok((select count(distinct id) from d_words) = 175, 'слова в модулі не повторюються');
@@ -72,7 +72,7 @@ select pg_temp.ok(not exists (select 1 from public.assessments a join public.mod
   and not exists (select 1 from public.assessment_items i join d_lessons l on l.id = i.lesson_id), 'перевірки рівня не беруть завдань з модуля');
 
 set local role anon;
-select pg_temp.ok((select count(*) from public.lessons where unit_id = '5489bae9-16d5-5c01-b19c-2016baa6f5a1' and level_code = 'A0') = 8, 'гість бачить уроки модуля');
+select pg_temp.ok((select count(*) from public.lessons where title_ua like 'Документи %' and level_code = 'A0') = 8, 'гість бачить уроки модуля');
 reset role;
 
 select 'ALL TESTS PASSED' as result;
