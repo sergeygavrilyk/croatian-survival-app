@@ -75,6 +75,11 @@ test('«Граматика рівня»: з «Уроків» → теми A1 →
   if (await train.count()) {
     await train.click();
     await expect(page.getByText(/^Вправа 1 з \d+$/)).toBeVisible();
+    // Лічильник і смуга рухаються після кожної відповіді, також неправильної
+    const second = page.getByText(/^Вправа 2 з \d+$/);
+    await walkThroughLesson(page, second);
+    await expect(second).toBeVisible();
+    expect(Number(await page.getByRole('progressbar', { name: 'Пройдено вправ' }).getAttribute('aria-valuenow'))).toBeGreaterThan(0);
     await page.getByRole('button', { name: 'Закрити тренування' }).click();
   }
   await page.getByRole('button', { name: 'Назад' }).click();
