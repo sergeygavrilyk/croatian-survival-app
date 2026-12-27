@@ -6,6 +6,8 @@
 import { examplesFrom, lessonPitfalls, type TypicalError } from './interference.ts';
 import { labelChips, readLabels, type LexemeLabels } from './lexeme-labels.ts';
 import { parseNativeAudio, type NativeAudioLink } from './native-audio.ts';
+import { isLessonStory, type LessonStory } from './story.ts';
+import { storyFrom } from './story-data.ts';
 import { recognitionLexemeIds, withoutProductionFor } from './recognition.ts';
 
 export interface LessonWord {
@@ -83,6 +85,8 @@ export interface LessonContent {
   pitfalls?: TypicalError[];
   /** «Послухати носія» — записи місцевих мовців на зовнішньому сайті; лише в уроках, де вони є */
   nativeAudio?: NativeAudioLink[];
+  /** Історія, з якої починається урок (M37); немає — урок починається зі слів */
+  story?: LessonStory;
 }
 
 /** Рядки бази, з яких збирається урок (кожен запит — у page.tsx). */
@@ -124,6 +128,8 @@ export interface LessonRows {
   errors: ReadonlyArray<Omit<TypicalError, 'examples'> & { examples: unknown }>;
   /** lessons.external_links (M35, сирий jsonb); необов'язково: немає колонки чи збій — урок без картки */
   externalLinks?: unknown;
+  /** Рядок reading_texts цього уроку (M37, сирий); необов'язково: немає колонки чи збій — урок без історії */
+  story?: unknown;
 }
 
 export type LessonItemIds = { lexemeIds: string[]; exerciseIds: string[]; grammarIds: string[] };
@@ -227,8 +233,9 @@ export function buildLessonContent(rows: LessonRows): LessonContent {
   );
 
   const nativeAudio = parseNativeAudio(rows.externalLinks);
+  const story = storyFrom(rows.story);
 
-  return { lesson, words, dialogues, grammar, exercises, pitfalls, ...(nativeAudio.length > 0 ? { nativeAudio } : {}) };
+  return { lesson, words, dialogues, grammar, exercises, pitfalls, ...(nativeAudio.length > 0 ? { nativeAudio } : {}), ...(story ? { story } : {}) };
 }
 
 /** Чи схожа офлайн-копія на вміст уроку (стара копія іншого формату — відкидаємо, а не ламаємо урок). */
@@ -246,6 +253,7 @@ export function isLessonContent(v: unknown): v is LessonContent {
     Array.isArray(c.grammar) &&
     Array.isArray(c.exercises) &&
     (c.pitfalls === undefined || Array.isArray(c.pitfalls)) &&
-    (c.nativeAudio === undefined || Array.isArray(c.nativeAudio))
+    (c.nativeAudio === undefined || Array.isArray(c.nativeAudio)) &&
+    (c.story === undefined || isLessonStory(c.story))
   );
 }

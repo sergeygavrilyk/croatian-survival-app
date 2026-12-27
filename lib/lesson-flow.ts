@@ -1,7 +1,7 @@
 /**
  * Сценарій уроку (екран components/LessonPlayer.tsx). Чиста логіка без БД; тести — lesson-flow.test.ts.
  *
- * Урок іде етапами: вступ → слова → діалоги → граматика (якщо є) → вправи → підсумок.
+ * Урок іде етапами: вступ → історія (лише в уроках з історією, lib/story.ts) → слова → діалоги → граматика (якщо є) → вправи → підсумок.
  * Вправи — від упізнавання до власного мовлення (вибір → вставити → написати → скласти →
  * аудіювання → прослухайте діалог чи оголошення → сказати вголос → написати повідомлення → перекажіть другу).
  * Неправильну вправу повторюємо один раз у кінці черги; письмо, переказ і «прослухайте діалог» — ні (людина вже бачила
@@ -10,7 +10,7 @@
 
 import { shuffled } from './random.ts';
 
-export type LessonStage = 'intro' | 'words' | 'dialogue' | 'grammar' | 'practice' | 'summary';
+export type LessonStage = 'intro' | 'story' | 'words' | 'dialogue' | 'grammar' | 'practice' | 'summary';
 
 export const EXERCISE_TYPES = [
   'multiple_choice',
@@ -29,9 +29,10 @@ export function isExerciseType(t: string): t is ExerciseType {
   return (EXERCISE_TYPES as readonly string[]).includes(t);
 }
 
-/** Етапи уроку: порожні пропускаємо (немає граматики — немає етапу «граматика»). */
-export function lessonStages(c: { words: number; dialogues: number; grammar: number; exercises: number }): LessonStage[] {
+/** Етапи уроку: порожні пропускаємо (немає граматики — немає етапу «граматика», немає історії — урок починається зі слів). */
+export function lessonStages(c: { story?: boolean; words: number; dialogues: number; grammar: number; exercises: number }): LessonStage[] {
   const stages: LessonStage[] = ['intro'];
+  if (c.story) stages.push('story');
   if (c.words > 0) stages.push('words');
   if (c.dialogues > 0) stages.push('dialogue');
   if (c.grammar > 0) stages.push('grammar');
@@ -143,9 +144,11 @@ export function practiceShare(state: PracticeState): number {
 
 // ---------------------------------------------------------------- час і смуга прогресу
 /** Орієнтовні хвилини на одиницю матеріалу. */
-const MINUTES = { intro: 0.5, word: 0.25, turn: 0.2, rule: 0.5, exercise: 0.5 } as const;
+const MINUTES = { intro: 0.5, storyWord: 0.02, word: 0.25, turn: 0.2, rule: 0.5, exercise: 0.5 } as const;
 
 export interface LessonSize {
+  /** Слів в історії уроку; немає історії — 0 чи без поля */
+  story?: number;
   words: number;
   /** Реплік у кожному діалозі */
   turns: readonly number[];
@@ -163,6 +166,7 @@ export function lessonProgress(size: LessonSize, at: { stage: LessonStage; scene
   const sum = (list: readonly number[]) => list.reduce((n, v) => n + v, 0);
   const parts: Array<[LessonStage, number]> = [
     ['intro', MINUTES.intro],
+    ['story', (size.story ?? 0) * MINUTES.storyWord],
     ['words', size.words * MINUTES.word],
     ['dialogue', sum(size.turns) * MINUTES.turn],
     ['grammar', size.rules * MINUTES.rule],

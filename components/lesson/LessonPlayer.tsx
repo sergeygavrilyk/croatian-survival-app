@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, CircleCheck, Clock, Hourglass, Languages, Mic, Sparkles, Target, X } from 'lucide-react';
 import Button from '@/components/ui/Button';
@@ -45,9 +45,14 @@ import { clearLessonReturn, hasLessonReturn } from '@/lib/native-audio';
 import { clearLessonPlace, placeKey, readLessonPlace, saveLessonPlace } from '@/lib/lesson-place';
 import { currentUserId } from '@/lib/offline-client';
 import { browserStorage, readOfflineRaw } from '@/lib/offline-copy';
+import { pictureForExercise, storyScreens } from '@/lib/story';
 import { cn } from '@/lib/ui';
 
 // Типи вмісту уроку й збирання з бази — lib/lesson-content.ts
+
+// Історія є лише в частині уроків — її код окремим файлом (межа ваги сторінки, lib/js-budget.ts); без мережі — з кешу застосунку
+const StoryStep = lazy(() => import('./StoryStep'));
+const StoryPictureCard = lazy(() => import('@/components/story/StoryPictureCard'));
 
 const noSubscribe = () => () => {};
 
@@ -66,6 +71,7 @@ type Shell = (children: React.ReactNode, footer?: React.ReactNode, width?: keyof
 
 const STAGE_LABEL: Record<LessonStage, string> = {
   intro: 'Вступ',
+  story: 'Історія',
   words: 'Слова',
   dialogue: 'Діалоги',
   grammar: 'Граматика',
@@ -76,6 +82,7 @@ const STAGE_LABEL: Record<LessonStage, string> = {
 /** Емодзі етапів (DESIGN_SYSTEM §3.4: емодзі — категорія, не кнопка). */
 const STAGE_EMOJI: Record<LessonStage, string> = {
   intro: '👋',
+  story: '📖',
   words: '📚',
   dialogue: '💬',
   grammar: '🧩',
@@ -90,7 +97,7 @@ const STAGE_EMOJI: Record<LessonStage, string> = {
 export type CompleteResult = Pick<CompleteLessonResult, 'addedToReview' | 'lessonWords' | 'streak'> | { queued: true } | void;
 
 /**
- * Урок повністю: вступ → слова → діалоги → граматика → вправи → святковий підсумок (~10–15 хв).
+ * Урок повністю: вступ → історія (якщо є) → слова → діалоги → граматика → вправи → святковий підсумок (~10–15 хв).
  * Порядок і черга вправ — lib/lesson-flow.ts. Збереження прогресу — onComplete (сторінка).
  */
 export default function LessonPlayer({
@@ -102,7 +109,8 @@ export default function LessonPlayer({
   onComplete: () => Promise<CompleteResult>;
 }) {
   const router = useRouter();
-  const { lesson, words, dialogues, grammar } = content;
+  const { lesson, words, dialogues, grammar, story } = content;
+  const storySteps = storyScreens(story);
   // письмо / переказ / «прослухайте діалог» без коректного завдання (стара офлайн-копія, помилка в даних) — пропускаємо, а не ламаємо урок
   const exercises = useMemo(
     () =>
@@ -117,8 +125,8 @@ export default function LessonPlayer({
   );
   const byId = useMemo(() => new Map(exercises.map((e) => [e.id, e])), [exercises]);
   const stages = useMemo(
-    () => lessonStages({ words: words.length, dialogues: dialogues.length, grammar: grammar.length, exercises: exercises.length }),
-    [words.length, dialogues.length, grammar.length, exercises.length],
+    () => lessonStages({ story: storySteps > 0, words: words.length, dialogues: dialogues.length, grammar: grammar.length, exercises: exercises.length }),
+    [storySteps, words.length, dialogues.length, grammar.length, exercises.length],
   );
 
   // Радісний стиль (DESIGN_SYSTEM §3.4): колір рівня уроку й емодзі теми модуля на всіх етапах
@@ -152,9 +160,9 @@ export default function LessonPlayer({
   const place = useMemo(
     () =>
       chosenStage === null && placeRaw
-        ? readLessonPlace(placeRaw, lesson.id, { stages, dialogues: dialogues.length, exerciseIds: exercises.map((e) => e.id) }, nowMs())
+        ? readLessonPlace(placeRaw, lesson.id, { stages, dialogues: dialogues.length, storyScreens: storySteps, exerciseIds: exercises.map((e) => e.id) }, nowMs())
         : null,
-    [chosenStage, placeRaw, lesson.id, stages, dialogues.length, exercises],
+    [chosenStage, placeRaw, lesson.id, stages, dialogues.length, storySteps, exercises],
   );
   useEffect(() => {
     if (chosenStage === null || chosenStage === 'intro') return;
@@ -211,9 +219,11 @@ export default function LessonPlayer({
   // Головна кнопка на всіх кроках — на тому самому місці, тож другий дотик подвійного натиску
   // не має перегортати ще один крок
   const steppedAtRef = useRef(0);
-  const goTo = (s: LessonStage) => {
+  /** Екранів на етапі: діалоги й історія («Хто є хто» — другий) гортаються всередині етапу */
+  const screensOf = (s: LessonStage) => (s === 'dialogue' ? dialogues.length : s === 'story' ? storySteps : 1);
+  const goTo = (s: LessonStage, screen = 0) => {
     steppedAtRef.current = nowMs();
-    setScene((v) => v ?? scene); // позначку прибираємо — діалог лишається той самий
+    setScene(screen);
     setStage(s);
     clearLessonReturn(browserStorage());
     if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
@@ -225,22 +235,24 @@ export default function LessonPlayer({
   };
   const next = () => {
     if (isDoubleTap(steppedAtRef.current, nowMs())) return;
-    if (stage === 'dialogue' && scene + 1 < dialogues.length) goToScene(scene + 1);
+    if (scene + 1 < screensOf(stage)) goToScene(scene + 1);
     else goTo(stages[Math.min(stageIndex + 1, stages.length - 1)]);
   };
   const back = () => {
     if (isDoubleTap(steppedAtRef.current, nowMs())) return;
-    if (stage === 'dialogue' && scene > 0) goToScene(scene - 1);
-    else goTo(stages[Math.max(stageIndex - 1, 0)]);
+    if (screensOf(stage) > 1 && scene > 0) goToScene(scene - 1);
+    else {
+      const previous = stages[Math.max(stageIndex - 1, 0)];
+      goTo(previous, Math.max(screensOf(previous) - 1, 0));
+    }
   };
 
   const resume = () => {
     if (!place) return;
     track('lesson_resumed', { lesson_id: lesson.id, level: lesson.level_code ?? undefined, kind: place.stage, count: practiceDone(place.practice) });
     setPractice(place.practice);
-    setScene(place.scene);
     setStreak(place.streak);
-    goTo(place.stage);
+    goTo(place.stage, place.scene);
   };
   // Урок збережено (або в черзі без мережі) — місце більше не потрібне; не вдалося — лишається, щоб спробувати ще
   const complete = async () => {
@@ -257,7 +269,6 @@ export default function LessonPlayer({
 
   const restart = () => {
     setPractice(newPractice());
-    setScene(0);
     setRound((r) => r + 1);
     setStreak(0);
     goTo('intro');
@@ -266,6 +277,7 @@ export default function LessonPlayer({
   // ---------------------------------------------------------------- шапка
   const progressValue = lessonProgress(
     {
+      story: story?.word_count ?? 0,
       words: words.length,
       turns: dialogues.map((d) => d.lines.length),
       rules: grammar.reduce((n, topic) => n + topic.rules.length, 0),
@@ -291,7 +303,10 @@ export default function LessonPlayer({
   const shell: Shell = (children, footer, width = 'normal') => (
     <div className="flex min-h-screen flex-col">
       {header(width)}
-      <main className={cn('mx-auto flex w-full flex-1 flex-col gap-4 px-4 py-5', STEP_WIDTH[width])}>{children}</main>
+      <main className={cn('mx-auto flex w-full flex-1 flex-col gap-4 px-4 py-5', STEP_WIDTH[width])}>
+        {story && stage !== 'intro' && stage !== 'summary' && <StageTabs stages={stages} current={stage} lv={lv} />}
+        {children}
+      </main>
       {footer && (
         <footer className={cn('sticky bottom-0 border-t border-line bg-canvas pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3', width === 'summary' && 'wide:hidden')}>
           <div className={cn('mx-auto flex flex-col gap-2 px-4', COLUMN)}>{footer}</div>
@@ -375,6 +390,17 @@ export default function LessonPlayer({
           Почати урок
         </Button>
       ),
+    );
+  }
+
+  // ---------------------------------------------------------------- історія
+  if (stage === 'story' && story) {
+    return shell(
+      <Suspense fallback={<p role="status" className="text-body text-ink-muted">Відкриваємо історію…</p>}>
+        <StoryStep key={scene} story={story} screen={scene} words={words} lessonId={lesson.id} levelCode={lesson.level_code} lv={lv} />
+      </Suspense>,
+      <StepButtons label={scene + 1 < storySteps ? 'Далі: хто є хто' : 'До слів уроку'} onNext={next} onBack={back} />,
+      'words',
     );
   }
 
@@ -494,6 +520,7 @@ export default function LessonPlayer({
   const current = stage === 'practice' && currentId ? byId.get(currentId) : undefined;
   if (current) {
     const retry = isRetry(practice);
+    const picture = pictureForExercise(story, current.id);
     const step = practiceStep(practice);
     const onNext = (outcome: PracticeOutcome, verdict?: string, details?: ListeningDetails) => {
       track('exercise_completed', {
@@ -529,6 +556,11 @@ export default function LessonPlayer({
             </p>
           )}
         </div>
+        {picture && (
+          <Suspense fallback={<div className="mx-auto aspect-3/2 w-full max-w-72 rounded-card bg-surface-muted md:max-w-sm" />}>
+            <StoryPictureCard picture={picture} bare />
+          </Suspense>
+        )}
         <LessonExercise
           key={`${current.id}:${round}`}
           exercise={current}
@@ -560,6 +592,28 @@ export default function LessonPlayer({
       backHref={lessonsHref(lesson.level_code)}
       onRestart={restart}
     />
+  );
+}
+
+/** Етапи уроку з історією — видно, де ви зараз. Це підказка, а не кнопки: етапи йдуть по черзі. */
+function StageTabs({ stages, current, lv }: { stages: readonly LessonStage[]; current: LessonStage; lv: LevelStyle }) {
+  return (
+    <ol className="flex flex-wrap gap-1 sm:gap-1.5" aria-label="Етапи уроку">
+      {stages
+        .filter((s) => s !== 'intro' && s !== 'summary')
+        .map((s) => (
+          <li
+            key={s}
+            aria-current={s === current ? 'step' : undefined}
+            className={cn(
+              'flex min-h-8 flex-auto items-center justify-center rounded-full px-1 text-caption',
+              s === current ? cn(lv.solid, 'font-semibold') : 'bg-surface-muted text-ink-muted',
+            )}
+          >
+            {STAGE_LABEL[s]}
+          </li>
+        ))}
+    </ol>
   );
 }
 

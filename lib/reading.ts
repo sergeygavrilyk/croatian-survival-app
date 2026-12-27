@@ -8,6 +8,7 @@
  *  - speechChunks: текст → шматки до 180 символів для озвучення (сервіс TTS не приймає довгих рядків).
  */
 
+import type { StoryImages } from './story.ts';
 import { labelChips, readLabels, type LexemeLabels } from './lexeme-labels.ts';
 import { isLevelCode, moduleTitle, nearestLowerLevel, type LevelCode } from './levels.ts';
 import type { EventProps } from './analytics.ts';
@@ -145,6 +146,8 @@ export interface ReadingText {
   questions: ReadingQuestion[];
   word_count: number;
   known_ratio: number | null;
+  /** Малюнки й «Хто є хто» (M37); лише в текстах, де вони є */
+  images?: StoryImages;
 }
 
 export type Segment = { text: string; word: string | null };
@@ -405,6 +408,11 @@ export function readingTextFrom(row: Record<string, unknown>): ReadingText {
   };
 }
 
+function isStoryImages(v: unknown): v is StoryImages {
+  const i = v as Partial<Record<keyof StoryImages, unknown>> | null;
+  return !!i && typeof i === 'object' && Array.isArray(i.pictures) && Array.isArray(i.people);
+}
+
 /** Чи схожа офлайн-копія на текст для читання (копію іншого формату відкидаємо). */
 export function isReadingText(v: unknown): v is ReadingText {
   if (!v || typeof v !== 'object') return false;
@@ -415,7 +423,8 @@ export function isReadingText(v: unknown): v is ReadingText {
     typeof t.title_hr === 'string' &&
     typeof t.body_hr === 'string' &&
     Array.isArray(t.glossary) &&
-    Array.isArray(t.questions)
+    Array.isArray(t.questions) &&
+    (t.images === undefined || isStoryImages(t.images))
   );
 }
 
