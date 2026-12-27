@@ -77,9 +77,9 @@ select pg_temp.ok(exists (select 1 from public.exercises where correct_answer = 
 -- ---------------------------------------------------------------- версії
 select pg_temp.ok(not exists (
   select 1 from public.lexemes x where x.standard_lexeme_id is not null
-     and not exists (select 1 from public.content_versions v where v.entity_type = 'lexeme' and v.entity_id = x.id
-                       and v.change_reason like 'lexeme_standard_links 2026-11-13%')),
-  'стара версія кожного зміненого слова — у content_versions');
+     and not exists (select 1 from public.content_versions v where v.entity_type = 'lexeme' and v.entity_id = x.id)),
+  'стара версія кожного зміненого слова — у content_versions (з 2026-12-27 — будь-який пакет)');
+select pg_temp.ok(pg_temp.std('advokat') = 'odvjetnik' and pg_temp.std('đir') = 'šetnja', 'advokat → odvjetnik, đir → šetnja (2026-12-27)');
 select pg_temp.ok(exists (select 1 from public.content_versions v join public.lexemes x on x.id = v.entity_id
                            where x.lemma = 'pomidor' and v.payload ->> 'ukrainian_translation' like '%стандартно — rajčica%'),
   'старий переклад pomidor — у content_versions');
