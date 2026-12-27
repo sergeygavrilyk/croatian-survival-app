@@ -21,8 +21,8 @@ create temp view e_words as
 select pg_temp.ok((select count(*) = 1 and bool_and(track = 'extra' and status = 'PUBLISHED' and title_ua = 'Модуль A2.15 — Європейський Союз'
   and description like '%не юридична порада%') from public.modules where level_code = 'A2' and order_index = 15),
   'A2.15 — один модуль, поза рівнем; в описі — що це не юридична порада');
-select pg_temp.ok((select count(*) = 7 and bool_and(title_ua like 'ЄС ' || order_index || ': %' and title_hr like 'EU ' || order_index || ': %'
-  and estimated_minutes = 20 and jsonb_array_length(objectives) >= 2) from e_lessons), '7 уроків «ЄС 1…7», по 20 хвилин');
+select pg_temp.ok((select count(*) = 7 and bool_and(title_ua !~ '[0-9]' and title_hr !~ '[0-9]'
+  and estimated_minutes = 20 and jsonb_array_length(objectives) >= 2) from e_lessons), '7 уроків, назви без номерів, по 20 хвилин');
 select pg_temp.ok((select array_agg(c order by n) from (select n, count(*) as c from e_words group by n) t) = array[27, 25, 24, 23, 22, 22, 21]::bigint[],
   'слів в уроках: 27 (усі країни ЄС), 25, 24, 23, 22, 22, 21');
 select pg_temp.ok((select count(distinct id) from e_words) = 164, 'слова в модулі не повторюються');
@@ -30,7 +30,7 @@ select pg_temp.ok(not exists (select 1 from e_words where status <> 'PUBLISHED')
 select pg_temp.ok((select array_agg(lemma order by lemma collate "C") from e_words where n = 1) = (select array_agg(c order by c collate "C") from unnest(array[
   'Austrija', 'Belgija', 'Bugarska', 'Cipar', 'Češka', 'Danska', 'Estonija', 'Finska', 'Francuska', 'Grčka', 'Hrvatska', 'Irska', 'Italija', 'Latvija',
   'Litva', 'Luksemburg', 'Mađarska', 'Malta', 'Nizozemska', 'Njemačka', 'Poljska', 'Portugal', 'Rumunjska', 'Slovačka', 'Slovenija', 'Španjolska', 'Švedska']) c),
-  '«ЄС 1» — рівно 27 країн ЄС');
+  '«Країни ЄС» — рівно 27 країн ЄС');
 select pg_temp.ok((select bool_and(req = 15 and opt = 2 and types = 7 and aud = 1 and gram = 1) from (
   select l.id, count(*) filter (where i.item_type = 'exercise' and i.required) as req,
          count(*) filter (where e.exercise_type in ('write_message', 'mediation') and not i.required) as opt,
@@ -41,7 +41,7 @@ select pg_temp.ok((select bool_and(req = 15 and opt = 2 and types = 7 and aud = 
   'кожен урок: 15 вправ 7 типів, «на слух», граматика, письмо й переказ (необов’язкові)');
 select pg_temp.ok(not exists (select 1 from e_lessons l join public.lesson_items i on i.lesson_id = l.id and i.item_type = 'exercise'
   join public.exercises e on e.id = i.item_id where e.status <> 'PUBLISHED'), 'усі вправи опубліковані');
--- «ЄС 6» і «ЄС 7» відкриваються після A2.8 і A2.12, решта — раніше: коротка відповідь «на слух» — лише з A2.8
+-- Уроки 6 і 7 відкриваються після A2.8 і A2.12, решта — раніше: коротка відповідь «на слух» — лише з A2.8
 select pg_temp.ok((select bool_and((select count(*) from jsonb_array_elements(e.task -> 'questions') q where q ? 'answer_text')
     = case when l.order_index >= 6 then 1 else 0 end) from e_lessons l join public.lesson_items i on i.lesson_id = l.id and i.item_type = 'exercise'
   join public.exercises e on e.id = i.item_id and e.exercise_type = 'listening_dialogue'), '«на слух»: коротка відповідь — лише в уроках 6 і 7');
@@ -55,10 +55,10 @@ select pg_temp.ok((select count(distinct w.id) = 10 and bool_and(m.level_code = 
     join public.lesson_items i on i.item_id = w.id and i.item_type = 'lexeme' join public.lessons l on l.id = i.lesson_id and l.status = 'PUBLISHED'
     join public.units u on u.id = l.unit_id join public.modules m on m.id = u.module_id
    where m.track = 'core'), 'зі слів рівнів — рівно 10, усі з A0');
-select pg_temp.ok((select count(*) = 115 and bool_and(cefr = 'A2' and status = 'PUBLISHED' and normalized !~ '[čćđšž]' and lemma !~ '[Ѐ-ӿ0-9]'
+select pg_temp.ok((select count(*) = 115 and bool_and(cefr = case when lemma in ('Češka', 'Slovačka', 'Rumunjska', 'Grčka') then 'A0' else 'A2' end and status = 'PUBLISHED' and normalized !~ '[čćđšž]' and lemma !~ '[Ѐ-ӿ0-9]'
   and ukrainian_translation ~ '[Ѐ-ӿ]' and jsonb_array_length(examples) = 1 and regionality = 'general' and register = 'standard'
   and (part_of_speech <> 'noun' or forms ? 'gender') and (part_of_speech <> 'verb' or forms ? 'aspect'))
-  from public.lexemes where source = 'claude_curriculum_a2_eu'), '115 нових слів: A2, рід / вид, приклад, мітки');
+  from public.lexemes where source = 'claude_curriculum_a2_eu'), '115 нових слів: A2 (4 країни — A0: їх тепер учить урок географії), рід / вид, приклад, мітки');
 select pg_temp.ok((select count(*) = 39 and bool_and(cefr = 'A2') from e_words w where source is distinct from 'claude_curriculum_a2_eu'
   and not exists (select 1 from public.lesson_items i join public.lessons l on l.id = i.lesson_id join public.units u on u.id = l.unit_id
     join public.modules m on m.id = u.module_id where i.item_id = w.id and m.track = 'core' and l.status = 'PUBLISHED')),
@@ -79,7 +79,8 @@ select pg_temp.ok(not exists (select 1 from public.assessments a join public.mod
   and not exists (select 1 from public.assessment_items i join e_lessons l on l.id = i.lesson_id), 'перевірки рівня не беруть завдань з модуля');
 
 set local role anon;
-select pg_temp.ok((select count(*) from public.lessons where title_ua like 'ЄС %' and level_code = 'A2') = 7, 'гість бачить уроки модуля');
+select pg_temp.ok((select count(*) from public.lessons l join public.units u on u.id = l.unit_id join public.modules m on m.id = u.module_id
+  where m.level_code = 'A2' and m.order_index = 15) = 7, 'гість бачить уроки модуля');
 reset role;
 
 select 'ALL TESTS PASSED' as result;

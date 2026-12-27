@@ -1,5 +1,7 @@
 import { createClient } from '@/utils/supabase/server';
 import ReadingScreen from '@/components/ReadingScreen';
+import type { StoryImages } from '@/lib/story';
+import { parseStoryImages } from '@/lib/story-data';
 import {
   READING_TEXT_COLUMNS, glossaryLemmas, readingTextFrom, withGlossaryLabels, type GlossaryLexemeRow, type ReadingText,
 } from '@/lib/reading';
@@ -24,16 +26,17 @@ export default async function ReadingTextPage({ params }: { params: Promise<{ id
 async function loadText(id: string): Promise<{ text: ReadingText | null; notFound: boolean }> {
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase
-      .from('reading_texts')
-      .select(READING_TEXT_COLUMNS)
-      .eq('id', id)
-      .eq('status', 'PUBLISHED')
-      .maybeSingle();
+    const [{ data, error }, imagesRes] = await Promise.all([
+      supabase.from('reading_texts').select(READING_TEXT_COLUMNS).eq('id', id).eq('status', 'PUBLISHED').maybeSingle(),
+      // Малюнки (M37) — окремо: немає колонки чи збій — текст відкривається без них
+      supabase.from('reading_texts').select('images').eq('id', id).eq('status', 'PUBLISHED').maybeSingle(),
+    ]);
     if (error) throw error;
     if (!data) return { text: null, notFound: true };
     const text = readingTextFrom(data as Record<string, unknown>);
-    return { text: { ...text, glossary: await labelGlossary(supabase, text.glossary) }, notFound: false };
+    const images: StoryImages = parseStoryImages(imagesRes.error ? null : (imagesRes.data as { images?: unknown } | null)?.images);
+    const hasImages = images.pictures.length + images.people.length > 0;
+    return { text: { ...text, glossary: await labelGlossary(supabase, text.glossary), ...(hasImages ? { images } : {}) }, notFound: false };
   } catch (err) {
     console.error('Помилка завантаження тексту:', err instanceof Error ? err.message : err);
     return { text: null, notFound: false };

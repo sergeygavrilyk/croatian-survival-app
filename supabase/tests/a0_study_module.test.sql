@@ -1,5 +1,5 @@
 -- =====================================================================
--- Тест пакета 20261225_a0_study_module.sql: модуль A0.13 «Učenje: prvi koraci» — поза рівнем, 5 уроків, фрази, тексти.
+-- Тест пакета 20261225_a0_study_module.sql: модуль A0.13 «Učenje: prvi koraci» — поза рівнем, 7 уроків (6 і 7 — географія, пакет 20270101_2_a0_geography.sql), фрази, тексти.
 -- БЕЗПЕЧНО для робочої бази: одна транзакція, у кінці ROLLBACK. Успіх: «ALL TESTS PASSED».
 -- =====================================================================
 begin;
@@ -20,11 +20,11 @@ create temp view w_words as
 
 select pg_temp.ok((select count(*) = 1 and bool_and(track = 'extra' and status = 'PUBLISHED' and title_ua like 'Модуль A0.13 — %')
   from public.modules where level_code = 'A0' and order_index = 13), 'A0.13 — один модуль, поза рівнем');
-select pg_temp.ok((select count(*) = 5 and bool_and(title_ua like 'Навчання ' || order_index || ': %' and title_hr like 'Učenje ' || order_index || ': %'
-  and estimated_minutes = 15 and jsonb_array_length(objectives) >= 2) from w_lessons), '5 уроків «Навчання 1…5», по 15 хвилин');
-select pg_temp.ok((select array_agg(c order by n) from (select n, count(*) as c from w_words group by n) t) = array[20, 22, 21, 21, 22]::bigint[],
-  'слів в уроках: 20, 22, 21, 21, 22');
-select pg_temp.ok((select count(distinct id) from w_words) = 106, 'слова в модулі не повторюються');
+select pg_temp.ok((select count(*) = 7 and bool_and(title_ua like 'Навчання ' || order_index || ': %' and title_hr like 'Učenje ' || order_index || ': %'
+  and estimated_minutes = 15 and jsonb_array_length(objectives) >= 2) from w_lessons), '7 уроків «Навчання 1…7», по 15 хвилин');
+select pg_temp.ok((select array_agg(c order by n) from (select n, count(*) as c from w_words group by n) t) = array[20, 22, 21, 21, 22, 24, 20]::bigint[],
+  'слів в уроках: 20, 22, 21, 21, 22, 24, 20');
+select pg_temp.ok((select count(distinct id) from w_words) = 150, 'слова в модулі не повторюються');
 select pg_temp.ok(not exists (select 1 from w_words where status <> 'PUBLISHED'), 'усі слова опубліковані');
 select pg_temp.ok((select bool_and(req = 15 and opt = 2 and types = 6 and gram = 1) from (
   select l.id, count(*) filter (where i.item_type = 'exercise' and i.required) as req,
@@ -33,11 +33,11 @@ select pg_temp.ok((select bool_and(req = 15 and opt = 2 and types = 6 and gram =
     from w_lessons l join public.lesson_items i on i.lesson_id = l.id
     left join public.exercises e on i.item_type = 'exercise' and e.id = i.item_id group by l.id) t),
   'кожен урок: 15 вправ 6 типів, граматика, письмо й переказ (необов’язкові)');
-select pg_temp.ok((select count(*) = 10 and bool_and(situation = 'education' and turns between 6 and 8 and own >= 2) from (
+select pg_temp.ok((select count(*) = 14 and bool_and(situation = 'education' and turns between 6 and 8 and own >= 2) from (
   select c.id, c.situation, count(*) as turns, count(*) filter (where t.speaker_name in ('Daša', 'Darja')) as own
     from w_lessons l join public.conversations c on c.lesson_id = l.id and c.status = 'PUBLISHED'
     join public.conversation_turns t on t.conversation_id = c.id group by c.id) t),
-  '10 діалогів ситуації «Навчання» по 6–8 реплік; у ролі учня — щонайменше 2');
+  '14 діалогів ситуації «Навчання» по 6–8 реплік; у ролі учня — щонайменше 2');
 
 select pg_temp.ok((select count(*) = 77 and bool_and(cefr = 'A0' and status = 'PUBLISHED' and normalized !~ '[čćđšž]' and lemma !~ '[Ѐ-ӿ]'
   and ukrainian_translation ~ '[Ѐ-ӿ]' and jsonb_array_length(examples) between 1 and 2 and regionality = 'general'
@@ -60,7 +60,7 @@ select pg_temp.ok(not exists (select 1 from public.assessments a join public.mod
   and not exists (select 1 from public.assessment_items i join w_lessons l on l.id = i.lesson_id), 'перевірки рівня не беруть завдань з модуля');
 
 set local role anon;
-select pg_temp.ok((select count(*) from public.lessons where title_ua like 'Навчання %' and level_code = 'A0') = 5, 'гість бачить уроки модуля');
+select pg_temp.ok((select count(*) from public.lessons where title_ua like 'Навчання %' and level_code = 'A0') = 7, 'гість бачить уроки модуля');
 reset role;
 
 select 'ALL TESTS PASSED' as result;

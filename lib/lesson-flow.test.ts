@@ -11,6 +11,8 @@ test('урок: етапи без порожніх частин', () => {
     ['intro', 'words', 'dialogue', 'grammar', 'practice', 'summary']);
   assert.deepEqual(lessonStages({ words: 3, dialogues: 1, grammar: 0, exercises: 0 }),
     ['intro', 'words', 'dialogue', 'summary']);
+  assert.deepEqual(lessonStages({ story: true, words: 10, dialogues: 2, grammar: 1, exercises: 12 }),
+    ['intro', 'story', 'words', 'dialogue', 'grammar', 'practice', 'summary']);
 });
 
 test('урок: вправи від упізнавання до мовлення, невідомі типи пропускаємо', () => {
@@ -72,6 +74,9 @@ test('урок: смуга — за часом етапів, перша впра
   const start = startPractice(ids);
   const at = (stage: Parameters<typeof lessonProgress>[1]['stage'], scene = 0, practice = start) => lessonProgress(size, { stage, scene, practice });
   assert.deepEqual([at('intro'), at('words'), at('dialogue'), at('dialogue', 1), at('grammar'), at('practice'), at('summary')], [0, 3, 30, 36, 43, 54, 100]);
+  // історія — перед словами; урок без неї — як був
+  const story = (stage: Parameters<typeof lessonProgress>[1]['stage']) => lessonProgress({ ...size, story: 130 }, { stage, scene: 0, practice: start });
+  assert.deepEqual([story('intro'), story('story'), story('words')], [0, 2, 15]);
   // без граматики — теж не «майже кінець»
   assert.equal(lessonProgress({ ...size, rules: 0 }, { stage: 'practice', scene: 0, practice: start }), 48);
   assert.equal(lessonProgress({ words: 0, turns: [], rules: 0, exercises: 0 }, { stage: 'intro', scene: 0, practice: startPractice([]) }), 0);

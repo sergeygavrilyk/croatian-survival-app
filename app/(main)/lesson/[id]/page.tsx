@@ -8,6 +8,7 @@ import { buildLessonContent, lessonItemIds, pitfallsFilter, type LessonContent, 
 export const metadata = { title: 'Урок · Croatia survival' };
 export const dynamic = 'force-dynamic';
 
+const STORY_COLUMNS = 'id, title_ua, title_hr, body_hr, body_ua, glossary, word_count, images';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -26,7 +27,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
 async function loadLesson(lessonId: string): Promise<{ content: LessonContent | null; notFound: boolean; adultLocked?: boolean }> {
   try {
     const supabase = await createClient();
-    const [lessonRes, itemsRes, conversationsRes, linksRes] = await Promise.all([
+    const [lessonRes, itemsRes, conversationsRes, linksRes, storyRes] = await Promise.all([
       supabase
         .from('lessons')
         .select('id, title_ua, title_hr, level_code, objectives, estimated_minutes, unit_id')
@@ -42,9 +43,12 @@ async function loadLesson(lessonId: string): Promise<{ content: LessonContent | 
         .order('order_index', { ascending: true }),
       // «Послухати носія» (M35) — окремим запитом: немає колонки чи збій — урок відкривається без картки
       supabase.from('lessons').select('external_links').eq('id', lessonId).eq('status', 'PUBLISHED').maybeSingle(),
+      // Історія уроку (M37) — теж окремо: немає колонки чи збій — урок починається зі слів
+      supabase.from('reading_texts').select(STORY_COLUMNS).eq('lesson_id', lessonId).eq('status', 'PUBLISHED').maybeSingle(),
     ]);
     for (const r of [lessonRes, itemsRes, conversationsRes]) if (r.error) throw r.error;
     if (!lessonRes.data) return { content: null, notFound: true };
+    if (storyRes.error) console.warn('Історія уроку не завантажилась:', storyRes.error.message);
     if (linksRes.error) console.warn('Посилання на записи не завантажились:', linksRes.error.message);
 
     const items = (itemsRes.data ?? []) as LessonRows['items'];
@@ -141,6 +145,7 @@ async function loadLesson(lessonId: string): Promise<{ content: LessonContent | 
       errors: errorsRes.error ? [] : ((errorsRes.data ?? []) as LessonRows['errors']),
       module: moduleRow ?? null,
       externalLinks: linksRes.error ? null : (linksRes.data as { external_links?: unknown } | null)?.external_links,
+      story: storyRes.error ? null : storyRes.data,
     });
     return { content, notFound: false };
   } catch (err) {

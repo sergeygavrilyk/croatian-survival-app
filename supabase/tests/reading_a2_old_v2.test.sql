@@ -15,7 +15,7 @@ create temp view a2_texts as select * from public.reading_texts where cefr = 'A2
 create temp view a2_rewritten as
   select * from a2_texts where code in ('RD-A2-007', 'RD-A2-008', 'RD-A2-010', 'RD-A2-013', 'RD-A2-018', 'RD-A2-019');
 
-select pg_temp.ok((select count(*) from a2_texts) = 60, 'A2: 60 опублікованих текстів (56 + 2 під мету «Навчання», 20261226, + 2 модуля A2.15, 20261231)');
+select pg_temp.ok((select count(*) from a2_texts) = 61, 'A2: 61 опублікований текст (56 + 2 під мету «Навчання», 20261226, + 2 модуля A2.15, 20261231, + 1 історія уроку, 20270101)');
 select pg_temp.ok((select count(*) from a2_texts where known_ratio < 0.9 or known_ratio is null) = 0,
   'A2: у кожному тексті ≥ 90 % знайомих слів (уроки A0–A1 і A2 до модуля тексту)');
 select pg_temp.ok((select count(*) from (select module_order from a2_texts group by module_order

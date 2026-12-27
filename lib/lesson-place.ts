@@ -96,14 +96,14 @@ function validPractice(v: unknown, exerciseIds: readonly string[]): v is Practic
 export function readLessonPlace(
   raw: string | null | undefined,
   lessonId: string,
-  lesson: { stages: readonly LessonStage[]; dialogues: number; exerciseIds: readonly string[] },
+  lesson: { stages: readonly LessonStage[]; dialogues: number; /** Екранів історії (lib/story.ts) */ storyScreens?: number; exerciseIds: readonly string[] },
   now: number,
 ): LessonPlace | null {
   const p: Partial<StoredPlace> | undefined = readAll(raw)[lessonId];
   if (!p || typeof p !== 'object' || typeof p.at !== 'number' || now - p.at > PLACE_TTL_MS) return null;
   const { stage, scene, practice, streak } = p;
   if (!stage || (stage as LessonStage) === 'intro' || !lesson.stages.includes(stage)) return null;
-  if (typeof scene !== 'number' || !Number.isInteger(scene) || scene < 0 || scene >= Math.max(lesson.dialogues, 1)) return null;
+  if (typeof scene !== 'number' || !Number.isInteger(scene) || scene < 0 || scene >= Math.max(stage === 'story' ? (lesson.storyScreens ?? 1) : lesson.dialogues, 1)) return null;
   if (!validPractice(practice, lesson.exerciseIds)) return null;
   if (stage === 'practice' && practice.queue.length === 0) return null;
   if (stage === 'summary' && practice.queue.length > 0) return null;

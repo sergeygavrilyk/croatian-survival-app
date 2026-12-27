@@ -581,6 +581,41 @@ test('«Типові помилки»: список з поясненнями �
   await expect(page.getByRole('button', { name: /^Рід/, pressed: true })).toBeVisible();
 });
 
+test('урок з історією: текст із малюнком → «Хто є хто» → слова; «Назад» і «Продовжити» повертають туди ж', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/lesson/c53cefd4-64e0-57f1-a507-9fd2189b760f'); // A2.15 «Історія створення ЄС»
+  await page.getByRole('button', { name: /^(Почати урок|Почати спочатку)$/ }).click();
+  const tabs = page.getByRole('list', { name: 'Етапи уроку' });
+  await expect(tabs.or(page.getByRole('heading', { name: 'Слова уроку' }))).toBeVisible();
+  test.skip(!(await tabs.isVisible()), 'історії ще немає в базі: пакет M37 чекає на запуск');
+
+  await expect(tabs.locator('[aria-current="step"]')).toHaveText('Історія');
+  await expect(page.locator('main figure img').first()).toHaveJSProperty('complete', true);
+  expect(await page.locator('main figure img').first().evaluate((i: HTMLImageElement) => i.naturalWidth), 'малюнок завантажився').toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'не ширше за екран').toBeLessThanOrEqual(0);
+  // Вкладки — в один рядок і на найвужчому телефоні
+  const tops = await tabs.getByRole('listitem').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
+
+  await page.getByRole('button', { name: 'ugljen', exact: true }).first().click();
+  const sheet = page.getByRole('dialog', { name: 'Слово «ugljen»' });
+  await expect(sheet).toBeInViewport();
+  await sheet.getByRole('button', { name: 'Закрити переклад' }).click();
+
+  await page.getByRole('button', { name: 'Далі: хто є хто' }).click();
+  await expect(page.getByRole('heading', { name: 'Robert Schuman' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Ви зупинилися тут: історія')).toBeVisible();
+  await page.getByRole('button', { name: 'Продовжити', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Хто є хто' })).toBeVisible();
+  await page.waitForTimeout(400); // другий дотик одразу після кроку вважається випадковим
+  await page.getByRole('button', { name: 'До слів уроку' }).click();
+  await expect(page.getByRole('heading', { name: 'Слова уроку' })).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.getByRole('button', { name: 'Назад', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Хто є хто' })).toBeVisible();
+});
+
 test('місце в уроці: закрили посеред вправ — «Продовжити» з тієї самої вправи, «Почати спочатку» — зі слів', async ({ page }) => {
   test.slow();
   const lessonUrl = `/lesson/${TEST_LESSON_ID}`;
