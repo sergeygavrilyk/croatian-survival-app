@@ -133,8 +133,8 @@ test('матеріал практики: свій рівень — лише пр
 
 test('номер уроку з назви', () => {
   assert.equal(lessonNumber('Урок 12: Ким ви працюєте?'), 'урок 12');
-  assert.equal(lessonNumber('Робота 1: Хто є хто на роботі'), 'урок «Робота 1»');
-  assert.equal(lessonNumber('Повторення'), 'Повторення');
+  assert.equal(lessonNumber('Хто є хто на роботі'), 'урок «Хто є хто на роботі»');
+  assert.equal(lessonNumber('Карта: море, гори, річки'), 'урок «Карта: море, гори, річки»');
 });
 
 const item = (key: string, rank: number): PracticeItem => ({ key, kind: parsePracticeKey(key)!.kind, rank, title: key, minutes: 2 });
