@@ -112,7 +112,7 @@ export function answerCurrent(state: PracticeState, outcome: PracticeOutcome, al
   return { ...state, queue: rest };
 }
 
-/** Скільки різних вправ уже закрито (для смуги прогресу). */
+/** Скільки різних вправ уже закрито. */
 export function practiceDone(state: PracticeState): number {
   return state.total - new Set(state.queue).size;
 }
@@ -120,6 +120,63 @@ export function practiceDone(state: PracticeState): number {
 /** Чи поточна вправа — повтор після помилки. */
 export function isRetry(state: PracticeState): boolean {
   return state.queue.length > 0 && state.retried.includes(state.queue[0]);
+}
+
+/**
+ * Лічильник над вправою. Після помилки теж рухається: вправа вже була, а повтор рахуємо окремо —
+ * «Вправа 5 з 17», потім «Повтор 1 з 3».
+ */
+export function practiceStep(state: PracticeState): { retry: boolean; number: number; of: number } {
+  if (isRetry(state)) {
+    const of = state.retried.length;
+    return { retry: true, number: of - state.queue.length + 1, of };
+  }
+  const ahead = state.queue.filter((id) => !state.retried.includes(id)).length;
+  return { retry: false, number: Math.min(state.total - ahead + 1, state.total), of: state.total };
+}
+
+/** Яку частину вправ пройдено, 0–1: відповіді / (вправи + повтори). Кожна відповідь, навіть неправильна, додає. */
+export function practiceShare(state: PracticeState): number {
+  const answersNeeded = state.total + state.retried.length;
+  return answersNeeded > 0 ? (answersNeeded - state.queue.length) / answersNeeded : 1;
+}
+
+// ---------------------------------------------------------------- час і смуга прогресу
+/** Орієнтовні хвилини на одиницю матеріалу. */
+const MINUTES = { intro: 0.5, word: 0.25, turn: 0.2, rule: 0.5, exercise: 0.5 } as const;
+
+export interface LessonSize {
+  words: number;
+  /** Реплік у кожному діалозі */
+  turns: readonly number[];
+  /** Правил граматики */
+  rules: number;
+  exercises: number;
+}
+
+/**
+ * Смуга прогресу уроку, 0–100: етап займає стільки, скільки приблизно триває (не «кожен етап порівну»),
+ * тож на першій вправі видно, що попереду ще близько половини уроку.
+ */
+export function lessonProgress(size: LessonSize, at: { stage: LessonStage; scene: number; practice: PracticeState }): number {
+  if (at.stage === 'summary') return 100;
+  const sum = (list: readonly number[]) => list.reduce((n, v) => n + v, 0);
+  const parts: Array<[LessonStage, number]> = [
+    ['intro', MINUTES.intro],
+    ['words', size.words * MINUTES.word],
+    ['dialogue', sum(size.turns) * MINUTES.turn],
+    ['grammar', size.rules * MINUTES.rule],
+    ['practice', size.exercises * MINUTES.exercise],
+  ];
+  const index = parts.findIndex(([stage]) => stage === at.stage);
+  const before = sum(parts.slice(0, index).map(([, minutes]) => minutes));
+  const inside =
+    at.stage === 'dialogue'
+      ? sum(size.turns.slice(0, at.scene)) * MINUTES.turn
+      : at.stage === 'practice'
+        ? parts[index][1] * practiceShare(at.practice)
+        : 0;
+  return Math.round(((before + inside) / sum(parts.map(([, minutes]) => minutes))) * 100);
 }
 
 // ---------------------------------------------------------------- дрібниці для екрана
@@ -194,7 +251,7 @@ export function isDoubleTap(steppedAt: number, now: number): boolean {
   return steppedAt > 0 && now >= steppedAt && now - steppedAt < DOUBLE_TAP_MS;
 }
 
-/** Орієнтовна тривалість, якщо в уроці її не вказано: ~1 хв на 2 слова, діалог, вправу. */
+/** Орієнтовна тривалість, якщо в уроці її не вказано. */
 export function estimateMinutes(c: { words: number; turns: number; exercises: number }): number {
-  return Math.max(5, Math.round(c.words * 0.25 + c.turns * 0.2 + c.exercises * 0.5));
+  return Math.max(5, Math.round(c.words * MINUTES.word + c.turns * MINUTES.turn + c.exercises * MINUTES.exercise));
 }
