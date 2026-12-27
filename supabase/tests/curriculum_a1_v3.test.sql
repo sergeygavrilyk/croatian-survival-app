@@ -96,8 +96,9 @@ select pg_temp.ok(pg_temp.n($q$select 1 from public.lessons where id = '12012395
   and title_ua = 'Урок 30: Куди йдемо? Kamo чи gdje?' and status = 'PUBLISHED'$q$) = 1, 'новий урок «Куди йдемо?» — урок 30');
 select pg_temp.ok(pg_temp.n($q$select 1 from public.grammar_topics g where g.cefr = 'A1' and g.status = 'PUBLISHED'
   and g.title_ua in ('Kamo? і Gdje?: u grad — u gradu', 'Орудний відмінок: autobusom, s prijateljem')
-  and (select count(*) from public.grammar_rules r where r.topic_id = g.id and jsonb_array_length(r.examples) >= 4) = 4$q$) = 2,
-  'нові теми «Kamo? і Gdje?» і «Орудний відмінок» (по 4 правила)');
+  and (select count(*) from public.grammar_rules r where r.topic_id = g.id and jsonb_array_length(r.examples) >= 4)
+    = case when g.title_ua like 'Орудний%' then 5 else 4 end$q$) = 2,
+  'нові теми «Kamo? і Gdje?» (4 правила) і «Орудний відмінок» (5: з 2026-12-27 — ще прикметник)');
 select pg_temp.ok(pg_temp.n($q$select 1 from public.lessons l join public.lesson_grammar lg on lg.lesson_id = l.id
   join public.grammar_topics g on g.id = lg.grammar_topic_id
   where l.id = '0ef458c5-53cf-530a-99cf-4ccd6e0132e5' and g.title_ua like 'Орудний%'$q$) = 1,
@@ -178,10 +179,10 @@ select pg_temp.ok(pg_temp.n($q$select 1 from public.lessons where status = 'PUBL
   and title_ua in ('Урок 88: Плани на відпустку', 'Урок 90: Далмація: Задар', 'Урок 93: Дикі тварини')$q$) = 3,
   'нові уроки A1.10 — 88, 90 і 93 (Далмація одразу після «Краї Хорватії»; з 2026-11-17 — +1)');
 select pg_temp.ok(pg_temp.n($q$select 1 from public.grammar_rules r join public.grammar_topics g on g.id = r.topic_id
-  where g.cefr = 'A1' and g.status = 'PUBLISHED' and g.title_ua = 'Майбутній час: ići ću, bit će' and jsonb_array_length(r.examples) >= 4$q$) = 4
+  where g.cefr = 'A1' and g.status = 'PUBLISHED' and g.title_ua = 'Майбутній час: ići ću, bit će' and jsonb_array_length(r.examples) >= 4$q$) = 5
   and pg_temp.n($q$select 1 from public.grammar_rules r join public.grammar_topics g on g.id = r.topic_id
   where g.cefr = 'A1' and g.title_ua = 'Ступені порівняння' and r.title_ua = 'Najljepši u…, jedan od najljepših'$q$) = 1,
-  'нова тема «Майбутній час» (4 правила), правило «jedan od najljepših»');
+  'нова тема «Майбутній час» (5 правил: з 2026-12-27 — ще se), правило «jedan od najljepših»');
 
 -- ---------------------------------------------------------------- модуль A1.11
 select pg_temp.ok(pg_temp.n($q$select 1 from public.lessons l join v3_lessons v on v.id = l.id
