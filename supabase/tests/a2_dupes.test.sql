@@ -34,12 +34,13 @@ create or replace function pg_temp.les() returns table (lid uuid, n int) languag
 $$;
 
 -- ---------------------------------------------------------------- нумерація і модуль A2.11
-select pg_temp.ok(pg_temp.n($q$select 1 from public.lessons where level_code = 'A2' and status = 'PUBLISHED'$q$) = 87
+select pg_temp.ok(pg_temp.n($q$select 1 from public.lessons l join public.units u on u.id = l.unit_id join public.modules m on m.id = u.module_id
+      where l.level_code = 'A2' and l.status = 'PUBLISHED' and m.track = 'core'$q$) = 87
   and pg_temp.n($q$select 1 from (select l.title_ua, l.title_hr, row_number() over (order by m.order_index, u.order_index, l.order_index) n
        from public.lessons l join public.units u on u.id = l.unit_id join public.modules m on m.id = u.module_id
-      where m.level_code = 'A2' and l.status = 'PUBLISHED') t
+      where m.level_code = 'A2' and m.track = 'core' and l.status = 'PUBLISHED') t
      where t.title_ua !~ ('^Урок ' || t.n || ':') or t.title_hr !~ ('^Lekcija ' || t.n || ':')$q$) = 0,
-  'уроків A2 — 87 (було 86), номери 1…87 українською й хорватською без пропусків');
+  'уроків рівня A2 — 87 (було 86; без модулів поза рівнем), номери 1…87 українською й хорватською без пропусків');
 select pg_temp.ok(pg_temp.n($q$select 1 from public.lessons where unit_id = '3fbc4d9b-4366-5f0f-b785-eb3f750240be' and status = 'PUBLISHED'
        and (order_index, title_ua) in ((4, 'Урок 69: Загреб і Загор’є'), (5, 'Урок 70: Далмація: Задар і околиці'),
             (6, 'Урок 71: Звичаї й етикет: як поводитися'), (7, 'Урок 72: Клапа, тамбурица й спадщина ЮНЕСКО'))$q$) = 4

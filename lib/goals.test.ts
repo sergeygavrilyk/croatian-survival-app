@@ -48,6 +48,9 @@ test('модулі під мету: поза перевірками рівня, 
   assert.equal(goalTrack('study', 'A0')?.module, 13);
   assert.equal(goalTrack('documents', 'A0')?.module, 14);
   assert.deepEqual(goalTrack('documents', 'A0')?.after, [2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.equal(goalTrack('study', 'A2')?.module, 15);
+  assert.deepEqual(goalTrack('study', 'A2')?.after, [1, 2, 3, 4, 6, 8, 12]);
+  assert.equal(goalTrack('study', 'A1'), null);
   assert.equal(goalTrack('documents', 'A1'), null);
   assert.equal(goalTrack('work', 'A1'), null);
   assert.equal(goalTrack('travel', 'A0'), null);

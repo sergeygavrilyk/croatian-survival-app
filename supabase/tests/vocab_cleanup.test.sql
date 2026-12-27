@@ -45,7 +45,9 @@ select pg_temp.ok((select forms -> 'present' ->> '1s' from public.lexemes where 
 select pg_temp.ok(pg_temp.n($q$select 1 from public.lexemes x where x.status = 'DEPRECATED' and lower(x.lemma) = 'obaveza'
   and not exists (select 1 from public.content_versions v where v.entity_type = 'lexeme' and v.entity_id = x.id)$q$) = 0,
   'стара версія obaveza — у content_versions');
-select pg_temp.ok(pg_temp.n($q$select lesson_id from lw group by 1 having count(*) > 25$q$) = 0, 'в уроці ≤ 25 слів');
+select pg_temp.ok(pg_temp.n($q$select lesson_id from lw where title_ua <> 'ЄС 1: Країни ЄС' group by 1 having count(*) > 25$q$) = 0
+  and pg_temp.n($q$select 1 from lw where title_ua = 'ЄС 1: Країни ЄС'$q$) = 27,
+  'в уроці ≤ 25 слів; «ЄС 1: Країни ЄС» — рівно 27: усі країни ЄС (рішення 2026-12-27)');
 
 select 'ALL TESTS PASSED' as result;
 rollback;

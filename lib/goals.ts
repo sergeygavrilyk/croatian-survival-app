@@ -32,7 +32,7 @@ export interface GoalTrack {
 
 export const GOAL_TRACKS: Partial<Record<LearningGoal, Partial<Record<LevelCode, GoalTrack>>>> = {
   work: { A0: { module: 12, after: [2, 3, 4, 5, 6] } },
-  study: { A0: { module: 13, after: [2, 3, 4, 5, 6] } },
+  study: { A0: { module: 13, after: [2, 3, 4, 5, 6] }, A2: { module: 15, after: [1, 2, 3, 4, 6, 8, 12] } },
   documents: { A0: { module: 14, after: [2, 3, 4, 5, 6, 7, 8, 9] } },
 };
 
