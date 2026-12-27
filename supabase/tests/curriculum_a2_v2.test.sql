@@ -23,15 +23,15 @@ create temp view a2_lessons as
   select l.id, l.title_ua, l.title_hr, m.order_index as mo,
          row_number() over (order by m.order_index, u.order_index, l.order_index) as n
     from public.lessons l join public.units u on u.id = l.unit_id join public.modules m on m.id = u.module_id
-   where m.level_code = 'A2' and l.status = 'PUBLISHED';
+   where m.level_code = 'A2' and m.track = 'core' and l.status = 'PUBLISHED';
 
 -- ---------------------------------------------------------------- структура
-select pg_temp.ok(pg_temp.n($q$select 1 from public.modules where level_code = 'A2' and status = 'PUBLISHED'$q$) = 14,
-  'A2: рівно 14 опублікованих модулів');
-select pg_temp.ok(pg_temp.n($q$select 1 from public.modules where level_code = 'A2' and status = 'PUBLISHED'
+select pg_temp.ok(pg_temp.n($q$select 1 from public.modules where level_code = 'A2' and track = 'core' and status = 'PUBLISHED'$q$) = 14,
+  'рівень A2: рівно 14 опублікованих модулів (без модулів поза рівнем)');
+select pg_temp.ok(pg_temp.n($q$select 1 from public.modules where level_code = 'A2' and track = 'core' and status = 'PUBLISHED'
   and (title_ua not like 'Модуль A2.' || order_index || ' — %' or order_index not between 1 and 14)$q$) = 0,
   'модулі A2 пронумеровано 1–14, назва «Модуль A2.N — …»');
-select pg_temp.ok(pg_temp.n($q$select 1 from a2_lessons$q$) = 87, 'A2: рівно 87 опублікованих уроків (86 + новий урок A2.11, рішення 2026-11-17)');
+select pg_temp.ok(pg_temp.n($q$select 1 from a2_lessons$q$) = 87, 'рівень A2: рівно 87 опублікованих уроків (без модулів поза рівнем; 86 + новий урок A2.11, рішення 2026-11-17)');
 select pg_temp.ok(pg_temp.n($q$select 1 from a2_lessons where title_ua not like 'Урок ' || n || ':%' or title_hr not like 'Lekcija ' || n || ':%'$q$) = 0,
   'назви уроків A2 пронумеровано підряд: «Урок 1» … «Урок 87»');
 select pg_temp.ok(pg_temp.n($q$select mo from a2_lessons group by mo
@@ -124,7 +124,7 @@ select pg_temp.ok(pg_temp.n($q$select 1 from public.assessment_items i join publ
 
 -- ---------------------------------------------------------------- що бачить гість
 set local role anon;
-select pg_temp.ok(pg_temp.n($q$select 1 from public.modules where level_code = 'A2'$q$) = 14, 'гість бачить 14 модулів A2');
+select pg_temp.ok(pg_temp.n($q$select 1 from public.modules where level_code = 'A2' and track = 'core'$q$) = 14, 'гість бачить 14 модулів рівня A2');
 select pg_temp.ok(pg_temp.n($q$select 1 from public.assessments where cefr = 'A2' and kind in ('module', 'mid', 'final')$q$) = 16,
   'гість бачить 16 перевірок A2');
 reset role;
