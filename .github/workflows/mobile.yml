@@ -25,6 +25,7 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
       SYSTEM_IMAGE: system-images;android-36;google_apis;x86_64
+      ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -67,11 +68,14 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
           (yes || true) | "$SDK/sdkmanager" --install emulator platform-tools "$SYSTEM_IMAGE" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$SDK/avdmanager" create avd --name probe --package "$SYSTEM_IMAGE" --device pixel_7
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           nohup "$ANDROID_HOME/emulator/emulator" -avd probe -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -memory 4096 -cores 4 > /tmp/emulator.log 2>&1 &
+          sleep 5
+          pgrep -f 'avd probe' > /dev/null || { cat /tmp/emulator.log; exit 1; }
           timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' \
             || { tail -30 /tmp/emulator.log; exit 1; }
           adb shell settings put global window_animation_scale 0

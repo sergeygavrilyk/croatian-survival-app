@@ -3,7 +3,6 @@
  * Сторінка сайту — звичайна функція, що повертає екран; усе серверне підмінюють файли src/shims (vite.config.ts).
  */
 import { App } from '@capacitor/app';
-import { Browser } from '@capacitor/browser';
 import { useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import AnalyticsSession from '@/components/AnalyticsSession';
@@ -93,9 +92,9 @@ function Screen() {
 async function openLink(link: string) {
   const code = signInCode(link);
   if (code === undefined) return;
-  await Browser.close().catch(() => {});
   const failed = !code || (await createClient().auth.exchangeCodeForSession(code)).error;
-  navigate(failed ? '/login?error=google' : '/', { replace: true });
+  // Як і на сайті — сторінка з нуля: відкритий екран входу після натискання «Google» помилку вже не показує
+  window.location.replace(failed ? '/login?error=google' : '/');
 }
 
 void App.addListener('appUrlOpen', ({ url }) => void openLink(url));

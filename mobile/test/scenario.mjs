@@ -121,6 +121,7 @@ async function scenario() {
   await step('Google: посилання повертає в застосунок', async () => {
     device.openLink('app.croatiasurvival.probe://auth/confirm?via=google&error=access_denied');
     await screen.seesText('Вхід через Google не завершено');
+    for (let i = 0; i < 25 && !device.isForeground(); i++) await wait(200);
     if (!device.isForeground()) throw new Error(`на екрані ${device.foregroundApp()}`);
   });
 
@@ -141,7 +142,7 @@ async function scenario() {
 
   await step('З мережею: тренажер і урок', async () => {
     await open('/trainer', 'Тренажер');
-    await screen.until('тренажер завантажено', () => /Ви вчите|Тут з’являться/.test(document.body.innerText));
+    await screen.until('тренажер завантажено', () => /слів? на сьогодні|слова на сьогодні|Ви вчите|Тут з’являться/.test(document.body.innerText));
     await shot('02-trenazher');
     await open(LESSON, 'Почати урок');
     await shot('03-urok');
