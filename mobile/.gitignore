@@ -1,0 +1,6 @@
+/node_modules/
+/dist/
+# Android-проєкт створює `npm run android`
+/android/
+/artifacts/
+/apk/

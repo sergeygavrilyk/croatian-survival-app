@@ -19,6 +19,8 @@ const eslintConfig = defineConfig([
     "public/fallback-*.js",
     // Edge Functions — Deno, не Next.js
     "supabase/functions/**",
+    // Застосунок для телефона — своя збірка й перевірка (.github/workflows/mobile.yml)
+    "mobile/**",
     // Заглушки типів для хмарних сесій (scripts/dev/tscheck.sh)
     "scripts/dev/tscheck/**",
     // Звіти Playwright
