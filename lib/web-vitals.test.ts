@@ -111,3 +111,13 @@ test('міряємо лише справжніх користувачів: не 
   assert.equal(shouldReportWebVitals({ production: true, online: false }), false);
   assert.equal(shouldReportWebVitals({ production: false }), false);
 });
+
+test('LCP — ще й обставини відкриття: лише відомі поля й правдоподібні значення; INP і CLS — без них', () => {
+  const open = { ttfb: 3120.6, server_ms: 2400, pause_min: 95, after_update: true, cold: true, from_copy: false };
+  const props = buildWebVitalProps({ name: 'LCP', value: 4100, url: '/', ...open, email: 'x@example.com' })!;
+  assert.deepEqual(props, { metric: 'LCP', value: 4100, rating: 'poor', success: false, path: '/', ...open, ttfb: 3121 });
+  assert.equal(buildWebVitalProps({ name: 'LCP', value: 900, from_copy: true, copy_age_min: 40 })!.copy_age_min, 40);
+  const bad = buildWebVitalProps({ name: 'LCP', value: 900, ttfb: -5, server_ms: 'x', pause_min: Number.NaN, cold: 'yes', copy_age_min: 1e12 })!;
+  assert.deepEqual(bad, { metric: 'LCP', value: 900, rating: 'good', success: true });
+  assert.equal(buildWebVitalProps({ name: 'INP', value: 120, ...open })!.ttfb, undefined);
+});

@@ -15,6 +15,7 @@ import TodayView from '@/components/TodayView';
 import { getSessionUser } from '@/lib/session-user';
 import { readAdultContent } from '@/lib/adult-content';
 import { isCoreTrack } from '@/lib/module-track';
+import { isFirstRequest } from '@/lib/server-start';
 
 export const metadata = { title: 'Сьогодні · Croatia survival' };
 
@@ -55,6 +56,7 @@ async function hiddenDueCount(supabase: Awaited<ReturnType<typeof createClient>>
  * Привітання, дні й серія рахуються тут, у часовому поясі профілю, — сервер і браузер показують однаковий текст.
  */
 export default async function TodayPage() {
+  const cold = isFirstRequest();
   const supabase = await createClient();
   const user = await getSessionUser(supabase);
   if (!user) redirect('/login');
@@ -255,6 +257,7 @@ export default async function TodayPage() {
 
   return (
     <TodayView
+      render={{ renderedAt: now.getTime(), serverMs: new Date().getTime() - now.getTime(), cold }}
       name={displayName(user.user_metadata?.full_name as string | undefined, user.email)}
       greeting={greetingFor(now, timeZone)}
       level={level}

@@ -12,8 +12,7 @@ import { PREFETCH_HEADER_VALUE, REFRESH_HEADER_VALUE } from './offline-prefetch.
 
 /** Скільки найсвіжіших збережених сторінок оновлюємо (решта оновиться, коли людина їх відкриє з мережею). */
 export const REFRESH_LIMIT = 30;
-/** Яку збірку вже обслужено (localStorage). */
-export const BUILD_KEY = 'cs_offline_build_v1';
+export { BUILD_KEY } from './offline-build.ts';
 /** Позначка копії «лише фрази» на сторінці ситуації (SituationView). */
 export const OFFLINE_COPY_PHRASES = 'phrases';
 export const PHRASES_MARKER = `data-offline-copy="${OFFLINE_COPY_PHRASES}"`;

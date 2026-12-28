@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Locator, type Page, type Route } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page, type Request, type Route } from '@playwright/test';
 import { HAS_USER, NO_USER_REASON, TEST_LESSON_ID } from './env';
 import { overTarget, readTiming, throttle, timingTable, writeStepSummary, type PageTiming } from './perf';
 
@@ -1653,6 +1653,162 @@ async function waitForServiceWorker(page: Page) {
     return Boolean(reg.active);
   });
 }
+
+/** Сторінка «/» у кешах телефона: у яких кешах є і яка в них позначка часу сервера. */
+const todayCopies = (page: Page) =>
+  page.evaluate(async () => {
+    const out: Record<string, number> = {};
+    for (const name of await caches.keys()) {
+      const res = await (await caches.open(name)).match('/', { ignoreVary: true });
+      if (res) out[name] = Number((await res.text()).match(/data-rendered="(\d+)"/)?.[1] ?? 0);
+    }
+    return out;
+  });
+
+/** Відкрити «Сьогодні» так, щоб на телефоні лишилась її копія. */
+async function openTodayWithCopy(page: Page): Promise<number> {
+  await page.goto('/');
+  await waitForServiceWorker(page);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect.poll(async () => (await todayCopies(page)).pages ?? 0, { message: '«Сьогодні» збережено на телефоні' }).toBeGreaterThan(0);
+  return (await todayCopies(page)).pages;
+}
+
+test('«Сьогодні» без інтернету (§76): остання збережена, навіть якщо перед тим сервер дав збій; сторінка вантажиться раз', async ({ page, context, request }) => {
+  test.slow();
+  const sw = await request.get('/sw.js');
+  test.skip(!sw.ok(), 'PWA вимкнено (npm run dev) — офлайн перевіряємо лише у збірці: npm run e2e');
+  await openTodayWithCopy(page);
+
+  // Одне відкриття — один запит «/» до сервера (раніше — два); переходи роутера (RSC) не рахуємо
+  const loads: string[] = [];
+  const count = (r: Request) => {
+    if (new URL(r.url()).pathname === '/' && r.serviceWorker() && !r.headers()['rsc']) loads.push(r.url());
+  };
+  context.on('request', count);
+  await page.reload();
+  await page.waitForTimeout(6_000);
+  context.off('request', count);
+  expect(loads.length, 'запитів «/» за одне відкриття').toBe(1);
+
+  // Збій сервера не стає «збереженою» сторінкою
+  const kept = (await todayCopies(page)).pages;
+  const fail = (route: Route) => route.fulfill({ status: 500, contentType: 'text/html', body: '<h1>500 server error</h1>' });
+  const isToday = (url: URL) => url.pathname === '/';
+  await context.route(isToday, fail);
+  await page.reload();
+  await expect(page.getByText('500 server error')).toBeVisible();
+  await context.unroute(isToday, fail);
+  expect((await todayCopies(page)).pages, 'копія та сама').toBe(kept);
+
+  await page.close();
+  await context.setOffline(true);
+  try {
+    const offlinePage = await context.newPage();
+    await offlinePage.goto('/');
+    await expect(offlinePage.getByRole('heading', { level: 1 }), '«Сьогодні» без мережі').toBeVisible();
+    await expect(offlinePage.locator(`[data-rendered="${kept}"]`), 'саме збережена сторінка').toHaveCount(1);
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test('«Сьогодні» — копія не відстає після переходів; сервер довго мовчить — спершу копія, потім сама стає свіжою', async ({ page, context, request }) => {
+  test.slow();
+  const sw = await request.get('/sw.js');
+  test.skip(!sw.ok(), 'PWA вимкнено (npm run dev) — офлайн перевіряємо лише у збірці: npm run e2e');
+  const first = await openTodayWithCopy(page);
+  // Копія годину тому: після переходу «Уроки» → «Сьогодні» оновлюється сама
+  await page.evaluate(async (at) => {
+    const cache = await caches.open('pages');
+    const html = await (await cache.match('/', { ignoreVary: true }))!.text();
+    await cache.delete('/', { ignoreVary: true });
+    await cache.put('/', new Response(html.replaceAll(String(at), String(at - 3_600_000)), { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+  }, first);
+  const nav = page.getByRole('navigation').first();
+  await nav.getByRole('link', { name: 'Уроки' }).click();
+  await expect(page).toHaveURL(/\/lessons/);
+  await nav.getByRole('link', { name: 'Сьогодні' }).click();
+  await expect.poll(async () => (await todayCopies(page)).pages ?? 0, { timeout: 30_000, message: 'копію оновлено' }).toBeGreaterThan(first);
+
+  // Сервер мовчить довше за 5 с: видно копію, а щойно відповідь прийшла — свіжу сторінку, без дій людини
+  const copy = (await todayCopies(page)).pages;
+  const isToday = (url: URL) => url.pathname === '/';
+  const slow = async (route: Route) => {
+    if (!route.request().headers()['rsc']) await new Promise((r) => setTimeout(r, 7_000));
+    await route.continue();
+  };
+  await context.route(isToday, slow);
+  await page.reload();
+  await expect(page.locator(`[data-rendered="${copy}"]`), 'спершу — копія з телефона').toHaveCount(1);
+  await expect
+    .poll(async () => Number(await page.locator('[data-rendered]').getAttribute('data-rendered')), { timeout: 40_000, message: 'потім — свіжа сторінка' })
+    .toBeGreaterThan(copy);
+  await context.unroute(isToday, slow);
+});
+
+test('вихід з акаунта (§76): «Сьогодні» людини на телефоні не лишається; без мережі вихід чесно каже, що не вдався', async ({ page, context, request }) => {
+  const sw = await request.get('/sw.js');
+  test.skip(!sw.ok(), 'PWA вимкнено (npm run dev) — офлайн перевіряємо лише у збірці: npm run e2e');
+  // Вихід лишається в цій вкладці: сеанс інших тестів чинний
+  let online = false;
+  await page.route('**/auth/v1/logout*', (route) =>
+    online ? route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, authorization' } }) : route.abort('internetdisconnected'));
+  await openTodayWithCopy(page);
+  // Копії, які лишила стара версія застосунку
+  await page.evaluate(async () => {
+    for (const name of ['start-url', 'others']) await (await caches.open(name)).put('/', new Response('<h1>Bok, Ana!</h1>', { headers: { 'Content-Type': 'text/html' } }));
+  });
+
+  await page.goto('/profile');
+  await page.getByRole('button', { name: 'Вийти з акаунту' }).click();
+  await expect(page.getByText('Не вдалося вийти. Перевірте інтернет і спробуйте ще раз.')).toBeVisible();
+  await expect(page).toHaveURL(/\/profile/);
+
+  online = true;
+  await page.getByRole('button', { name: 'Вийти з акаунту' }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await expect.poll(() => todayCopies(page), { message: '«Сьогодні» немає в жодному кеші' }).toEqual({});
+  await page.close();
+  await context.setOffline(true);
+  try {
+    const offlinePage = await context.newPage();
+    await offlinePage.goto('/').catch(() => {}); // без копії браузер показує свою сторінку «немає мережі»
+    await expect(offlinePage.getByText('Bok')).toHaveCount(0);
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test('сайт оновився, поки телефон був без мережі: «Сьогодні» відкривається, черга відправлена, старий кеш прибрано', async ({ page, context, request }) => {
+  test.slow();
+  const sw = await request.get('/sw.js');
+  test.skip(!sw.ok(), 'PWA вимкнено (npm run dev) — офлайн перевіряємо лише у збірці: npm run e2e');
+  await openTodayWithCopy(page);
+  await context.setOffline(true);
+  // Наче все збережене — з попередньої версії: інша збірка, старий кеш «Сьогодні» і незбережені відповіді
+  await page.evaluate(async () => {
+    localStorage.setItem('cs_offline_build_v1', 'old-build');
+    await (await caches.open('start-url')).put('/', new Response('<h1>stara verzija</h1>', { headers: { 'Content-Type': 'text/html' } }));
+    const uid = document.cookie.split('; ').find((c) => c.startsWith('cs_uid='))!.slice('cs_uid='.length);
+    const ops = Array.from({ length: 5 }, (_, i) => ({
+      op_id: crypto.randomUUID(), kind: 'event', user_id: uid, at: new Date(Date.now() - (5 - i) * 1000).toISOString(),
+      payload: { name: 'offline_queued', props: { kind: 'event' } },
+    }));
+    localStorage.setItem(`cs_queue_${uid}`, JSON.stringify({ f: 1, ops }));
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 }), 'без мережі — збережена «Сьогодні»').toBeVisible();
+  await expect(page.getByText('stara verzija')).toHaveCount(0);
+
+  await context.setOffline(false);
+  await page.goto('/', { timeout: 20_000 });
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect.poll(() => queuedKinds(page), { timeout: 60_000, message: 'черга відправлена' }).toEqual([]);
+  await expect.poll(() => page.evaluate(() => caches.has('start-url')), { timeout: 45_000, message: 'старий кеш прибрано' }).toBe(false);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('cs_offline_build_v1')), { timeout: 60_000 }).not.toBe('old-build');
+});
 
 test('словник без інтернету (§76): шукає серед слів на телефоні — з відкритого уроку', async ({ page, context, request }) => {
   test.slow();

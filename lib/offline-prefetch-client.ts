@@ -2,9 +2,9 @@
  * Браузерна частина «уроки й фрази наперед» (§76, 2026-11-16): перевірки, запит сторінок, чистка кешу при виході.
  * Логіка без браузера — lib/offline-prefetch.ts.
  */
-import { PREFETCH_HEADER, PREFETCH_HEADER_VALUE, shouldPrefetch } from './offline-prefetch.ts';
+import { PREFETCH_HEADER, PREFETCH_HEADER_VALUE, REFRESH_HEADER_VALUE, shouldPrefetch } from './offline-prefetch.ts';
 import { REFRESH_LIMIT, pickRefreshPaths, refreshHeaderValue, refreshOutcome } from './offline-refresh.ts';
-import { PAGE_CACHE_NAMES } from './pwa-cache.ts';
+import { OLD_START_CACHE, OTHER_PERSONAL_CACHES, PAGE_CACHE_NAMES } from './pwa-cache.ts';
 
 type NavigatorWithConnection = Navigator & { connection?: { saveData?: boolean } };
 
@@ -59,7 +59,40 @@ export async function prefetchPages(urls: readonly string[]): Promise<{ fetched:
 /** Вихід з акаунта: прибрати збережені сторінки (там «Сьогодні», ім'я, прогрес). Черга й копії уроків лишаються. */
 export async function clearPageCaches(): Promise<void> {
   if (typeof caches === 'undefined') return;
-  await Promise.all(PAGE_CACHE_NAMES.map((name) => caches.delete(name).catch(() => false)));
+  await Promise.all([...PAGE_CACHE_NAMES, ...OTHER_PERSONAL_CACHES].map((name) => caches.delete(name).catch(() => false)));
+}
+
+/** Зберегти сторінку на телефоні зараз (тим самим правилом service worker, що й збереження наперед; лише відповідь 200). */
+export async function savePage(path: string): Promise<boolean> {
+  const res = await fetch(path, {
+    headers: { [PREFETCH_HEADER]: REFRESH_HEADER_VALUE },
+    credentials: 'same-origin',
+    redirect: 'manual',
+    cache: 'no-store',
+  });
+  return res.status === 200;
+}
+
+/** Копія «Сьогодні» зі старого кешу → у спільний кеш сторінок; старий кеш прибираємо, лише коли є чим замінити. */
+export async function replaceOldStartCopy(): Promise<void> {
+  try {
+    if (!(await caches.has(OLD_START_CACHE))) return;
+    const pages = await caches.open('pages');
+    if ((await pages.match('/', { ignoreVary: true })) || (await savePage('/'))) await caches.delete(OLD_START_CACHE);
+  } catch {
+    // мережа пропала — спробуємо наступного разу
+  }
+}
+
+/** Сторінка входу: тут ніхто не ввійшов, тож «Сьогодні» попередньої людини на телефоні не лишаємо (уроки лишаються). */
+export async function forgetTodayCopy(): Promise<void> {
+  if (typeof caches === 'undefined' || !navigator.onLine) return;
+  try {
+    await (await caches.open('pages')).delete('/', { ignoreVary: true });
+    await caches.delete(OLD_START_CACHE);
+  } catch {
+    // сховище недоступне — копії теж немає
+  }
 }
 
 /**
