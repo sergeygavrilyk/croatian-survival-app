@@ -47,6 +47,16 @@ async function launch(text) {
   return Date.now() - from;
 }
 
+/**
+ * Закрити, як людина: згорнути й змахнути. Паузу не прибирати: localStorage потрапляє на диск не одразу —
+ * у процесу, зупиненого раніше ніж за секунду, остання зміна губиться (IndexedDB — ні).
+ */
+async function closeApp() {
+  device.home();
+  await wait(1500);
+  device.kill();
+}
+
 async function open(path, text) {
   await screen.run((to) => { setTimeout(() => location.assign(to), 0); }, path);
   await screen.until(path, (to) => location.pathname === to && document.readyState === 'complete', [path]);
@@ -60,10 +70,10 @@ const queue = () =>
       .flatMap((key) => JSON.parse(localStorage.getItem(key)).ops.map((op) => op.kind)),
   );
 
-/** До підсумку: «не знаю» / пропустити / перший варіант (як walkThroughLesson в e2e/user.spec.ts) */
-async function walkThroughLesson() {
+/** До цього тексту: «не знаю» / пропустити / перший варіант (як walkThroughLesson в e2e/user.spec.ts) */
+async function walkThroughLesson(until) {
   for (let i = 0; i < 200; i++) {
-    if (await screen.run(() => document.body.innerText.includes('Урок пройдено!'))) return;
+    if (await screen.run((text) => document.body.innerText.includes(text), until)) return;
     const answered =
       (await screen.tap('Не знаю — показати', 'Не можу говорити зараз', 'Пропустити й іти далі', 'Пропустити', 'Не можу слухати зараз — пропустити')) ||
       (await tapFirstChoice());
@@ -71,7 +81,7 @@ async function walkThroughLesson() {
     // Урок не приймає надто швидких дотиків поспіль (захист від подвійного)
     await wait(answered ? 300 : 500);
   }
-  throw new Error('Урок не дійшов до підсумку');
+  throw new Error(`Урок не дійшов до «${until}»`);
 }
 
 async function tapFirstChoice() {
@@ -154,9 +164,7 @@ async function scenario() {
       const session = JSON.parse(localStorage.getItem('cs_session'));
       localStorage.setItem('cs_session', JSON.stringify({ ...session, expires_at: Math.floor(Date.now() / 1000) - 3600 }));
     });
-    device.home();
-    await wait(1000);
-    device.kill();
+    await closeApp();
     device.setOnline(false);
     await wait(2000);
     stopVideo = device.startVideo('bez-merezhi');
@@ -171,17 +179,25 @@ async function scenario() {
     await shot('05-bez-merezhi-trenazher');
   });
 
-  await step('Без мережі: урок від початку до кінця', async () => {
+  await step('Без мережі: застосунок закрили посеред вправ — продовжує з того самого місця', async () => {
     await open(LESSON, 'Почати урок');
     await screen.mustTap('Почати урок');
-    await walkThroughLesson();
+    await walkThroughLesson('Вправа 3 з ');
+    await closeApp();
+    await launch('План на сьогодні');
+    await open(LESSON, 'Ви зупинилися тут: вправи, 3 з ');
+    await screen.mustTap('Продовжити');
+    await screen.seesText('Вправа 3 з ');
+  });
+
+  await step('Без мережі: урок до кінця', async () => {
+    await walkThroughLesson('Урок пройдено!');
     await screen.seesText('Прогрес збережемо, щойно з’явиться інтернет');
     await shot('06-bez-merezhi-pidsumok');
   });
 
-  await step('Застосунок закрили одразу після уроку: прогрес на телефоні', async () => {
-    device.home();
-    device.kill();
+  await step('Застосунок закрили після уроку: прогрес на телефоні', async () => {
+    await closeApp();
     await launch('План на сьогодні');
     const kinds = await queue();
     if (!kinds.includes('lesson_completed')) throw new Error(`у черзі немає уроку: ${kinds.join(', ') || 'порожньо'}`);
@@ -221,6 +237,24 @@ async function scenario() {
       return `${[...new Set(seen)].join(', ')} px`;
     });
   }
+
+  await step('Клавіатура на екрані 360 px не закриває поле', async () => {
+    await device.setScreen({ width: 720, height: 1560, density: 320 });
+    await open('/', 'Мені потрібно сказати');
+    const before = await screen.run(() => visualViewport.height);
+    await screen.touch('#say-input');
+    for (let i = 0; i < 50 && !device.keyboardShown(); i++) await wait(200);
+    if (!device.keyboardShown()) throw new Error('клавіатура не з’явилася');
+    await wait(1000);
+    await shot('09-klaviatura');
+    const field = await screen.run(() => {
+      const box = document.querySelector('#say-input').getBoundingClientRect();
+      return { top: box.top - visualViewport.offsetTop, bottom: box.bottom - visualViewport.offsetTop, visible: visualViewport.height };
+    });
+    if (field.visible >= before) throw new Error('екран не поступився клавіатурі місцем: вона лежить поверх сторінки');
+    if (field.top < 0 || field.bottom > field.visible) throw new Error(`поле поза видимим місцем: ${Math.round(field.top)}–${Math.round(field.bottom)} з ${Math.round(field.visible)} px`);
+    return `видно ${Math.round(field.visible)} px`;
+  });
 
   await step('Застосунок жодного разу не впав', async () => {
     const lines = device.crashes();
