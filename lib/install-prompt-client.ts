@@ -32,7 +32,8 @@ function notify() {
   window.dispatchEvent(new Event(INSTALL_HINT_CHANGED_EVENT));
 }
 
-function standaloneNow(): boolean {
+/** Застосунок відкрито з іконки. */
+export function standaloneNow(): boolean {
   try {
     const displayMode = window.matchMedia?.('(display-mode: standalone)').matches ?? false;
     return isStandalone(displayMode, (navigator as Navigator & { standalone?: unknown }).standalone);
