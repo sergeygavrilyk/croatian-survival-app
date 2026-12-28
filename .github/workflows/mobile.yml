@@ -1,4 +1,7 @@
-# Застосунок для телефона (mobile/): файл APK і сценарій на віртуальному Android. Мерж не блокує.
+# Застосунок для телефона (mobile/) — два рівні. Мерж не блокує.
+#   1. «Збірка екранів» — кожен PR, що змінює код екранів: типи й збірка без сервера Next.js, без бази й секретів.
+#   2. «Віртуальний Android» — APK і сценарій; лише коли змінилися офлайн, вхід чи екрани зі сценарію
+#      (перелік — mobile/scripts/needs-android.mjs) або запуск вручну.
 # Вхід — тим самим тестовим акаунтом, що й E2E (ci.yml): у робочу базу пишуться лише його прогрес і події.
 # Знімки, відео й APK бачать усі (репозиторій публічний): екран входу не знімаємо, ім'я підмінює збірка,
 # журнал системи й дані застосунку не вивантажуємо.
@@ -6,7 +9,17 @@ name: Застосунок для телефона
 
 on:
   pull_request:
-    paths: ['mobile/**', '.github/workflows/mobile.yml']
+    paths:
+      - 'app/**'
+      - 'components/**'
+      - 'lib/**'
+      - 'utils/**'
+      - 'public/**'
+      - 'mobile/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - '.github/workflows/mobile.yml'
   workflow_dispatch:
 
 concurrency:
@@ -17,8 +30,45 @@ permissions:
   contents: read
 
 jobs:
+  screens:
+    name: Збірка екранів для телефона
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      android: ${{ steps.scope.outputs.android }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2   # PR + верхівка main, щоб бачити змінені файли
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+      - name: Чи потрібен віртуальний Android
+        id: scope
+        run: |
+          android=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            android=$(git diff --name-only HEAD^1 HEAD | node mobile/scripts/needs-android.mjs)
+          fi
+          echo "android=$android" | tee -a "$GITHUB_OUTPUT"
+      - name: Бібліотеки сайту й застосунку
+        run: npm ci && npm ci --prefix mobile
+      - name: Типи
+        run: npm run typecheck --prefix mobile
+      - name: Екрани
+        run: npm run build --prefix mobile
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+
   android:
     name: Віртуальний Android
+    needs: screens
+    if: needs.screens.outputs.android == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -37,8 +87,6 @@ jobs:
             mobile/package-lock.json
       - name: Бібліотеки сайту й застосунку
         run: npm ci && npm ci --prefix mobile
-      - name: Типи
-        run: npm run typecheck --prefix mobile
       - name: Екрани
         working-directory: mobile
         run: npm run build
