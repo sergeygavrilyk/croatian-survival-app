@@ -59,6 +59,9 @@ export default function LongListeningExercise({
   const started = plays > 0 || cantListen;
   const done = score !== null;
 
+  /** Звук не відтворився — це прослуховування не рахуємо */
+  const refund = () => setPlays((p) => Math.max(0, p - 1));
+
   const listen = () => {
     if (player.playing) return player.stop();
     if (!done) {
@@ -66,7 +69,7 @@ export default function LongListeningExercise({
       setPlays((p) => p + 1);
       if (slow) setSlowUsed(true);
     }
-    player.play({ pauseMs: slow ? PAUSE_MS.slow : PAUSE_MS.normal, rate: slow ? SLOW_RATE : undefined });
+    player.play({ pauseMs: slow ? PAUSE_MS.slow : PAUSE_MS.normal, rate: slow ? SLOW_RATE : undefined, onFail: done ? undefined : refund });
   };
 
   const check = () => {
@@ -207,7 +210,7 @@ export default function LongListeningExercise({
         <div role="status" className="flex gap-2 rounded-card border border-warning-line bg-warning-soft p-3 text-warning-ink">
           <WifiOff className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
           <p className="text-label font-normal">
-            {offline ? 'Аудіо доступне з інтернетом.' : 'Не вдалося відтворити звук.'} Вправу можна пропустити — це не помилка.
+            {offline ? 'Аудіо доступне з інтернетом.' : 'Не вдалося відтворити звук. Натисніть ▶, щоб спробувати ще раз.'} Вправу можна пропустити — це не помилка.
           </p>
         </div>
       )}

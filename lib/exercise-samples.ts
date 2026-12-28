@@ -36,13 +36,13 @@ export const EXERCISE_SAMPLES: readonly SampleExercise[] = [
   {
     id: 'sample-listening',
     exercise_type: 'listening_dialogue',
-    question_text: 'Ранкові новини на місцевому радіо',
+    question_text: 'У місті — новий автобус',
     correct_answer: 'kolodvor, bolnicu i sveučilište',
     options: null,
     task: {
       kind: 'news',
       long: true,
-      situation_ua: 'Ви снідаєте, а по радіо розповідають про новий автобус.',
+      situation_ua: 'Ви снідаєте й слухаєте місцеве радіо. Дізнайтеся, куди й коли їздить новий автобус.',
       script: [
         { hr: 'Dobro jutro, slušate lokalne vijesti.', ua: 'Доброго ранку, ви слухаєте місцеві новини.' },
         { hr: 'Od ponedjeljka u našem gradu vozi nova autobusna linija broj deset.', ua: 'Від понеділка в нашому місті їздить новий автобусний маршрут номер десять.' },

@@ -285,6 +285,15 @@ async function openSample(page: Page, index: number) {
   await page.getByRole('button', { name: 'Спробувати' }).nth(index).click();
 }
 
+/** Коротка тиша (WAV, 50 мс) замість озвучення. */
+function silence(): Buffer {
+  const wav = Buffer.alloc(444);
+  wav.write('RIFF', 0); wav.writeUInt32LE(436, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28);
+  wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34); wav.write('data', 36); wav.writeUInt32LE(400, 40); wav.fill(128, 44);
+  return wav;
+}
+
 test('«Виправте помилку»: не те слово — підказка, потім виправлення й пояснення', async ({ page }) => {
   await openSample(page, 0);
   const check = page.getByRole('button', { name: 'Перевірити', exact: true });
@@ -305,11 +314,7 @@ test('«Виправте помилку»: не те слово — підказ
 
 test('довге слухання: спершу запитання, відповіді своїми словами, потім текст і переклад', async ({ page }) => {
   // звук — коротка тиша: перевіряємо екран, а не озвучення (і не витрачаємо денний ліміт)
-  const wav = Buffer.alloc(444);
-  wav.write('RIFF', 0); wav.writeUInt32LE(436, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
-  wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28);
-  wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34); wav.write('data', 36); wav.writeUInt32LE(400, 40); wav.fill(128, 44);
-  await page.route('**/api/tts?**', (route) => route.fulfill({ contentType: 'audio/wav', body: wav }));
+  await page.route('**/api/tts?**', (route) => route.fulfill({ contentType: 'audio/wav', body: silence() }));
 
   await openSample(page, 3);
   await expect(page.getByRole('heading', { name: 'Спершу прочитайте запитання' })).toBeVisible();
@@ -328,6 +333,39 @@ test('довге слухання: спершу запитання, відпов
   await expect(page.locator('mark')).toHaveCount(4);
   await page.getByRole('button', { name: 'Показати переклад' }).click();
   await expect(page.getByText('Доброго ранку, ви слухаєте місцеві новини.')).toBeVisible();
+});
+
+/**
+ * Правило iPhone: звук можна запустити лише невдовзі (≤ 1 с) після дотику, але той самий програвач далі грає вільно.
+ * Настільний WebKit цього не вимагає, тож імітуємо; звук — коротка тиша.
+ */
+async function likeIphoneAudio(page: Page) {
+  await page.addInitScript(() => {
+    let touched = 0;
+    const allowed = new WeakSet<HTMLMediaElement>();
+    addEventListener('click', () => (touched = Date.now()), true);
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      if (!allowed.has(this) && Date.now() - touched > 1000) return Promise.reject(new DOMException('iPhone', 'NotAllowedError'));
+      allowed.add(this);
+      return play.call(this);
+    };
+  });
+}
+
+test('довге слухання «Повільніше»: на iPhone звучать усі речення, а не лише перше; є «Назад»', async ({ page }) => {
+  test.slow();
+  await likeIphoneAudio(page);
+  await page.route('**/api/tts?**', (route) => route.fulfill({ contentType: 'audio/wav', body: silence() }));
+  await openSample(page, 3);
+  await page.getByRole('button', { name: 'Повільніше' }).click();
+  await page.getByRole('button', { name: 'Слухати', exact: true }).click();
+  await expect(page.getByText('Звучить речення 3 з 10')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('Можна прослухати ще 2 рази')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Не вдалося відтворити звук.')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Назад' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Зразки вправ' })).toBeVisible();
 });
 
 test('лист по кроках: чого бракує, приклад, готовий лист, правка кроку', async ({ page }) => {

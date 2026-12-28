@@ -13,6 +13,11 @@ export interface PlayHandlers {
   raw?: boolean;
   /** Швидкість (1 — звичайна); висота голосу не змінюється */
   rate?: number;
+  /**
+   * Свій програвач для кількох фраз поспіль. iPhone дозволяє запустити звук лише невдовзі (≈ 1 с) після дотику, але
+   * програвач, який уже грав після дотику, далі грає й сам — тож після довгої паузи новий мовчав би.
+   */
+  player?: HTMLAudioElement;
   /** Звук дограв до кінця */
   onEnded?: () => void;
   /** Не вдалося завантажити або відтворити */
@@ -63,12 +68,11 @@ export function playCroatian(text: string, handlers: PlayHandlers = {}): void {
   stopCroatianAudio();
 
   playedAny = true;
-  const audio = new Audio(ttsUrl(clean));
-  if (handlers.rate) {
-    // завантаження звуку повертає playbackRate до defaultPlaybackRate — тому обидва
-    audio.defaultPlaybackRate = handlers.rate;
-    audio.playbackRate = handlers.rate;
-  }
+  const audio = handlers.player ?? new Audio();
+  audio.src = ttsUrl(clean);
+  // завантаження звуку повертає playbackRate до defaultPlaybackRate — тому обидва
+  audio.defaultPlaybackRate = handlers.rate ?? 1;
+  audio.playbackRate = handlers.rate ?? 1;
   const entry = { audio, handlers };
   current = entry;
   const done = (cb?: () => void) => {
