@@ -50,6 +50,9 @@ run() {
 run $S/supabase_stub.sql
 for f in $A/migrations/*.sql; do
   case "$f" in *m10_*|*m11_*|*m12_*|*m13_*|*m24_*|*m25_*) continue;; esac
+  # Нові міграції — у кінці, через apply.sh, як у робочій базі: старі файли списку нижче ще раз запускають M19 і M23
+  # й повернули б старі обмеження (так M38 зникала з тестової бази після мержу)
+  [[ "$(basename "$f")" < 20261228 ]] || continue
   run "$f"
 done
 run $S/seed_curr.sql
