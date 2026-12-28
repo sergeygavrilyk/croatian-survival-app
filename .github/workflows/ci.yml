@@ -138,7 +138,13 @@ jobs:
           if ! deps 150; then
             echo "::warning::Пакети WebKit не встановились за 150 с — пробуємо archive.ubuntu.com"
             if [ -f /etc/apt/apt-mirrors.txt ]; then sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt; fi
-            sudo dpkg --configure -a
+            # Перерваний dpkg ще мить працює й тримає базу пакетів (код 2) — чекаємо до 60 с; код 1 (бракує залежностей) лагодить -f
+            for _ in $(seq 30); do
+              rc=0; sudo dpkg --configure -a || rc=$?
+              if [ "$rc" -ne 2 ]; then break; fi
+              sleep 2
+            done
+            sudo apt-get install -y -f --no-install-recommends
             deps 240
           fi
           # Для кешу: без застарілих пакетів і службових файлів apt, власник — користувач runner
