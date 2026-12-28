@@ -12,7 +12,6 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
-const startedAt = new Date();
 const report = [];
 let screen;
 
@@ -67,7 +66,7 @@ const queue = () =>
   screen.run(() =>
     Object.keys(localStorage)
       .filter((key) => key.startsWith('cs_queue_'))
-      .flatMap((key) => JSON.parse(localStorage.getItem(key)).ops.map((op) => op.kind)),
+      .flatMap((key) => JSON.parse(localStorage.getItem(key)).ops.map(({ op_id, kind }) => ({ op_id, kind }))),
   );
 
 /** До цього тексту: «не знаю» / пропустити / перший варіант (як walkThroughLesson в e2e/user.spec.ts) */
@@ -114,6 +113,7 @@ async function checkLayout(withNav) {
 
 async function scenario() {
   let stopVideo;
+  let lessonOp;
 
   await step('Перший запуск: екран входу', async () => {
     device.install(process.argv[2]);
@@ -199,22 +199,24 @@ async function scenario() {
   await step('Застосунок закрили після уроку: прогрес на телефоні', async () => {
     await closeApp();
     await launch('План на сьогодні');
-    const kinds = await queue();
-    if (!kinds.includes('lesson_completed')) throw new Error(`у черзі немає уроку: ${kinds.join(', ') || 'порожньо'}`);
-    return `у черзі ${kinds.length} записів`;
+    const ops = await queue();
+    lessonOp = ops.find((op) => op.kind === 'lesson_completed')?.op_id;
+    if (!lessonOp) throw new Error(`у черзі немає уроку: ${ops.map((op) => op.kind).join(', ') || 'порожньо'}`);
+    return `у черзі ${ops.length} записів`;
   });
 
   await step('Мережа з’явилася: прогрес у базі', async () => {
     device.setOnline(true);
     await screen.until('черга відправлена', () => Object.keys(localStorage).filter((k) => k.startsWith('cs_queue_')).every((k) => !JSON.parse(localStorage.getItem(k)).ops.length), [], 90_000);
     const saved = await screen.run(
-      async (url, key, since) => {
+      async (url, key, id) => {
         const { access_token: token } = JSON.parse(localStorage.getItem('cs_session'));
-        const res = await fetch(`${url}/rest/v1/client_ops?select=kind&kind=eq.lesson_completed&occurred_at=gte.${since}`, { headers: { apikey: key, authorization: `Bearer ${token}` } });
+        const res = await fetch(`${url}/rest/v1/client_ops?select=kind&op_id=eq.${id}`, { headers: { apikey: key, authorization: `Bearer ${token}` } });
         return res.ok ? (await res.json()).length : `HTTP ${res.status}`;
       },
-      process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, startedAt.toISOString(),
+      process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, lessonOp,
     );
+    // Саме дія з цього телефона: тим самим акаунтом водночас може йти E2E сайту
     if (saved !== 1) throw new Error(`урок у базі: ${saved}, а мав бути 1`);
     await shot('07-merezha-ye');
   });
