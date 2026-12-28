@@ -616,6 +616,24 @@ test('урок з історією: текст із малюнком → «Хт�
   await expect(page.getByRole('heading', { name: 'Хто є хто' })).toBeVisible();
 });
 
+test('урок з історією: фото завантажуються разом з уроком, з підписом і посиланням на ліцензію', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/lesson/c71597ab-1dac-5b9d-a304-b389f93a420a'); // A2.11 «Клапа, тамбурица й спадщина ЮНЕСКО»
+  await page.getByRole('button', { name: /^(Почати урок|Почати спочатку)$/ }).click();
+  const tabs = page.getByRole('list', { name: 'Етапи уроку' });
+  await expect(tabs.or(page.getByRole('heading', { name: 'Слова уроку' }))).toBeVisible();
+  test.skip(!(await tabs.isVisible()), 'історії ще немає в базі: пакет 20270102 чекає на запуск');
+
+  const photos = page.locator('main figure img');
+  await expect(photos).toHaveCount(5);
+  await expect.poll(() => photos.evaluateAll((els) => els.filter((i) => (i as HTMLImageElement).naturalWidth > 0).length), { message: 'усі фото завантажились' }).toBe(5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'не ширше за екран').toBeLessThanOrEqual(0);
+  const license = page.getByRole('link', { name: /^Ліцензія/ });
+  await expect(license).toHaveCount(5);
+  await expect(license.first()).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/3.0/');
+  expect((await license.first().boundingBox())?.height ?? 0, 'зона дотику').toBeGreaterThanOrEqual(44);
+});
+
 test('місце в уроці: закрили посеред вправ — «Продовжити» з тієї самої вправи, «Почати спочатку» — зі слів', async ({ page }) => {
   test.slow();
   const lessonUrl = `/lesson/${TEST_LESSON_ID}`;

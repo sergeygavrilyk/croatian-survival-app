@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   apiCacheRule,
@@ -8,6 +9,8 @@ import {
   PAGE_CACHE_NAMES,
   PAGE_NETWORK_TIMEOUT_SECONDS,
   pageCacheRules,
+  photoCacheRule,
+  PUBLIC_EXCLUDES,
   type PageCacheRule,
 } from './pwa-cache.ts';
 
@@ -117,4 +120,21 @@ test('діалоги «Ситуацій»: свій кеш на 200 діалог
     expiration: { maxEntries: 200, maxAgeSeconds: 30 * 24 * 60 * 60 },
     cacheableResponse: { statuses: [200] },
   });
+});
+
+test('фото уроків: не в кеші застосунку наперед, а в `lesson-photos` — і тоді, коли зберігаємо уроки наперед (рішення 2026-12-27)', () => {
+  const photo = asInServiceWorker(photoCacheRule);
+  assert.equal(photo('/lesson-images/klapa-split.webp', req('no-cors')), true);
+  assert.equal(photo('/lesson-images/klapa-split.webp', req('cors', { 'X-Offline-Prefetch': 'page' })), true);
+  for (const path of ['/lesson-images/eu-27.svg', '/lesson-images/a/b.webp', '/icons/icon-192.png', '/lesson/c0000000-0000-0000-0000-000000000001']) {
+    assert.equal(photo(path, req('no-cors')), false, path);
+  }
+  assert.equal(photo('/lesson-images/klapa-split.webp', req('no-cors'), false), false, 'чужий сайт');
+  assert.equal(photoCacheRule.handler, 'CacheFirst');
+  assert.deepEqual(photoCacheRule.options.cacheableResponse.statuses, [200]);
+  assert.ok(PUBLIC_EXCLUDES.includes('!lesson-images/*.webp') && PUBLIC_EXCLUDES.includes('!lesson-images/*.jpg'));
+  // правило фото — перше: запит наперед має заголовок, який ловить і правило сторінок
+  const config = readFileSync(new URL('../next.config.ts', import.meta.url), 'utf8');
+  assert.match(config, /runtimeCaching: \[photoCacheRule, \.\.\.pageCacheRules/);
+  assert.match(config, /publicExcludes: PUBLIC_EXCLUDES/);
 });

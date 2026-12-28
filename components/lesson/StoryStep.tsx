@@ -10,6 +10,7 @@ import { track } from '@/lib/analytics-client';
 import type { LessonWord } from '@/lib/lesson-content';
 import type { LevelStyle } from '@/lib/levels';
 import type { LessonStory } from '@/lib/story';
+import { cn } from '@/lib/ui';
 
 /**
  * Етап «Історія» (DESIGN_SYSTEM §4): екран 1 — малюнок, назва й текст, у якому виділено слова уроку; екран 2 — «Хто є хто».
@@ -66,7 +67,7 @@ export default function StoryStep({
         </div>
       </div>
       {more.length > 0 && (
-        <div className="flex flex-col gap-4">
+        <div className={cn('flex flex-col gap-4', more.length > 1 && 'sm:grid sm:grid-cols-2 sm:items-start lg:col-span-2')}>
           {more.map((p) => (
             <StoryPictureCard key={p.src} picture={p} />
           ))}

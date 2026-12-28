@@ -70,6 +70,11 @@ test('адреси: уроки, тексти (≤ 4), список ситуац�
   assert.deepEqual(planUrls({}), [], 'ситуації не просили — без них');
 });
 
+test('фото уроків: після сторінок; SVG (вже в кеші застосунку) і чужі адреси — ні', () => {
+  const photos = ['/lesson-images/klapa-split.webp', '/lesson-images/eu-27.svg', 'https://example.org/a.webp', '/lesson-images/../x.webp', '/lesson-images/klapa-split.webp'];
+  assert.deepEqual(planUrls({ lessonIds: [id(2)], photos }), [`/lesson/${id(2)}`, '/lesson-images/klapa-split.webp']);
+});
+
 test('коли зберігати: є мережа, працює service worker, без економії трафіку', () => {
   assert.equal(shouldPrefetch({ online: true, saveData: false, hasController: true }), true);
   assert.equal(shouldPrefetch({ online: false, saveData: false, hasController: true }), false);

@@ -96,6 +96,26 @@ export const pageCacheRules: PageCacheRule[] = [
 ];
 
 /**
+ * Фото й картини уроків (public/lesson-images/*.webp, *.jpg) — на телефон не разом із застосунком (`publicExcludes` у
+ * next.config.ts), а коли людина відкриває урок чи текст або зберігає уроки наперед (рішення власника 2026-12-27).
+ * CacheFirst: файл не змінюється, нова картина — нова назва. До 200 штук (≤ 120 КБ кожна), рік. Правило має стояти ПЕРШИМ:
+ * запит наперед має заголовок `X-Offline-Prefetch` і інакше потрапив би в кеш сторінок.
+ */
+export const photoCacheRule = {
+  urlPattern: ({ url, sameOrigin }: UrlPatternArgs) => sameOrigin && /^\/lesson-images\/[a-z0-9-]+\.(webp|jpg)$/.test(url.pathname),
+  handler: 'CacheFirst' as const,
+  method: 'GET' as const,
+  options: {
+    cacheName: 'lesson-photos',
+    expiration: { maxEntries: 200, maxAgeSeconds: 365 * 24 * 60 * 60 },
+    cacheableResponse: { statuses: [200] },
+  },
+};
+
+/** Файли public/, яких немає в кеші застосунку наперед: фото уроків (їх зберігає photoCacheRule). */
+export const PUBLIC_EXCLUDES = ['!noprecache/**/*', '!lesson-images/*.webp', '!lesson-images/*.jpg'];
+
+/**
  * Репліки діалогів «Ситуацій» (lib/dialogue-lines.ts): діалог, відкритий раз з інтернетом, відкривається й без нього —
  * 30 днів, до 200 останніх. У `apis` вони витісняли б одне одного (там лише 16 відповідей на добу). Лише повні відповіді
  * (200): «немає» чи збій у кеш не потрапляють. Вихід з акаунта кеш не чистить: діалоги для всіх однакові.

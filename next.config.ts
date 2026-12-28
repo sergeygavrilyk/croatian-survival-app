@@ -3,7 +3,7 @@ import withPWAInit from "@ducanh2912/next-pwa";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import packageJson from "./package.json";
 import { buildAppVersion } from "./lib/app-version.ts";
-import { apiCacheRule, dialogueCacheRule, pageCacheRules } from "./lib/pwa-cache.ts";
+import { apiCacheRule, dialogueCacheRule, pageCacheRules, photoCacheRule, PUBLIC_EXCLUDES } from "./lib/pwa-cache.ts";
 import { securityHeaders } from "./lib/security-headers.ts";
 import { serverActionKey } from "./lib/server-action-key.ts";
 
@@ -22,9 +22,11 @@ const withPWA = withPWAInit({
   disable: process.env.NODE_ENV === "development",
   // Сторінки — 30 днів і до 200 штук замість стандартних 24 годин і 32 (§76, рішення власника 2026-11-16): lib/pwa-cache.ts
   extendDefaultRuntimeCaching: true,
+  // Фото уроків — на телефон лише разом з уроком чи збереженням наперед (lib/pwa-cache.ts, photoCacheRule)
+  publicExcludes: PUBLIC_EXCLUDES,
   workboxOptions: {
     disableDevLogs: true,
-    runtimeCaching: [...pageCacheRules, dialogueCacheRule, apiCacheRule],
+    runtimeCaching: [photoCacheRule, ...pageCacheRules, dialogueCacheRule, apiCacheRule],
   },
 });
 

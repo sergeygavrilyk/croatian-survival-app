@@ -12,6 +12,12 @@ export interface StoryPicture {
   alt: string;
   /** «Автор · джерело · ліцензія» — підпис під малюнком */
   credit: string;
+  /** Сторінка файлу й текст ліцензії (Creative Commons вимагає посилань) */
+  source_url?: string;
+  license_url?: string;
+  /** Розмір файлу, пікселі: місце під картину відоме до завантаження */
+  width?: number;
+  height?: number;
   /** Вправа, над якою показуємо той самий малюнок */
   exercise?: string;
 }

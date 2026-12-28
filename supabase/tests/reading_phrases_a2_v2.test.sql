@@ -29,9 +29,9 @@ select pg_temp.ok(pg_temp.n($q$select 1 from public.reading_texts where source =
 select pg_temp.ok(pg_temp.n($q$select 1 from public.reading_texts where source = 'claude_reading_a2_v1' and cefr = 'A2'$q$) = 20,
   '20 наявних текстів A2 на місці (пакет їх не чіпає)');
 select pg_temp.ok(pg_temp.n($q$select m.n from generate_series(1, 14) m(n)
-  left join public.reading_texts r on r.cefr = 'A2' and r.status = 'PUBLISHED' and r.module_order = m.n
+  left join public.reading_texts r on r.cefr = 'A2' and r.status = 'PUBLISHED' and r.module_order = m.n and r.lesson_id is null
   group by m.n having count(r.id) = case when m.n = 2 then 6 else 4 end$q$) = 14,
-  'у кожному модулі A2 — рівно 4 тексти, в A2.2 — рівно 6 (+2 під мету «Навчання», 20261226); 58 разом');
+  'у кожному модулі A2 — рівно 4 тексти (історії уроків — окремо), в A2.2 — рівно 6 (+2 під мету «Навчання», 20261226); 58 разом');
 select pg_temp.ok(pg_temp.n($q$select 1 from public.reading_texts where source = 'claude_reading_a2_v2'
   and module_order in (2, 8, 11, 12)$q$) = 16,
   'модулі A2.2, A2.8, A2.11, A2.12 (текстів не було) — по 4 нові тексти');
