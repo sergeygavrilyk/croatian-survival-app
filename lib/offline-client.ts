@@ -36,11 +36,11 @@ export function failedForNetwork(error: unknown): boolean {
 }
 
 /**
- * Сайт оновився, поки сторінка була відкрита. Дія вже в черзі й піде, щойно людина відкриє будь-яку сторінку:
- * інтернет є, тож про нього не пишемо — для людини все збережено (рішення власника 2026-12-15).
+ * Дію не вдалося зберегти, хоча інтернет є: сервер дав збій або сайт оновився, поки сторінка була відкрита. Дія вже
+ * в черзі й піде сама, тож про інтернет не пишемо — для людини все збережено (рішення власника 2026-12-15 і 2026-12-28).
  */
-export function pageOutdated(error: unknown): boolean {
-  return !isBrowserOffline() && isStalePageError(error);
+export function queuedQuietly(error: unknown): boolean {
+  return !isNetworkError(error, !isBrowserOffline());
 }
 
 export function notifyQueueChanged(detail: QueueChangedDetail): void {
@@ -51,10 +51,10 @@ export function notifyQueueChanged(detail: QueueChangedDetail): void {
   }
 }
 
-function put(kind: OfflineOpKind, payload: Record<string, unknown>): boolean {
+function put(kind: OfflineOpKind, payload: Record<string, unknown>, at?: Date): boolean {
   const userId = currentUserId();
   if (!userId) return false;
-  const res = enqueueOp(browserStorage(), newOp(kind, userId, payload));
+  const res = enqueueOp(browserStorage(), newOp(kind, userId, payload, at));
   if (!res.ok) return false;
   notifyQueueChanged({ reason: 'queued' });
   return true;
@@ -68,9 +68,11 @@ export function queueEvent(name: EventName, props: EventProps): boolean {
 /**
  * Дію прогресу (урок, текст, слово) — у чергу. true — збережено на телефоні.
  * Плюс подія offline_queued (теж через чергу — мережі ж немає).
+ * `at` — мить відповіді, до спроби зберегти: сервер міг записати дію, а відповідь загубилась у дорозі. Тоді дія з черги
+ * старша за записану, і сервер не застосує її вдруге (keepNewer).
  */
-export function queueProgress(kind: Exclude<OfflineOpKind, 'event'>, payload: Record<string, unknown>): boolean {
-  const ok = put(kind, payload);
+export function queueProgress(kind: Exclude<OfflineOpKind, 'event'>, payload: Record<string, unknown>, at?: Date): boolean {
+  const ok = put(kind, payload, at);
   if (ok) queueEvent('offline_queued', { kind });
   return ok;
 }

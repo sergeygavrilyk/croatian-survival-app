@@ -104,6 +104,10 @@ export async function rateCard(repo: LearningRepo, input: RateCardInput, log: Lo
     ? { easeFactor: state.easeFactor, intervalDays: state.intervalDays, repetitionCount: state.repetitionCount, lapses: state.lapses }
     : NEW_CARD;
   const reviewedMs = state?.lastReviewedAt ? Date.parse(state.lastReviewedAt) : NaN;
+  // Та сама мить — та сама відповідь: телефон надіслав її двічі (сторінку змінили посеред відправлення)
+  if (input.keepNewer && reviewedMs === now.getTime()) {
+    return { success: true as const, nextReviewDate: now.toISOString(), intervalDays: prev.intervalDays, stale: true };
+  }
   const stale = Boolean(input.keepNewer) && Number.isFinite(reviewedMs) && reviewedMs > now.getTime();
   // Застаріла оцінка: розклад лишається як є (в історії — без зміни інтервалу)
   const next: SrsResult = stale ? { ...prev, nextReviewDate: now } : scheduleReview(prev, rating === 1, now);

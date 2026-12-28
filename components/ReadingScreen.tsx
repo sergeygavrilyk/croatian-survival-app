@@ -10,7 +10,7 @@ import Skeleton from '@/components/ui/Skeleton';
 import { useOfflineCopy } from '@/components/useOfflineCopy';
 import { completeReading, saveReadingWord } from '@/app/actions/reading';
 import { isReadingText, type ReadingText } from '@/lib/reading';
-import { failedForNetwork, pageOutdated, isBrowserOffline, queueProgress } from '@/lib/offline-client';
+import { isBrowserOffline, queuedQuietly, queueProgress } from '@/lib/offline-client';
 
 /**
  * Екран тексту для читання (client): текст приходить із сервера (app/reading/[id]/page.tsx).
@@ -31,16 +31,18 @@ export default function ReadingScreen({
   const { data: text, checked } = useOfflineCopy('reading', textId, initial, isReadingText, { useCopy: !notFound });
 
   const level = text?.cefr;
-  // Без мережі (офлайн без втрат, 2026-11-16) — результат і слово в чергу на телефоні; відправляться самі
+  // Без мережі чи коли сервер дав збій (офлайн без втрат) — результат і слово в чергу на телефоні; відправляться самі
   const handleComplete = useCallback(
     async (correct: number, total: number, durationMs: number): Promise<SaveResult> => {
+      const at = new Date();
       const queue = () =>
-        queueProgress('reading_completed', { text_id: textId, correct, total, duration_ms: durationMs, level });
+        queueProgress('reading_completed', { text_id: textId, correct, total, duration_ms: durationMs, level }, at);
       if (isBrowserOffline() && queue()) return { ok: true, queued: true };
       try {
-        return await completeReading({ textId, correct, total, durationMs, level });
+        const res = await completeReading({ textId, correct, total, durationMs, level });
+        return !res.ok && res.retry && queue() ? { ok: true } : res;
       } catch (error) {
-        if (failedForNetwork(error) && queue()) return { ok: true, queued: !pageOutdated(error) };
+        if (queue()) return { ok: true, queued: !queuedQuietly(error) };
         return { ok: false as const, error: 'Немає інтернету — результат не збережено.' };
       }
     },
@@ -49,12 +51,14 @@ export default function ReadingScreen({
 
   const handleSaveWord = useCallback(
     async (lemma: string): Promise<SaveResult> => {
-      const queue = () => queueProgress('word_saved', { source: 'reading', text_id: textId, lemma });
+      const at = new Date();
+      const queue = () => queueProgress('word_saved', { source: 'reading', text_id: textId, lemma }, at);
       if (isBrowserOffline() && queue()) return { ok: true, queued: true };
       try {
-        return await saveReadingWord(textId, lemma);
+        const res = await saveReadingWord(textId, lemma);
+        return !res.ok && res.retry && queue() ? { ok: true } : res;
       } catch (error) {
-        if (failedForNetwork(error) && queue()) return { ok: true, queued: !pageOutdated(error) };
+        if (queue()) return { ok: true, queued: !queuedQuietly(error) };
         return { ok: false as const, error: 'Немає інтернету — спробуйте пізніше.' };
       }
     },

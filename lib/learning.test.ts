@@ -116,6 +116,21 @@ test('VS-001 з офлайн-черги: історія — з часом від
   assert.equal(m.progress.get(m.key(USER, BOK))!.repetitionCount, 2);
 });
 
+test('VS-001 з офлайн-черги: та сама відповідь двічі — розклад і історія лише один раз', async () => {
+  // Телефон надіслав пакет, сторінка змінилась, нова сторінка надіслала його ще раз, поки сервер обробляв перший
+  const m = memoryRepo();
+  const at = new Date(now.getTime() - 60_000);
+  m.progress.set(m.key(USER, BOK), { easeFactor: 2.5, intervalDays: 6, repetitionCount: 3, lapses: 0, nextReviewDate: now, lastReviewedAt: '2026-10-06T10:00:00.000Z' });
+  const first = await rateCard(m.repo, { userId: USER, lexemeId: BOK, rating: 1, now: at, keepNewer: true }, silent);
+  assert.equal(first.stale, false);
+  const saved = { ...m.progress.get(m.key(USER, BOK))! };
+  const second = await rateCard(m.repo, { userId: USER, lexemeId: BOK, rating: 1, now: at, keepNewer: true }, silent);
+  assert.equal(second.stale, true);
+  assert.equal(second.intervalDays, first.intervalDays, 'інтервал удруге не росте');
+  assert.deepEqual(m.progress.get(m.key(USER, BOK)), saved);
+  assert.equal(m.history.length, 1, 'в історії — одна відповідь');
+});
+
 // ---------------------------------------------------------------- VS-002
 
 test('VS-002: завершення уроку → прогрес уроку, слова в повторення на завтра, подія lesson_completed', async () => {

@@ -77,7 +77,7 @@ export async function syncOfflineOps(ops: unknown): Promise<{ ok: true; results:
       case 'reading_completed': {
         const res = await writeReadingCompleted(supabase, userId, op, at);
         if (!res.ok) return res.permanent ? { status: 'rejected', reason: 'not_found' } : { status: 'retry', reason: 'write' };
-        await softLog('reading_completed', readingCompletedProps({ cefr: res.cefr, level: op.level, correct: op.correct, total: op.total, durationMs: op.durationMs }), at);
+        if (!res.repeated) await softLog('reading_completed', readingCompletedProps({ cefr: res.cefr, level: op.level, correct: op.correct, total: op.total, durationMs: op.durationMs }), at);
         return { status: 'ok' };
       }
       case 'word_saved': {

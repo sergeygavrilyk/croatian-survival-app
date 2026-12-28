@@ -11,7 +11,7 @@ import OfflinePrefetch from '@/components/OfflinePrefetch';
 import { completeLesson } from '@/app/actions/progress';
 import { track, getSessionId } from '@/lib/analytics-client';
 import { APP_VERSION } from '@/lib/app-version';
-import { failedForNetwork, pageOutdated, isBrowserOffline, queueProgress } from '@/lib/offline-client';
+import { isBrowserOffline, queuedQuietly, queueProgress } from '@/lib/offline-client';
 import { isLessonContent, type LessonContent } from '@/lib/lesson-content';
 
 /**
@@ -46,19 +46,20 @@ export default function LessonScreen({
 
   // Завершення уроку: прогрес уроку + слова уроку в повторення (SRS). Результат (нові слова, серія 🔥) —
   // для святкового екрана; помилку показує екран підсумку.
-  // Без мережі (офлайн без втрат, 2026-11-16) — у чергу на телефоні з часом проходження; відправиться сама.
+  // Без мережі чи коли сервер дав збій (офлайн без втрат) — у чергу на телефоні з часом проходження; відправиться сама.
   const handleComplete = useCallback(async (): Promise<CompleteResult> => {
     const context = {
       session_id: getSessionId(),
       duration_ms: Date.now() - startedAtRef.current,
       level: content?.lesson.level_code ?? undefined,
     };
-    const queue = () => queueProgress('lesson_completed', { lesson_id: lessonId, ...context });
+    const at = new Date();
+    const queue = () => queueProgress('lesson_completed', { lesson_id: lessonId, ...context }, at);
     if (isBrowserOffline() && queue()) return { queued: true };
     try {
       return await completeLesson(lessonId, { ...context, app_version: APP_VERSION });
     } catch (error) {
-      if (failedForNetwork(error) && queue()) return pageOutdated(error) ? undefined : { queued: true };
+      if (queue()) return queuedQuietly(error) ? undefined : { queued: true };
       throw error;
     }
   }, [lessonId, content]);

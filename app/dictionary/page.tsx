@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { BookmarkPlus, Check, CircleCheck, CloudOff, Hourglass, Loader2, Search, SlidersHorizontal, X } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
 import { saveDictionaryWord } from '@/app/actions/dictionary';
-import { currentUserId, failedForNetwork, pageOutdated, isBrowserOffline, queueProgress } from '@/lib/offline-client';
+import { currentUserId, failedForNetwork, isBrowserOffline, queuedQuietly, queueProgress } from '@/lib/offline-client';
 import { browserStorage } from '@/lib/offline-copy';
 import { collectOfflineWords, searchOfflineWords } from '@/lib/dictionary-offline';
 import DictionaryFilters from '@/components/DictionaryFilters';
@@ -356,22 +356,23 @@ export default function DictionaryPage() {
   const saveWord = async (word: Word) => {
     setSelected(word); // показане поруч перше слово теж стає вибраним: стан кнопки — його
     setSaveState('saving');
-    // Без мережі (офлайн без втрат, 2026-11-16) — у чергу на телефоні; відправиться саме
-    const queue = () => queueProgress('word_saved', { source: 'dictionary', lexeme_id: word.id, category });
+    // Без мережі чи коли сервер дав збій (офлайн без втрат) — у чергу на телефоні; відправиться саме
+    const at = new Date();
+    const queue = () => queueProgress('word_saved', { source: 'dictionary', lexeme_id: word.id, category }, at);
     if (isBrowserOffline() && queue()) {
       setSaveState('queued');
       return;
     }
     try {
       const res = await saveDictionaryWord(word.id, category);
-      if (res.ok) {
+      if (res.ok || (res.retry && queue())) {
         setSaveState('saved');
         setLearning(prev => new Set(prev).add(word.id));
       } else {
         setSaveState(res.error);
       }
     } catch (error) {
-      if (failedForNetwork(error) && queue()) setSaveState(pageOutdated(error) ? 'saved' : 'queued');
+      if (queue()) setSaveState(queuedQuietly(error) ? 'saved' : 'queued');
       else setSaveState('Не вдалося додати слово. Перевірте інтернет.');
     }
   };
