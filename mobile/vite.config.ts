@@ -24,6 +24,8 @@ export default defineConfig({
       { find: 'next/link', replacement: shim('link.tsx') },
       { find: 'next/navigation', replacement: shim('router.ts') },
       { find: 'next/headers', replacement: shim('headers.ts') },
+      // Інше з Next.js у застосунку не працює: збірка має впасти тут, а не екран на телефоні
+      { find: /^next(\/.*)?$/, replacement: 'лише-на-сайті:next$1' },
       { find: '@/lib/ai-gemini', replacement: shim('ai.ts') },
       { find: '@/lib/session-user', replacement: shim('session-user.ts') },
       { find: '@/utils/supabase/server-writes', replacement: shim('server-writes.ts') },

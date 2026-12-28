@@ -43,6 +43,15 @@ export type PageCacheRule = {
 /** Кеші сторінок — їх чистимо, коли людина виходить з акаунта (там її «Сьогодні», прогрес, ім'я). */
 export const PAGE_CACHE_NAMES = ['pages-rsc-prefetch', 'pages-rsc', 'pages'] as const;
 
+/** Старий кеш «Сьогодні» (до 2026-12-28): правила вже немає, а копія могла лишитися на телефоні — прибираємо. */
+export const OLD_START_CACHE = 'start-url';
+
+/**
+ * Загальний кеш бібліотеки: сюди потрапляють сторінки, які вона бере у фоні під час переходів, — теж особисті.
+ * Чистимо при виході разом із PAGE_CACHE_NAMES.
+ */
+export const OTHER_PERSONAL_CACHES = [OLD_START_CACHE, 'others'] as const;
+
 export const pageCacheRules: PageCacheRule[] = [
   {
     // Попереднє завантаження сторінки роутером Next.js (посилання на екрані)

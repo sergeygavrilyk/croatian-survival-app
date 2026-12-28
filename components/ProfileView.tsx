@@ -94,7 +94,8 @@ export default function ProfileView({
 
   const logout = async () => {
     try {
-      await (await loadSupabase()).auth.signOut();
+      const { error } = await (await loadSupabase()).auth.signOut();
+      if (error) throw error; // без мережі сеанс лишається — не вдаємо, що людина вийшла
     } catch {
       setMessage({ ok: false, text: 'Не вдалося вийти. Перевірте інтернет і спробуйте ще раз.' });
       return;

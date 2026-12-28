@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   apiCacheRule,
   dialogueCacheRule,
+  OTHER_PERSONAL_CACHES,
   PAGE_CACHE_MAX_AGE_SECONDS,
   PAGE_CACHE_MAX_ENTRIES,
   PAGE_CACHE_NAMES,
@@ -137,4 +138,11 @@ test('фото уроків: не в кеші застосунку напере�
   const config = readFileSync(new URL('../next.config.ts', import.meta.url), 'utf8');
   assert.match(config, /runtimeCaching: \[photoCacheRule, \.\.\.pageCacheRules/);
   assert.match(config, /publicExcludes: PUBLIC_EXCLUDES/);
+});
+
+test('«Сьогодні» — за правилами сторінок, а не вбудованим `start-url`; вихід чистить і старий кеш (рішення 2026-12-28)', () => {
+  const config = readFileSync(new URL('../next.config.ts', import.meta.url), 'utf8');
+  // Лише разом: з одним dynamicStartUrl: false особиста «/» потрапила б у файли застосунку
+  assert.match(config, /cacheStartUrl: false,\n\s+dynamicStartUrl: false,/);
+  assert.deepEqual([...OTHER_PERSONAL_CACHES], ['start-url', 'others']);
 });

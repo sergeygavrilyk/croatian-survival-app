@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
 import { MIN_PASSWORD_LENGTH, authErrorUk, googleRedirectUrl, loginErrorUk, newPasswordProblem } from '@/lib/auth';
+import { forgetTodayCopy } from '@/lib/offline-prefetch-client';
 import { cn } from '@/lib/ui';
 import AuthShell, { AuthField, AuthMessage } from '@/components/AuthShell';
 import Hr from '@/components/ui/Hr';
@@ -21,6 +22,9 @@ export default function LoginPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const router = useRouter();
   const [supabase] = useState(() => createClient());
+
+  // Сеанс закінчився сам (без «Вийти»), а телефон спільний — чужу «Сьогодні» наступній людині не показуємо
+  useEffect(() => void forgetTodayCopy(), []);
 
   // Повернення з недійсного посилання з листа чи незавершеного входу через Google (/auth/confirm → /login?error=…).
   // Адресу читаємо лише в браузері (на сервері — null), повідомлення ховаємо після першої дії користувача.
