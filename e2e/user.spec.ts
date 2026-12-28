@@ -1321,6 +1321,34 @@ test('офлайн без втрат: урок без зв\'язку з серв
   await expect(page.getByText(/чека(є|ють) на інтернет/)).toHaveCount(0);
 });
 
+test('офлайн без втрат: збій застосунку — невідправлене й місце в уроці повертаються з другої копії', async ({ page }) => {
+  test.slow();
+  await page.goto(`/lesson/${TEST_LESSON_ID}`);
+  const dropActions = async (route: Route) => {
+    if (route.request().method() === 'POST' && route.request().headers()['next-action']) await route.abort('internetdisconnected');
+    else await route.continue();
+  };
+  await page.route('**/*', dropActions);
+  await page.getByRole('button', { name: /^(Почати урок|Почати спочатку)$/ }).click();
+  await walkThroughLesson(page, page.getByText(/Вправа 3 з \d+/));
+  await expect.poll(async () => (await queuedKinds(page)).length, { message: 'події чекають на телефоні' }).toBeGreaterThan(0);
+  await page.waitForTimeout(500); // друга копія дописана
+  const waiting = (await queuedKinds(page)).length;
+
+  // Після збою в localStorage немає того, що не встигло записатися на диск
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage)) if (/^cs_(queue|lesson_places)_/.test(key)) localStorage.removeItem(key);
+  });
+  expect(await queuedKinds(page)).toEqual([]);
+  await page.reload();
+  await expect(page.getByText(/^Ви зупинилися тут: вправи, 3 з \d+$/)).toBeVisible();
+  await expect.poll(async () => (await queuedKinds(page)).length, { message: 'черга повернулася' }).toBeGreaterThanOrEqual(waiting);
+
+  await page.unroute('**/*', dropActions);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => queuedKinds(page), { timeout: 60_000, message: 'черга відправлена' }).toEqual([]);
+});
+
 test('офлайн без втрат: текст без інтернету — «Результат збережемо…», інтернет з\'явився — черга порожня', async ({ page, context }) => {
   await openFirstReadingText(page);
   await context.setOffline(true);

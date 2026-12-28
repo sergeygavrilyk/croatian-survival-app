@@ -2,7 +2,7 @@
  * Черга прогресу на телефоні (офлайн без втрат, рішення власника 2026-11-16, ARCHITECTURE §76).
  *
  * Без мережі завершення уроку й тексту, слово в повторення і події навчання не губляться: застосунок
- * кладе їх сюди (localStorage), а components/OfflineSync.tsx тихо відправляє, щойно є мережа
+ * кладе їх сюди (localStorage; друга копія — lib/phone-backup.ts), а lib/offline-sync-client.ts тихо відправляє, щойно є мережа
  * (server action syncOfflineOps → lib/offline-sync.ts). Кожна дія має свій номер (op_id), тож сервер
  * зараховує її рівно один раз, навіть якщо телефон надіслав її двічі.
  *
@@ -11,6 +11,7 @@
  * План — docs/proposals/2026-11-16_offline_sync.md.
  */
 import type { KeyValueStorage } from './offline-copy.ts';
+import { phoneSaved } from './phone-signal.ts';
 
 /** Види дій. Мають збігатися з CHECK у міграції M28 (public.client_ops). `srs_rating` — етап 2. */
 export const OFFLINE_OP_KINDS = ['lesson_completed', 'reading_completed', 'word_saved', 'event', 'srs_rating'] as const;
@@ -99,7 +100,7 @@ function byTime(a: OfflineOp, b: OfflineOp): number {
 }
 
 /** Розібрати збережене: лише коректні записи цього користувача, без повторів номера, за часом. */
-function parseStored(raw: string | null, userId: string): { ops: OfflineOp[]; dropped: number } {
+export function parseOps(raw: string | null, userId: string): { ops: OfflineOp[]; dropped: number } {
   if (!raw) return { ops: [], dropped: 0 };
   try {
     const parsed = JSON.parse(raw) as { f?: unknown; ops?: unknown } | null;
@@ -121,10 +122,27 @@ function parseStored(raw: string | null, userId: string): { ops: OfflineOp[]; dr
   }
 }
 
+export function stringifyOps(ops: OfflineOp[]): string {
+  return JSON.stringify({ f: QUEUE_FORMAT, ops });
+}
+
+/** За часом і не більше 200: зайві — найстаріші події навчання, а прогрес — лише якщо подій уже немає. */
+export function capOps(ops: OfflineOp[]): { ops: OfflineOp[]; evicted: number } {
+  const kept = [...ops].sort(byTime);
+  let evicted = 0;
+  while (kept.length > QUEUE_MAX_OPS) {
+    const eventIndex = kept.findIndex((o) => o.kind === 'event');
+    kept.splice(eventIndex >= 0 ? eventIndex : 0, 1);
+    evicted++;
+  }
+  return { ops: kept, evicted };
+}
+
 function writeOps(storage: KeyValueStorage, userId: string, ops: OfflineOp[]): boolean {
   try {
     if (ops.length === 0) storage.removeItem(queueKey(userId));
-    else storage.setItem(queueKey(userId), JSON.stringify({ f: QUEUE_FORMAT, ops }));
+    else storage.setItem(queueKey(userId), stringifyOps(ops));
+    phoneSaved(queueKey(userId));
     return true;
   } catch {
     return false;
@@ -152,7 +170,7 @@ export function readQueue(
   } catch {
     return { ops: [], expired: 0 };
   }
-  const { ops, dropped } = parseStored(raw, userId);
+  const { ops, dropped } = parseOps(raw, userId);
   const fresh = ops.filter((op) => !isExpired(op, now));
   const expired = ops.length - fresh.length;
   if (expired > 0 || dropped > 0) {
@@ -166,7 +184,7 @@ export function readQueue(
 export function pendingCount(storage: KeyValueStorage | null | undefined, userId: string | null | undefined, now: number = Date.now()): number {
   if (!storage || !isUuidValue(userId)) return 0;
   try {
-    return parseStored(storage.getItem(queueKey(userId)), userId).ops.filter((op) => !isExpired(op, now)).length;
+    return parseOps(storage.getItem(queueKey(userId)), userId).ops.filter((op) => !isExpired(op, now)).length;
   } catch {
     return 0;
   }
@@ -184,13 +202,7 @@ export function enqueueOp(
   if (!storage || !isOfflineOp(op) || isExpired(op, now)) return { ok: false, size: 0, evicted: 0 };
   const { ops } = readQueue(storage, op.user_id, now);
   if (ops.some((o) => o.op_id === op.op_id)) return { ok: true, size: ops.length, evicted: 0 };
-  const next = [...ops, op].sort(byTime);
-  let evicted = 0;
-  while (next.length > QUEUE_MAX_OPS) {
-    const eventIndex = next.findIndex((o) => o.kind === 'event');
-    next.splice(eventIndex >= 0 ? eventIndex : 0, 1);
-    evicted++;
-  }
+  const { ops: next, evicted } = capOps([...ops, op]);
   const ok = writeOps(storage, op.user_id, next);
   return { ok, size: ok ? next.length : ops.length, evicted };
 }
@@ -205,7 +217,7 @@ export function removeOps(storage: KeyValueStorage | null | undefined, userId: s
   } catch {
     return 0;
   }
-  const { ops } = parseStored(raw, userId);
+  const { ops } = parseOps(raw, userId);
   const left = ops.filter((o) => !drop.has(o.op_id));
   const removed = ops.length - left.length;
   if (removed > 0) writeOps(storage, userId, left);

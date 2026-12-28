@@ -46,13 +46,9 @@ async function launch(text) {
   return Date.now() - from;
 }
 
-/**
- * Закрити, як людина: згорнути й змахнути. Паузу не прибирати: localStorage потрапляє на диск не одразу —
- * у процесу, зупиненого раніше ніж за секунду, остання зміна губиться (IndexedDB — ні).
- */
+/** Згорнути й одразу зупинити процес, як під час збою: остання дія має вціліти завдяки другій копії (lib/phone-backup.ts) */
 async function closeApp() {
   device.home();
-  await wait(1500);
   device.kill();
 }
 

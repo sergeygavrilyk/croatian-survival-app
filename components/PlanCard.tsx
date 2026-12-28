@@ -12,17 +12,16 @@ import { moduleIcon } from '@/lib/levels';
 import { peekLessonPlace, placeKey } from '@/lib/lesson-place';
 import { currentUserId } from '@/lib/offline-client';
 import { LEARNING_GOALS } from '@/lib/onboarding';
+import { onPhoneStorage } from '@/lib/phone-signal';
 import { dayKey } from '@/lib/progress';
 import { cn } from '@/lib/ui';
 
 type Part = ReturnType<typeof lessonPart>;
 
-const noSubscribe = () => () => {};
-
 /** Записи цього телефона для плану (рядком — щоб React порівнював значення); на сервері й під час гідратації — null. */
 function usePhoneValue(keyOf: (userId: string) => string): string | null {
   return useSyncExternalStore(
-    noSubscribe,
+    onPhoneStorage,
     () => {
       const uid = currentUserId();
       try {
