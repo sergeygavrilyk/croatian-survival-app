@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useReportWebVitals } from 'next/web-vitals';
 import { isWebVitalName, shouldReportWebVitals, type WebVitalPayload } from '@/lib/web-vitals';
 import { APP_VERSION } from '@/lib/app-version';
-import { readOpenContext, type OpenContext } from '@/lib/open-context';
+import type { OpenContext } from '@/lib/open-context';
 
 type Metric = Parameters<Parameters<typeof useReportWebVitals>[0]>[0];
 
@@ -48,7 +48,8 @@ function report(metric: Metric): void {
 
 export default function WebVitals() {
   useEffect(() => {
-    opened ??= readOpenContext(process.env.NEXT_PUBLIC_BUILD_ID);
+    // Окремим файлом, щоб не важив у кожній сторінці; LCP приходить пізніше — з першим дотиком або коли сторінку ховають
+    import('@/lib/open-context').then((m) => (opened ??= m.readOpenContext(process.env.NEXT_PUBLIC_BUILD_ID))).catch(() => {});
   }, []);
   useReportWebVitals(report);
   return null;
