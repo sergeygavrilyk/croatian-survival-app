@@ -5,17 +5,23 @@
  * Людина слухає запис (репліка за реплікою, тексту не видно), до 3 разів, можна «Повільніше»,
  * і відповідає на 2–3 запитання українською: вибір із варіантів або коротка відповідь (цифра / слово, з A2.8).
  * Після відповіді відкривається текст запису з перекладом. Перевірка — без AI.
+ *
+ * Довге слухання (`task.long`, B1): 8–12 реплік однієї людини, 1–2 хв, рівно 4 запитання; спершу запитання, потім запис.
+ * Коротка відповідь своїми словами — за ключами-основами, як у письмі (lib/writing.ts).
  */
 import { shuffled } from './random.ts';
 import { normalizeCroatian } from './srs.ts';
+import { pointDone, strings, wordsOf } from './writing.ts';
 
 export const LISTENING_TYPE = 'listening_dialogue';
-export const LISTENING_KINDS = ['dialogue', 'announcement', 'voicemail', 'forecast', 'news'] as const;
+export const LISTENING_KINDS = ['dialogue', 'announcement', 'voicemail', 'forecast', 'news', 'story', 'report', 'advice'] as const;
 export type ListeningKind = (typeof LISTENING_KINDS)[number];
 
 /** Найдовша репліка: один запит озвучення (як шматки текстів для читання, lib/reading.ts). */
 export const LISTENING_MAX_LINE = 180;
 export const DEFAULT_MAX_PLAYS = 3;
+/** Довге слухання: скільки реплік і запитань. */
+export const LONG_LISTENING = { minLines: 8, maxLines: 12, questions: 4 } as const;
 /** Пауза між репліками: звичайно / «Повільніше». */
 export const PAUSE_MS = { normal: 450, slow: 1400 } as const;
 
@@ -33,6 +39,8 @@ export interface ChoiceQuestion {
   correct: number;
   /** Репліка, де є відповідь (підсвічуємо в тексті після відповіді) */
   answer_turn?: number;
+  /** Саме ці слова репліки підсвітити; немає — всю репліку */
+  answer_hr?: string;
 }
 
 export interface ShortQuestion {
@@ -42,7 +50,10 @@ export interface ShortQuestion {
   answer_text: string;
   /** Інші правильні написання («11:30», «пів на дванадцяту») */
   accept: string[];
+  /** Відповідь своїми словами: основи слів, які всі мають бути (хорватською чи українською) */
+  keys?: string[][];
   answer_turn?: number;
+  answer_hr?: string;
 }
 
 export type ListeningQuestion = ChoiceQuestion | ShortQuestion;
@@ -53,30 +64,38 @@ export interface ListeningTask {
   script: ListeningLine[];
   questions: ListeningQuestion[];
   max_plays: number;
+  /** Довге слухання — власний екран (LongListeningExercise) */
+  long: boolean;
 }
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 const CYRILLIC = /[Ѐ-ӿ]/;
 
-function parseQuestion(raw: unknown, turns: number): ListeningQuestion | null {
+function parseQuestion(raw: unknown, script: readonly ListeningLine[]): ListeningQuestion | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
   const q = text(r.q_ua);
   if (!q) return null;
-  const turn = Number.isInteger(r.answer_turn) && (r.answer_turn as number) >= 0 && (r.answer_turn as number) < turns
+  const turn = Number.isInteger(r.answer_turn) && (r.answer_turn as number) >= 0 && (r.answer_turn as number) < script.length
     ? (r.answer_turn as number)
     : undefined;
+  const mark = text(r.answer_hr);
+  const place = {
+    ...(turn !== undefined ? { answer_turn: turn } : {}),
+    ...(turn !== undefined && mark && script[turn].hr.includes(mark) ? { answer_hr: mark } : {}),
+  };
   if (Array.isArray(r.options)) {
     const options = r.options.map(text);
     if (options.length < 2 || options.length > 4 || options.some((o) => !o) || new Set(options).size !== options.length) return null;
     const correct = r.correct;
     if (!Number.isInteger(correct) || (correct as number) < 0 || (correct as number) >= options.length) return null;
-    return { kind: 'choice', q_ua: q, options, correct: correct as number, ...(turn !== undefined ? { answer_turn: turn } : {}) };
+    return { kind: 'choice', q_ua: q, options, correct: correct as number, ...place };
   }
   const answer = text(r.answer_text);
   if (!answer) return null;
   const accept = Array.isArray(r.accept) ? r.accept.map(text).filter(Boolean) : [];
-  return { kind: 'short', q_ua: q, answer_text: answer, accept, ...(turn !== undefined ? { answer_turn: turn } : {}) };
+  const keys = Array.isArray(r.keys) ? r.keys.map(strings).filter((k) => k.length > 0) : [];
+  return { kind: 'short', q_ua: q, answer_text: answer, accept, ...(keys.length ? { keys } : {}), ...place };
 }
 
 /** Завдання з колонки exercises.task; некоректне — null (вправу тоді пропускаємо, урок не ламається). */
@@ -98,10 +117,12 @@ export function parseListeningTask(raw: unknown): ListeningTask | null {
   }
   if (script.length < 1 || script.length > 12) return null;
   if (!Array.isArray(r.questions)) return null;
-  const questions = r.questions.map((q) => parseQuestion(q, script.length));
+  const questions = r.questions.map((q) => parseQuestion(q, script));
   if (questions.length < 1 || questions.length > 4 || questions.some((q) => q === null)) return null;
+  const long = r.long === true;
+  if (long && (script.length < LONG_LISTENING.minLines || questions.length !== LONG_LISTENING.questions)) return null;
   const plays = Number.isInteger(r.max_plays) ? Math.min(5, Math.max(1, r.max_plays as number)) : DEFAULT_MAX_PLAYS;
-  return { kind, situation_ua: situation, script, questions: questions as ListeningQuestion[], max_plays: plays };
+  return { kind, situation_ua: situation, script, questions: questions as ListeningQuestion[], max_plays: plays, long };
 }
 
 /**
@@ -117,11 +138,14 @@ export function normalizeShortAnswer(input: string): string {
     .trim();
 }
 
-/** Чи правильна коротка відповідь. Порожня — ні. */
-export function checkShortAnswer(input: string, q: Pick<ShortQuestion, 'answer_text' | 'accept'>): boolean {
+/** Чи правильна коротка відповідь: збіг цілком або (своїми словами) є всі основи хоч одного ключа. Порожня — ні. */
+export function checkShortAnswer(input: string, q: Pick<ShortQuestion, 'answer_text' | 'accept' | 'keys'>): boolean {
   const got = normalizeShortAnswer(input);
   if (!got) return false;
-  return [q.answer_text, ...q.accept].some((a) => normalizeShortAnswer(a) === got);
+  if ([q.answer_text, ...q.accept].some((a) => normalizeShortAnswer(a) === got)) return true;
+  if (!q.keys) return false;
+  const point = { ua: '', keys: q.keys };
+  return pointDone(wordsOf(input, 'hr'), point, 'hr');
 }
 
 export type ListeningAnswer = number | string | null;
@@ -174,4 +198,39 @@ export function withShuffledOptions(task: ListeningTask, random: () => number): 
       return { ...q, options: order.map((i) => q.options[i]), correct: order.indexOf(q.correct) };
     }),
   };
+}
+
+/** Приблизна тривалість запису, с: озвучення ≈ 13 знаків за секунду + паузи між репліками. */
+export function estimateSeconds(script: ReadonlyArray<Pick<ListeningLine, 'hr'>>): number {
+  const chars = script.reduce((n, l) => n + l.hr.length, 0);
+  return Math.round(chars / 13 + ((script.length - 1) * PAUSE_MS.normal) / 1000);
+}
+
+/** «приблизно хвилина» — точний час звуку наперед не відомий, тож не обіцяємо секунд. */
+export function durationLabel(seconds: number): string {
+  if (seconds < 50) return 'менше хвилини';
+  if (seconds <= 70) return 'приблизно хвилина';
+  if (seconds < 100) return 'трохи більше хвилини';
+  return 'приблизно 2 хвилини';
+}
+
+/** Частини репліки для підсвічування: лише слова-відповіді, якщо їх названо, інакше вся репліка. */
+export function markedLine(task: Pick<ListeningTask, 'script' | 'questions'>, i: number): Array<{ text: string; mark: boolean }> {
+  const line = task.script[i].hr;
+  const own = task.questions.filter((q) => q.answer_turn === i);
+  if (own.length === 0) return [{ text: line, mark: false }];
+  if (own.some((q) => !q.answer_hr)) return [{ text: line, mark: true }];
+  const parts: Array<{ text: string; mark: boolean }> = [];
+  let at = 0;
+  const spots = own
+    .map((q) => ({ from: line.indexOf(q.answer_hr!), length: q.answer_hr!.length }))
+    .sort((a, b) => a.from - b.from);
+  for (const s of spots) {
+    if (s.from < at) continue;
+    if (s.from > at) parts.push({ text: line.slice(at, s.from), mark: false });
+    parts.push({ text: line.slice(s.from, s.from + s.length), mark: true });
+    at = s.from + s.length;
+  }
+  if (at < line.length) parts.push({ text: line.slice(at), mark: false });
+  return parts;
 }

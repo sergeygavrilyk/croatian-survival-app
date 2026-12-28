@@ -11,6 +11,8 @@ import { ttsUrl } from '@/lib/tts';
 export interface PlayHandlers {
   /** Не прибирати маркер ролі (довгі тексти для читання озвучуємо як є) */
   raw?: boolean;
+  /** Швидкість (1 — звичайна); висота голосу не змінюється */
+  rate?: number;
   /** Звук дограв до кінця */
   onEnded?: () => void;
   /** Не вдалося завантажити або відтворити */
@@ -62,6 +64,11 @@ export function playCroatian(text: string, handlers: PlayHandlers = {}): void {
 
   playedAny = true;
   const audio = new Audio(ttsUrl(clean));
+  if (handlers.rate) {
+    // завантаження звуку повертає playbackRate до defaultPlaybackRate — тому обидва
+    audio.defaultPlaybackRate = handlers.rate;
+    audio.playbackRate = handlers.rate;
+  }
   const entry = { audio, handlers };
   current = entry;
   const done = (cb?: () => void) => {

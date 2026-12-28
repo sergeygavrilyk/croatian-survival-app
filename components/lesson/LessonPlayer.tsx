@@ -17,15 +17,16 @@ import ProgressBar from '@/components/ui/ProgressBar';
 import LevelBadge from '@/components/ui/LevelBadge';
 import RoleplaySimulator from '@/components/features/RoleplaySimulator';
 import NativeAudioCard from './NativeAudioCard';
-import LessonExercise, { type LessonSpeechAttempt } from './LessonExercise';
+import LessonExercise, { preloadExerciseScreens, type LessonSpeechAttempt } from './LessonExercise';
 import TypicalErrorCard from '@/components/TypicalErrorCard';
 import type { LessonContent, LessonDialogue } from '@/lib/lesson-content';
 import { speakCroatian } from '@/utils/speech';
 import { track } from '@/lib/analytics-client';
 import { finishSpeakingSession, recordSpeakingAttempt, startSpeakingSession } from '@/app/actions/speaking';
 import { recordWritingAttempt } from '@/app/actions/writing';
-import { isWritingType, parseWritingTask } from '@/lib/writing';
-import { LISTENING_TYPE, parseListeningTask } from '@/lib/listening';
+import { isWritingType } from '@/lib/writing';
+import { exerciseReady } from '@/lib/exercise-ready';
+import { LETTER_TYPE, letterText } from '@/lib/letter';
 import type { ListeningDetails } from './ListeningDialogueExercise';
 import { evaluateSpeech, isUnderstood } from '@/lib/speaking';
 import { situationInfo } from '@/lib/situations';
@@ -111,19 +112,13 @@ export default function LessonPlayer({
   const router = useRouter();
   const { lesson, words, dialogues, grammar, story } = content;
   const storySteps = storyScreens(story);
-  // письмо / переказ / «прослухайте діалог» без коректного завдання (стара офлайн-копія, помилка в даних) — пропускаємо, а не ламаємо урок
+  // вправа без коректного завдання (стара офлайн-копія, помилка в даних) — пропускаємо, а не ламаємо урок
   const exercises = useMemo(
-    () =>
-      orderExercises(
-        content.exercises.filter(
-          (e) =>
-            (!isWritingType(e.exercise_type) || parseWritingTask(e.exercise_type, e.task)) &&
-            (e.exercise_type !== LISTENING_TYPE || parseListeningTask(e.task)),
-        ),
-      ),
+    () => orderExercises(content.exercises.filter(exerciseReady)),
     [content.exercises],
   );
   const byId = useMemo(() => new Map(exercises.map((e) => [e.id, e])), [exercises]);
+  useEffect(() => preloadExerciseScreens(exercises), [exercises]);
   const stages = useMemo(
     () => lessonStages({ story: storySteps > 0, words: words.length, dialogues: dialogues.length, grammar: grammar.length, exercises: exercises.length }),
     [storySteps, words.length, dialogues.length, grammar.length, exercises.length],
@@ -570,6 +565,11 @@ export default function LessonPlayer({
           onWritingAttempt={
             isWritingType(current.exercise_type)
               ? (a) => void recordWritingAttempt({ exerciseId: current.id, lessonId: lesson.id, text: a.text, outcome: a.outcome, inputMode: a.inputMode }).catch(() => {})
+              : undefined
+          }
+          onLetterAttempt={
+            current.exercise_type === LETTER_TYPE
+              ? (a) => void recordWritingAttempt({ exerciseId: current.id, lessonId: lesson.id, text: letterText(a.parts), steps: a.parts, outcome: a.outcome, inputMode: 'typed' }).catch(() => {})
               : undefined
           }
         />
