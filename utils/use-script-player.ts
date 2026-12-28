@@ -6,6 +6,7 @@ import { playCroatian, stopCroatianAudio } from '@/utils/speech';
 /**
  * Озвучення кількох реплік поспіль: репліка → пауза → наступна. Один звук на всю сторінку (utils/speech.ts), тож
  * новий звук чи мікрофон зупиняє й це. Пішли з екрана — тиша.
+ * Усі репліки — в одному програвачі: інакше на iPhone після довгої паузи («Повільніше») звук не запускається.
  */
 export function useScriptPlayer(lines: readonly string[]) {
   const [line, setLine] = useState<number | null>(null); // репліка, що звучить
@@ -25,10 +26,11 @@ export function useScriptPlayer(lines: readonly string[]) {
     setLine(null);
   }, [halt]);
 
-  const play = ({ pauseMs, rate }: { pauseMs: number; rate?: number }) => {
+  const play = ({ pauseMs, rate, onFail }: { pauseMs: number; rate?: number; onFail?: () => void }) => {
     halt();
     setFailed(false);
     const run = runRef.current;
+    const player = new Audio(); // play() викликає дотик — перша репліка «відмикає» програвач для решти
     const from = (i: number) => {
       if (run !== runRef.current) return;
       if (i >= lines.length) {
@@ -39,6 +41,7 @@ export function useScriptPlayer(lines: readonly string[]) {
       playCroatian(lines[i], {
         raw: true,
         rate,
+        player,
         onEnded: () => {
           if (run === runRef.current) timerRef.current = setTimeout(() => from(i + 1), pauseMs);
         },
@@ -46,6 +49,7 @@ export function useScriptPlayer(lines: readonly string[]) {
           if (run !== runRef.current) return;
           setFailed(true);
           setLine(null);
+          onFail?.();
         },
         // звук перебили іншим (▶ біля речення, мікрофон) — запис не «звучить» далі сам
         onStop: () => {

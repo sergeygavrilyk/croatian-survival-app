@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CircleAlert, CircleCheck, Megaphone, Play, Square, Turtle, WifiOff } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Hr from '@/components/ui/Hr';
 import AudioButton from '@/components/ui/AudioButton';
-import { playCroatian, stopCroatianAudio } from '@/utils/speech';
+import { useScriptPlayer } from '@/utils/use-script-player';
 import { wordInitial } from '@/lib/word-theme';
 import {
   allAnswered, answerTurns, PAUSE_MS, playsLeft, scoreListening, type ListeningAnswer, type ListeningScore, type ListeningTask,
@@ -37,66 +37,25 @@ export default function ListeningDialogueExercise({
   onNext: (outcome: PracticeOutcome, details: ListeningDetails) => void;
 }) {
   const [plays, setPlays] = useState(0);
-  const [line, setLine] = useState<number | null>(null); // репліка, що звучить
   const [slow, setSlow] = useState(false);
   const [slowUsed, setSlowUsed] = useState(false);
-  const [audioError, setAudioError] = useState(false);
   const offline = !useOnline();
   const [answers, setAnswers] = useState<ListeningAnswer[]>(() => task.questions.map(() => null));
   const [score, setScore] = useState<ListeningScore | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const runRef = useRef(0); // номер прослуховування: стара черга реплік не продовжується після «Стоп»
+  const lines = useMemo(() => task.script.map((l) => l.hr), [task.script]);
+  const player = useScriptPlayer(lines);
+  const { line, playing, stop, failed: audioError } = player;
 
   const speakers = useMemo(() => [...new Set(task.script.flatMap((l) => (l.speaker ? [l.speaker] : [])))], [task.script]);
   const highlight = useMemo(() => answerTurns(task), [task]);
   const left = playsLeft(plays, task.max_plays);
-  const playing = line !== null;
   const done = score !== null;
-
-  // Пішли з вправи — звук і паузи зупиняємо
-  useEffect(
-    () => () => {
-      runRef.current += 1;
-      if (timerRef.current) clearTimeout(timerRef.current);
-      stopCroatianAudio();
-    },
-    [],
-  );
-
-  const stop = () => {
-    runRef.current += 1;
-    if (timerRef.current) clearTimeout(timerRef.current);
-    stopCroatianAudio();
-    setLine(null);
-  };
-
-  const playFrom = (run: number, i: number) => {
-    if (run !== runRef.current) return;
-    if (i >= task.script.length) {
-      setLine(null);
-      return;
-    }
-    setLine(i);
-    playCroatian(task.script[i].hr, {
-      onEnded: () => {
-        if (run !== runRef.current) return;
-        timerRef.current = setTimeout(() => playFrom(run, i + 1), slow ? PAUSE_MS.slow : PAUSE_MS.normal);
-      },
-      onError: () => {
-        if (run !== runRef.current) return;
-        setAudioError(true);
-        setLine(null);
-      },
-    });
-  };
 
   const play = () => {
     if (playing || left === 0) return;
-    setAudioError(false);
     setPlays((p) => p + 1);
     if (slow) setSlowUsed(true);
-    const run = ++runRef.current;
-    playFrom(run, 0);
+    player.play({ pauseMs: slow ? PAUSE_MS.slow : PAUSE_MS.normal, onFail: () => setPlays((p) => Math.max(0, p - 1)) });
   };
 
   const setAnswer = (i: number, value: ListeningAnswer) => setAnswers((prev) => prev.map((a, j) => (j === i ? value : a)));
