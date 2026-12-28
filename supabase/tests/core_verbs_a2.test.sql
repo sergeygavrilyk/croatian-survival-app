@@ -88,7 +88,7 @@ select pg_temp.ok((select count(*) from public.content_versions where change_rea
   and (select count(*) from public.content_versions where change_reason = 'core_verbs a2: слово — стара версія') = 43, 'старі версії 39 уроків і 43 слів — у content_versions, без повторів');
 select pg_temp.ok((select count(*) from public.content_versions v, jsonb_array_elements(v.payload -> 'items') i
      join public.exercises e on e.id = (i ->> 'item_id')::uuid and e.status = 'DEPRECATED'
-    where v.change_reason = 'core_verbs a2: стара версія' and i ->> 'item_type' = 'exercise') = 43, '43 старі вправи — DEPRECATED, не видалено');
+    where v.change_reason = 'core_verbs a2: стара версія' and i ->> 'item_type' = 'exercise') = 46, '46 старих вправ — DEPRECATED, не видалено (43 цього пакета + 3 в уроці 66, замінені вправами про картину, 20270103)');
 
 -- знайомі слова в текстах для читання
 create temp view old as

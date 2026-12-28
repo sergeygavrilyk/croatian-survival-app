@@ -157,6 +157,22 @@ jobs:
             test-results/
           retention-days: 7
 
+  reverts:
+    name: Чи не скасовує PR чужих змін (попередження)
+    # Рішення власника 2026-12-28: робота йде у двох чатах. Лише попереджає (жовтий рядок і підсумок запуску), мерж не блокує:
+    # свідоме перенесення коду теж виглядає як скасування. Локально, перед push, той самий скрипт зупиняє з кодом 1.
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # потрібна історія: 20 останніх PR
+      - name: Самоперевірка скрипту
+        run: bash scripts/dev/check_no_reverts.sh --selftest
+      - name: Порівняння з main
+        run: bash scripts/dev/check_no_reverts.sh HEAD^1 HEAD^2
+
   sql:
     name: SQL-тести (локальна Postgres)
     runs-on: ubuntu-24.04
