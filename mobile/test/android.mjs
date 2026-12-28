@@ -13,6 +13,7 @@ export const port = PORT;
 export function install(apk) {
   adb('install', '-r', apk);
   shell('settings put system accelerometer_rotation 0');
+  shell('settings put secure show_ime_with_hard_keyboard 1');
 }
 
 /** Запустити й відкрити канал до екрана застосунку */
@@ -42,6 +43,7 @@ export function setOnline(online) {
 export function foregroundApp() {
   return /ResumedActivity:.* ([\w.]+)\/\S+/.exec(shell('dumpsys activity activities'))?.[1] ?? '';
 }
+export const keyboardShown = () => shell('dumpsys input_method').includes('mInputShown=true');
 export const isForeground = () => foregroundApp() === PACKAGE;
 
 export async function setScreen({ width, height, density, landscape = false }) {

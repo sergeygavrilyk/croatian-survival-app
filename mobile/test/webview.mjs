@@ -98,5 +98,17 @@ export async function connect(port) {
     await send('Input.insertText', { text });
   }
 
-  return { run, until, seesText, tap, mustTap, click, type, close: () => socket.close() };
+  /** Дотик пальцем: на відміну від click(), відкриває клавіатуру */
+  async function touch(selector) {
+    const point = await run((s) => {
+      const el = document.querySelector(s);
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const box = el.getBoundingClientRect();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    }, selector);
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
+
+  return { run, until, touch, seesText, tap, mustTap, click, type, close: () => socket.close() };
 }
