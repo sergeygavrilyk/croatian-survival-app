@@ -255,7 +255,7 @@ Supovi rade gnijezda na stijenama, odmah iznad mora. Kad mlada ptica prvi put le
 Zato ljeti u oporavilištu u mjestu Beli često zvoni telefon. „U moru je velika ptica!” govore ljudi s broda. Spasioci odmah dolaze, a pomažu im ljudi iz mjesta i volonteri. Mokra i umorna ptica dobije hranu, vodu i mir.
 Nakon oporavka dolazi najljepši dan. Vrata se otvore, ptica stane na kraj stijene, raširi krila i poleti. Ljudi dolje šute, a neki i plaču.
 Zašto su supovi važni? Jedu uginule životinje i tako čiste prirodu. I mi im možemo pomoći: ne vozimo brod blizu stijena i ne bacamo smeće u more.',
-          'На острові Црес, високо над морем, живе білоголовий сип. Це один із найбільших птахів Хорватії: коли летить, він завширшки понад два з половиною метри. Цей вид під загрозою.
+          'На острові Црес, над морем, живе білоголовий сип. Це один із найбільших птахів Хорватії: коли летить, він завширшки понад два з половиною метри. Цей вид під загрозою.
 Сипи роблять гнізда на скелях, просто над морем. Коли молодий птах летить уперше, він ще не має досвіду. Якщо його злякає човен, він може впасти в море. З води йому важко злетіти самому.
 Тому влітку в центрі порятунку в містечку Белі часто дзвонить телефон. «У морі великий птах!» — кажуть люди з човна. Рятувальники одразу приїжджають, а допомагають їм люди з містечка й волонтери. Мокрий і втомлений птах отримує їжу, воду й спокій.
 Після одужання настає найкращий день. Двері відчиняються, птах стає на край скелі, розправляє крила й летить. Люди внизу мовчать, а дехто й плаче.
