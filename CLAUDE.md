@@ -35,6 +35,7 @@ npm run e2e        # Playwright (e2e/): збірка + :3100; з входом �
 ## Правила коду (§75)
 
 - Server Components беруть дані, Client Components — інтерактив (`page.tsx` → `components/*View.tsx`). Сервер: `createClient()` з `utils/supabase/server.ts`.
+- **Нові екрани — без прив'язки до сервера Next.js:** компонент бере з Next.js лише `next/link` і `next/navigation`; запит до бази — функція в `lib/` (`lib/*-repo-supabase.ts`), яка отримує клієнта Supabase параметром, а сторінка чи server action лише викликає її; можливості браузера — за однією обгорткою. Стереже `lib/portable-screens-guard.test.ts`; переліки старих файлів у ньому лише коротшають. Переносиш старий екран — прибери його з переліку.
 - Хто увійшов: сторінки читання — `getSessionUser()` (`lib/session-user.ts`, без запиту до Supabase; перелік файлів — `lib/session-user-guard.test.ts`); server actions, адмінка, пароль, «Почати з початку» — `auth.getUser()`.
 - RLS для кожної нової таблиці (`auth.uid()`); `SUPABASE_SERVICE_ROLE_KEY` — лише на сервері, ніколи `NEXT_PUBLIC_`.
 - AI — лише через `AIProvider` (`lib/ai-provider.ts`, `getAIProvider()`), мовлення — через `speechInput` (`utils/speech-input.ts`, `SpeechProvider`; `browserSpeech` напряму не імпортувати); кожен виклик AI/TTS/STT → `recordAiUsage()`. Відповідь AI — через перевірку (строгий JSON, хорватське без кирилиці), денний ліміт, мітка «AI». Аудіо користувача не зберігаємо.

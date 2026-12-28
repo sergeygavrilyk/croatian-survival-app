@@ -44,7 +44,7 @@ select pg_temp.ok(not exists (select 1 from les where estimated_minutes <> 15
 select pg_temp.ok((select count(*) from exs join public.lexemes x on x.id = exs.lexeme_id
      join public.content_versions v on v.entity_type = 'lesson' and v.change_reason = 'vocab_a1_to20 m11–m13: стара версія'
      join les on les.id = v.entity_id and les.n = exs.n
-    where not exists (select 1 from jsonb_array_elements(v.payload -> 'items') i where i ->> 'item_id' = exs.id::text)) = 41, '41 нових вправ на слова (36 + 5 на базові дієслова)');
+    where not exists (select 1 from jsonb_array_elements(v.payload -> 'items') i where i ->> 'item_id' = exs.id::text)) = 47, '47 нових вправ на слова (36 + 5 на базові дієслова + 6 про картину в уроках 94 і 97, 20270103)');
 select pg_temp.ok(not exists (select 1 from exs where exercise_type = 'multiple_choice'
      and (jsonb_array_length(options) <> 4 or not options ? correct_answer or (select count(distinct o) from jsonb_array_elements_text(options) o) <> 4)),
   'вибір: 4 різні варіанти, серед них правильний');
@@ -54,7 +54,7 @@ select pg_temp.ok((select count(*) from public.content_versions v join les on le
     where v.entity_type = 'lesson' and v.change_reason = 'vocab_a1_to20 m11–m13: стара версія') = 14, 'стара версія 14 уроків — у content_versions, без повторів');
 select pg_temp.ok((select count(*) from public.content_versions v, jsonb_array_elements(v.payload -> 'items') i
      join public.exercises e on e.id = (i ->> 'item_id')::uuid and e.status = 'DEPRECATED'
-    where v.change_reason = 'vocab_a1_to20 m11–m13: стара версія' and i ->> 'item_type' = 'exercise') = 41, '41 старих вправ — DEPRECATED, не видалено');
+    where v.change_reason = 'vocab_a1_to20 m11–m13: стара версія' and i ->> 'item_type' = 'exercise') = 47, '47 старих вправ — DEPRECATED, не видалено (41 цього пакета + 6 в уроках 94 і 97, замінені вправами про картину, 20270103)');
 
 -- ---------------------------------------------------------------- «наприклад»: na primjer — A1, primjerice — лише в словнику
 select pg_temp.ok((select n from wrd where lemma = 'na primjer') = 85, '«na primjer» — в уроці 85');
