@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Застосунок для телефона (mobile/) збирається окремо й має свій вхідний файл стилів */
+@source not "../mobile";
 
 /*
  * Дизайн-система Croatia survival — токени (docs/DESIGN_SYSTEM.md §3).

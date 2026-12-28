@@ -1,0 +1,17 @@
+/* Стилі сайту + шрифт: на сайті його підключає next/font (app/layout.tsx) */
+@import "../../app/globals.css";
+@source "./";
+@source "../../app";
+@source "../../components";
+@source "../../lib";
+
+@font-face {
+  font-family: "Fixel";
+  src: url("../../app/fonts/fixel-text.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  --font-fixel: "Fixel";
+}

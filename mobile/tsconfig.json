@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "allowJs": false,
+    "incremental": false,
+    "types": ["node", "vite/client"],
+    "plugins": [],
+    "paths": { "@/*": ["../*"] }
+  },
+  "include": ["src", "vite.config.ts", "../next-env.d.ts"],
+  "exclude": ["node_modules"]
+}
