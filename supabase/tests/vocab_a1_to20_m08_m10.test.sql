@@ -44,7 +44,7 @@ select pg_temp.ok(not exists (select 1 from les where estimated_minutes <> 15
 select pg_temp.ok((select count(*) from exs join public.lexemes x on x.id = exs.lexeme_id
      join public.content_versions v on v.entity_type = 'lesson' and v.change_reason = 'vocab_a1_to20 m08–m10: стара версія'
      join les on les.id = v.entity_id and les.n = exs.n
-    where not exists (select 1 from jsonb_array_elements(v.payload -> 'items') i where i ->> 'item_id' = exs.id::text)) = 100, '100 нові вправи на слова (91 + na primjer в уроці 85)');
+    where not exists (select 1 from jsonb_array_elements(v.payload -> 'items') i where i ->> 'item_id' = exs.id::text)) = 101, '101 нова вправа на слова (91 + na primjer в уроці 85 + 1 про фото в уроці 93, 20270104)');
 select pg_temp.ok(not exists (select 1 from exs where exercise_type = 'multiple_choice'
      and (jsonb_array_length(options) <> 4 or not options ? correct_answer or (select count(distinct o) from jsonb_array_elements_text(options) o) <> 4)),
   'вибір: 4 різні варіанти, серед них правильний');
@@ -54,7 +54,7 @@ select pg_temp.ok((select count(*) from public.content_versions v join les on le
     where v.entity_type = 'lesson' and v.change_reason = 'vocab_a1_to20 m08–m10: стара версія') = 28, 'стара версія 28 уроків — у content_versions, без повторів');
 select pg_temp.ok((select count(*) from public.content_versions v, jsonb_array_elements(v.payload -> 'items') i
      join public.exercises e on e.id = (i ->> 'item_id')::uuid and e.status = 'DEPRECATED'
-    where v.change_reason = 'vocab_a1_to20 m08–m10: стара версія' and i ->> 'item_type' = 'exercise') = 100, '100 старі вправи — DEPRECATED, не видалено');
+    where v.change_reason = 'vocab_a1_to20 m08–m10: стара версія' and i ->> 'item_type' = 'exercise') = 101, '101 стара вправа — DEPRECATED, не видалено (100 + 1 замінено вправою про фото в уроці 93, 20270104)');
 
 select 'ALL TESTS PASSED' as result;
 rollback;
