@@ -7,6 +7,7 @@
  * а не по кожному уроку окремо, і щоб в аналітиці не лежали ідентифікатори з адреси.
  */
 import type { EventProps } from './analytics.ts';
+import type { OpenContext } from './open-context.ts';
 
 /** Лише Core Web Vitals; FCP і TTFB не відправляємо — менше записів, цілі задано саме для цих трьох. */
 export const WEB_VITAL_NAMES = ['LCP', 'INP', 'CLS'] as const;
@@ -92,7 +93,7 @@ export function routePattern(url: unknown): string | null {
 }
 
 /** Тіло, яке надсилає браузер (components/WebVitals.tsx). */
-export interface WebVitalPayload {
+export interface WebVitalPayload extends OpenContext {
   name: string;
   value: number;
   /** Адреса сторінки, для якої виміряно (navigationURL — для переходів усередині застосунку) */
@@ -103,6 +104,10 @@ export interface WebVitalPayload {
   /** Збірка відкритої сторінки (lib/app-version.ts); перевіряє сервер — eventAppVersion() */
   app_version?: string;
 }
+
+/** Обставини відкриття (lib/open-context.ts): найбільше правдоподібне значення; усе інше просто не пишемо. */
+const OPEN_NUMBERS = { ttfb: 120_000, server_ms: 120_000, pause_min: 525_600, copy_age_min: 525_600 } as const;
+const OPEN_FLAGS = ['after_update', 'cold', 'from_copy'] as const;
 
 /**
  * Перевіряє виміряне значення і перетворює на властивості події `web_vital`.
@@ -122,6 +127,13 @@ export function buildWebVitalProps(payload: unknown): EventProps | null {
   if (path) props.path = path;
   if (typeof p.navigation_type === 'string' && NAVIGATION_TYPES.has(p.navigation_type)) props.navigation_type = p.navigation_type;
   if (typeof p.effective_type === 'string' && EFFECTIVE_TYPES.has(p.effective_type)) props.effective_type = p.effective_type;
+  if (p.name === 'LCP') {
+    for (const key of Object.keys(OPEN_NUMBERS) as (keyof typeof OPEN_NUMBERS)[]) {
+      const n = p[key];
+      if (typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= OPEN_NUMBERS[key]) props[key] = Math.round(n);
+    }
+    for (const key of OPEN_FLAGS) if (typeof p[key] === 'boolean') props[key] = p[key];
+  }
   if (typeof p.app_version === 'string') props.app_version = p.app_version.slice(0, 32);
   return props;
 }

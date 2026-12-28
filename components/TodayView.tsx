@@ -14,6 +14,7 @@ import type { PlanStep } from '@/lib/day-plan';
 import OfflinePendingNote from '@/components/OfflinePendingNote';
 import InstallHint from '@/components/InstallHint';
 import OfflinePrefetch from '@/components/OfflinePrefetch';
+import TodayCopy from '@/components/TodayCopy';
 import GoalPicker from '@/components/GoalPicker';
 import PlanCard from '@/components/PlanCard';
 import AiPanel from '@/components/ui/AiPanel';
@@ -28,6 +29,8 @@ import Mascot from '@/components/ui/Mascot';
 import { storeMascot, type MascotKind } from '@/lib/mascot';
 
 export interface TodayViewProps {
+  /** Коли й за скільки сервер склав сторінку (components/TodayCopy.tsx) */
+  render: { renderedAt: number; serverMs: number; cold: boolean };
   name: string;
   greeting: string;
   level: string;
@@ -155,6 +158,7 @@ export default function TodayView(props: TodayViewProps) {
           {/* §76: після першого уроку — «Додати на початковий екран» (iPhone без іконки стирає збережене) */}
           <InstallHint lessonsDone={Math.max(lessonsDone, streak > 0 ? 1 : 0)} />
           {/* §76: урок «Продовжити» з наступними, тексти модуля й фрази ситуацій — на телефон наперед */}
+          <TodayCopy {...props.render} />
           {!loadFailed && <OfflinePrefetch lessonId={planLesson?.id ?? next?.id ?? null} includeCurrent situations practice={practiceKey} source="today" />}
           {/* коли всі уроки пройдено, «Перевірити рівень» уже в головній картці */}
           {assessment && next && <AssessmentCard level={level} suggestion={assessment} />}

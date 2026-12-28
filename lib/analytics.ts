@@ -125,6 +125,15 @@ export interface EventProps {
   rating?: string;
   navigation_type?: string;
   effective_type?: string;
+  /** web_vital LCP — обставини відкриття (lib/open-context.ts): очікування першого байта й робота сервера (мс), пауза від
+   *  попереднього відкриття (хв), перше після оновлення сайту, холодний старт сервера, показано копію з телефона та її вік (хв) */
+  ttfb?: number;
+  server_ms?: number;
+  pause_min?: number;
+  after_update?: boolean;
+  cold?: boolean;
+  from_copy?: boolean;
+  copy_age_min?: number;
   /** app_open: чи відкрито з іконки і скільки дотиків бачить екран (надсилає браузер; touch_points — лише щоб упізнати iPad, не зберігаємо);
    *  os і browser визначає сервер (lib/device-details.ts) */
   standalone?: boolean;
