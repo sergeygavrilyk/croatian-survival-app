@@ -12,14 +12,14 @@ import { writeDictionaryWord } from '@/lib/progress-write-supabase';
  * `category` — фільтр «Категорія», з якого додали слово (лише для аналітики; невідоме значення не записуємо).
  * Без мережі слово кладе в чергу на телефоні сторінка словника (lib/offline-queue.ts).
  */
-export async function saveDictionaryWord(lexemeId: string, category?: string): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function saveDictionaryWord(lexemeId: string, category?: string): Promise<{ ok: true } | { ok: false; error: string; retry?: boolean }> {
   if (!isUuid(lexemeId)) return { ok: false, error: 'Слово не знайдено.' };
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: 'Увійдіть, щоб додавати слова.' };
 
   const res = await writeDictionaryWord(supabase, user.id, lexemeId, new Date());
-  if (!res.ok) return { ok: false, error: res.error };
+  if (!res.ok) return { ok: false, error: res.error, retry: !res.permanent };
   await trackEvent('word_saved', {
     lexeme_id: lexemeId,
     source: 'dictionary',

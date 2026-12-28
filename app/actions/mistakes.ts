@@ -14,14 +14,14 @@ export async function rateMistake(
   errorId: string,
   correct: boolean,
   durationMs?: number,
-): Promise<{ ok: true; resolved: boolean } | { ok: false; error: string }> {
+): Promise<{ ok: true; resolved: boolean } | { ok: false; error: string; retry?: boolean }> {
   if (!UUID_RE.test(errorId)) return { ok: false, error: 'Помилку не знайдено.' };
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: 'Увійдіть, щоб зберегти прогрес.' };
 
   const res = await writeMistakeRating(supabase, user.id, errorId, Boolean(correct), new Date());
-  if (!res.ok) return { ok: false, error: res.error };
+  if (!res.ok) return { ok: false, error: res.error, retry: !res.permanent };
   if (!res.changed) return { ok: true, resolved: res.resolved };
 
   await trackEvent('exercise_completed', {

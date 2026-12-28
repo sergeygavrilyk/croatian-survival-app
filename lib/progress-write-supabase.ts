@@ -75,13 +75,14 @@ export async function writeDictionaryWord(
 /**
  * Текст прочитано → reading_progress (один рядок на текст; повторне читання оновлює результат і лічильник).
  * Дата — пізніша з наявної й нової (дія з черги, старша за останнє читання, дату не відкочує).
+ * `repeated` — цей самий результат уже записано (телефон надіслав двічі): нічого не змінюємо.
  */
 export async function writeReadingCompleted(
   supabase: SupabaseClient,
   userId: string,
   input: { textId: string; correct: number; total: number },
   now: Date,
-): Promise<WriteResult<{ cefr: string | null }>> {
+): Promise<WriteResult<{ cefr: string | null; repeated: boolean }>> {
   const { data: text, error: textError } = await supabase
     .from('reading_texts')
     .select('id, cefr')
@@ -101,6 +102,7 @@ export async function writeReadingCompleted(
 
   const at = now.toISOString();
   const prevAt = existing?.completed_at ? Date.parse(existing.completed_at as string) : NaN;
+  if (prevAt === now.getTime()) return { ok: true, cefr: (text.cefr as string | null) ?? null, repeated: true };
   const { error } = existing
     ? await supabase
         .from('reading_progress')
@@ -118,12 +120,12 @@ export async function writeReadingCompleted(
     console.error('completeReading:', error.message);
     return { ok: false, error: 'Не вдалося зберегти прогрес. Перевірте інтернет.', permanent: false };
   }
-  return { ok: true, cefr: (text.cefr as string | null) ?? null };
+  return { ok: true, cefr: (text.cefr as string | null) ?? null, repeated: false };
 }
 
 /**
  * Відповідь у «Помилках» → новий розклад повторення помилки (lib/mistakes.ts). Права — RLS (лише своя).
- * `keepNewer` (з офлайн-черги): помилку вже повторили пізніше — розклад не чіпаємо (`stale`).
+ * `keepNewer` (з офлайн-черги): помилку вже повторили пізніше або саме цю відповідь уже записано — розклад не чіпаємо.
  * Уже засвоєну не змінюємо.
  */
 export async function writeMistakeRating(
@@ -145,7 +147,7 @@ export async function writeMistakeRating(
   const reviewCount = (row.review_count as number | null) ?? 0;
   if (row.resolved_at) return { ok: true, resolved: true, attempt: reviewCount, changed: false };
   const reviewedMs = row.last_reviewed_at ? Date.parse(row.last_reviewed_at as string) : NaN;
-  if (keepNewer && Number.isFinite(reviewedMs) && reviewedMs > now.getTime()) {
+  if (keepNewer && Number.isFinite(reviewedMs) && reviewedMs >= now.getTime()) {
     return { ok: true, resolved: false, attempt: reviewCount, changed: false };
   }
 

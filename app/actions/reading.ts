@@ -15,7 +15,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export async function saveReadingWord(
   textId: string,
   lemma: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<{ ok: true } | { ok: false; error: string; retry?: boolean }> {
   const clean = typeof lemma === 'string' ? lemma.trim() : '';
   if (!clean || clean.length > 80) return { ok: false, error: 'Слово не знайдено.' };
   const supabase = await createClient();
@@ -23,7 +23,7 @@ export async function saveReadingWord(
   if (!user) return { ok: false, error: 'Увійдіть, щоб зберігати слова.' };
 
   const res = await writeReadingWord(supabase, user.id, clean, new Date());
-  if (!res.ok) return { ok: false, error: res.error };
+  if (!res.ok) return { ok: false, error: res.error, retry: !res.permanent };
   await trackEvent('word_saved', { lexeme_id: res.lexemeId, source: UUID_RE.test(textId) ? 'reading' : 'reading_unknown' });
   return { ok: true };
 }
@@ -39,7 +39,7 @@ export async function completeReading(input: {
   total: number;
   durationMs?: number;
   level?: string;
-}): Promise<{ ok: true } | { ok: false; error: string }> {
+}): Promise<{ ok: true } | { ok: false; error: string; retry?: boolean }> {
   const { textId } = input;
   const total = Number.isInteger(input.total) ? Math.max(0, Math.min(input.total, 20)) : 0;
   const correct = Number.isInteger(input.correct) ? Math.max(0, Math.min(input.correct, total)) : 0;
@@ -49,7 +49,7 @@ export async function completeReading(input: {
   if (!user) return { ok: false, error: 'Увійдіть, щоб зберегти прогрес.' };
 
   const res = await writeReadingCompleted(supabase, user.id, { textId, correct, total }, new Date());
-  if (!res.ok) return { ok: false, error: res.error };
+  if (!res.ok) return { ok: false, error: res.error, retry: !res.permanent };
 
   await trackEvent('reading_completed', readingCompletedProps({ cefr: res.cefr, level: input.level, correct, total, durationMs: input.durationMs }));
   return { ok: true };

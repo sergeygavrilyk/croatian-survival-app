@@ -20,7 +20,7 @@ import {
   answerTiles, checkSentence, distractorTiles, doneMarksKey, hiddenMistakeIds, markMistakeDone, shuffleTiles, type SentenceVerdict,
 } from '@/lib/mistakes';
 import { browserStorage, readOfflineRaw } from '@/lib/offline-copy';
-import { currentUserId, failedForNetwork, pageOutdated, isBrowserOffline, queueProgress } from '@/lib/offline-client';
+import { currentUserId, isBrowserOffline, queuedQuietly, queueProgress } from '@/lib/offline-client';
 import { seededRandom } from '@/lib/random';
 import { countUk } from '@/lib/format';
 import { cn } from '@/lib/ui';
@@ -175,18 +175,21 @@ export default function MistakesPractice({
       setDoneHere((prev) => new Set(prev).add(item.id));
       markMistakeDone(browserStorage(), currentUserId(), item.id);
     }
+    const at = new Date();
     const queue = (silent = false) => {
-      const ok = queueProgress('srs_rating', { target: 'mistake', error_id: item.id, correct, duration_ms: durationMs });
+      const ok = queueProgress('srs_rating', { target: 'mistake', error_id: item.id, correct, duration_ms: durationMs }, at);
       if (ok && !silent) setQueued(true);
       return ok;
     };
     if (isBrowserOffline() && queue()) return;
     try {
       const res = await rateMistake(item.id, correct, durationMs);
-      if (!res.ok) setSaveFailed(true);
+      if (!res.ok) {
+        if (!(res.retry && queue(true))) setSaveFailed(true);
+      }
       else if (res.resolved && correct) setMasteredNow((m) => m + 1);
     } catch (error) {
-      if (!(failedForNetwork(error) && queue(pageOutdated(error)))) setSaveFailed(true);
+      if (!queue(queuedQuietly(error))) setSaveFailed(true);
     }
   };
 

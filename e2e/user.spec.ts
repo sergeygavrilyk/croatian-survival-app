@@ -1337,6 +1337,65 @@ test('офлайн без втрат: текст без інтернету — �
   await expect.poll(() => queuedKinds(page), { timeout: 60_000, message: 'черга відправлена' }).toEqual([]);
 });
 
+test('офлайн без втрат: сервер дав збій, хоча інтернет є — результат у черзі без повідомлення про помилку, потім відправлено', async ({ page }) => {
+  await openFirstReadingText(page);
+  const failActions = async (route: Route) => {
+    if (route.request().method() === 'POST' && route.request().headers()['next-action']) await route.fulfill({ status: 500, contentType: 'text/plain', body: 'Internal Server Error' });
+    else await route.fallback();
+  };
+  await page.route('**/*', failActions);
+  for (const group of await page.locator('section[aria-labelledby="reading-questions"]').getByRole('group').all()) {
+    await group.getByRole('button').first().click();
+  }
+  await page.getByRole('button', { name: 'Перевірити' }).click();
+  await expect.poll(() => queuedKinds(page), { message: 'результат — у черзі на телефоні' }).toContain('reading_completed');
+  await expect(page.getByText('результат не збережено')).toHaveCount(0);
+  await expect(page.getByText('щойно з’явиться інтернет')).toHaveCount(0);
+
+  await page.unroute('**/*', failActions);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => queuedKinds(page), { timeout: 60_000, message: 'черга відправлена' }).toEqual([]);
+});
+
+test('офлайн без втрат: черга майже повна — попередження; вихід з акаунта чергу не стирає', async ({ page }) => {
+  // Нічого не доходить до сервера: дії обриваються, а вихід лишається в цій вкладці (сеанс інших тестів чинний)
+  await page.route('**/*', async (route) => {
+    const request = route.request();
+    if (request.method() === 'POST' && request.headers()['next-action']) await route.abort('internetdisconnected');
+    else if (request.url().includes('/auth/v1/logout')) await route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, authorization' } });
+    else await route.fallback();
+  });
+  await page.goto('/lessons');
+  const warning = page.getByText('На телефоні багато незбережених відповідей. Підключіться до інтернету, щоб їх не втратити.');
+  const fill = (count: number) =>
+    page.evaluate((n) => {
+      const uid = document.cookie.split('; ').find((c) => c.startsWith('cs_uid='))!.slice('cs_uid='.length);
+      const ops = Array.from({ length: n }, (_, i) => ({
+        op_id: crypto.randomUUID(),
+        kind: 'event',
+        user_id: uid,
+        at: new Date(Date.now() - (n - i) * 1000).toISOString(),
+        payload: { name: 'exercise_completed', props: {} },
+      }));
+      localStorage.setItem(`cs_queue_${uid}`, JSON.stringify({ f: 1, ops }));
+      return `cs_queue_${uid}`;
+    }, count);
+  await fill(100);
+  await page.reload();
+  await expect(page.getByText(/чека(є|ють) на інтернет/)).toBeVisible();
+  await expect(warning).toHaveCount(0);
+  const key = await fill(160);
+  await page.reload();
+  await expect(warning).toBeVisible();
+
+  const queued = () => page.evaluate((k) => (JSON.parse(localStorage.getItem(k) ?? '{"ops":[]}') as { ops: unknown[] }).ops.length, key);
+  const before = await queued();
+  await page.goto('/profile');
+  await page.getByRole('button', { name: 'Вийти з акаунту' }).click();
+  await expect(page).toHaveURL(/\/login/);
+  expect(await queued(), 'незбережені відповіді чекають на вхід').toBeGreaterThanOrEqual(before);
+});
+
 test('офлайн без втрат, етап 2: тренажер без інтернету — картки з телефона, відповідь у черзі, інтернет з\'явився — черга порожня', async ({ page, context }) => {
   // Режим «Картки», усі рівні — тоді перемикання на «Написати» без мережі збирає нову сесію з копії
   await page.addInitScript(() => localStorage.setItem('cs_trainer_prefs_v2', JSON.stringify({ mode: 'recognize', level: 'ALL' })));

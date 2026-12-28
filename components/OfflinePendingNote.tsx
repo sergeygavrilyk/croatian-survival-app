@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { CircleCheck, Hourglass, X } from 'lucide-react';
 import { browserStorage } from '@/lib/offline-copy';
 import { QUEUE_CHANGED_EVENT, pendingCount, peekExpiredNotice, takeExpiredNotice } from '@/lib/offline-queue';
+import { queueNearlyFull } from '@/lib/offline-notice';
 import { currentUserId, type QueueChangedDetail } from '@/lib/offline-client';
 import { countUk } from '@/lib/format';
 import { cn } from '@/lib/ui';
@@ -25,7 +26,8 @@ const zero = () => 0;
 /**
  * Значок офлайн-черги на «Сьогодні» й «Уроках» (тексти — план офлайну §6, «Добро» власника 2026-11-16):
  * лише коли є що відправити — «⏳ 2 результати чекають на інтернет»; після відправлення — коротко
- * «✓ Прогрес збережено»; черга старша за 14 днів — одне повідомлення, яке людина закриває.
+ * «✓ Прогрес збережено»; черга старша за 14 днів — одне повідомлення, яке людина закриває. Черга майже повна —
+ * попередження, доки відповіді не відправляться (текст — рішення власника 2026-12-28).
  * Після відправлення — м'яке оновлення сторінки (router.refresh: дані з сервера, без перезавантаження,
  * стан екрана лишається): серія 🔥, «на повторення», пройдені уроки — уже з урахуванням черги (етап 2, 2026-11-16).
  */
@@ -72,6 +74,11 @@ export default function OfflinePendingNote({ className }: { className?: string }
           Прогрес збережено
         </p>
       ) : null}
+      {queueNearlyFull(pending) && (
+        <p role="alert" className="rounded-card border border-warning-line bg-warning-soft px-3 py-2 text-label font-normal text-warning-ink">
+          На телефоні багато незбережених відповідей. Підключіться до інтернету, щоб їх не втратити.
+        </p>
+      )}
       {expired > 0 && (
         <p role="alert" className="flex items-start gap-2 rounded-card border border-warning-line bg-warning-soft py-2 pr-1 pl-3 text-label font-normal text-warning-ink">
           <span className="min-w-0 flex-1 py-1">Частину результатів без інтернету старших за 14 днів не вдалося зберегти.</span>

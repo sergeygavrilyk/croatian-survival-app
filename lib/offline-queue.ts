@@ -251,12 +251,10 @@ export function peekExpiredNotice(storage: KeyValueStorage | null | undefined, u
 
 /** Скільки задавнених дій відкинуто з минулого показу; читання прибирає позначку (показуємо один раз). */
 export function takeExpiredNotice(storage: KeyValueStorage | null | undefined, userId: string | null | undefined): number {
-  if (!storage || !isUuidValue(userId)) return 0;
+  const count = peekExpiredNotice(storage, userId);
   try {
-    const key = `${EXPIRED_PREFIX}${userId}`;
-    const n = Number(storage.getItem(key)) || 0;
-    if (n > 0) storage.removeItem(key);
-    return n > 0 ? n : 0;
+    if (count > 0) storage?.removeItem(`${EXPIRED_PREFIX}${userId}`);
+    return count;
   } catch {
     return 0;
   }
@@ -301,5 +299,5 @@ export function isNetworkError(error: unknown, online: boolean | undefined = tru
   if (online === false) return true;
   if (error instanceof TypeError) return true;
   const message = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
-  return /failed to fetch|load failed|network ?error|networkerror|fetch failed|internet connection appears to be offline/i.test(message);
+  return /failed to fetch|load failed|network ?error|fetch failed|internet connection appears to be offline/i.test(message);
 }
