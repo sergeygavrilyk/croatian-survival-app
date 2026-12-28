@@ -125,6 +125,12 @@ export interface EventProps {
   rating?: string;
   navigation_type?: string;
   effective_type?: string;
+  /** app_open: чи відкрито з іконки і скільки дотиків бачить екран (надсилає браузер; touch_points — лише щоб упізнати iPad, не зберігаємо);
+   *  os і browser визначає сервер (lib/device-details.ts) */
+  standalone?: boolean;
+  touch_points?: number;
+  os?: string;
+  browser?: string;
   device?: string;
   app_version?: string;
 }

@@ -12,7 +12,7 @@ export async function trackEvent(name: string, props: EventProps = {}): Promise<
   try {
     const ctx = await optionalLearningContext();
     if (!ctx) return false;
-    return await trackEventCore(ctx.repo, ctx.userId, name, await withRequestMeta(props));
+    return await trackEventCore(ctx.repo, ctx.userId, name, await withRequestMeta(props, name));
   } catch (error) {
     console.error('Помилка аналітики:', error);
     return false;

@@ -26,7 +26,7 @@ export async function syncOfflineOps(ops: unknown): Promise<{ ok: true; results:
   const now = new Date();
 
   const logRow = async (name: Parameters<typeof buildAnalyticsRow>[0], props: Parameters<typeof buildAnalyticsRow>[1], at: Date) => {
-    const row = buildAnalyticsRow(name, await withRequestMeta(props), at);
+    const row = buildAnalyticsRow(name, await withRequestMeta(props, typeof name === 'string' ? name : undefined), at);
     if (!row) return false;
     await repo.logEvent(userId, row);
     return true;
