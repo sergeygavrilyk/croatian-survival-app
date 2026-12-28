@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck, Lightbulb, Mic, Play, Square, WifiOff } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
@@ -19,10 +19,43 @@ import { checkSentence } from '@/lib/mistakes';
 import { choiceLabels, isUkrainian, shuffledChoices, shuffledTiles, splitQuestion, type PracticeOutcome } from '@/lib/lesson-flow';
 import { cn } from '@/lib/ui';
 import { isWritingType, mediationHeading, parseWritingTask } from '@/lib/writing';
-import WritingExercise, { type WritingAttempt } from './WritingExercise';
-import ListeningDialogueExercise, { type ListeningDetails } from './ListeningDialogueExercise';
+import type { WritingAttempt } from './WritingExercise';
+import type { ListeningDetails } from './ListeningDialogueExercise';
 import { useOnline } from '@/components/useOnline';
 import { LISTENING_TYPE, parseListeningTask, withShuffledOptions } from '@/lib/listening';
+import { FIX_ERROR_TYPE, parseFixTask } from '@/lib/fix-error';
+import { LETTER_TYPE, parseLetterTask } from '@/lib/letter';
+import type { LetterAttempt } from './LetterExercise';
+
+// Великі екрани вправ — окремими файлами (межа ваги сторінки, lib/js-budget.ts); preloadExerciseScreens бере їх наперед
+const screens = {
+  fix: () => import('./FixErrorExercise'),
+  letter: () => import('./LetterExercise'),
+  listening: () => import('./ListeningDialogueExercise'),
+  longListening: () => import('./LongListeningExercise'),
+  writing: () => import('./WritingExercise'),
+};
+const FixErrorExercise = lazy(screens.fix);
+const LetterExercise = lazy(screens.letter);
+const ListeningDialogueExercise = lazy(screens.listening);
+const LongListeningExercise = lazy(screens.longListening);
+const WritingExercise = lazy(screens.writing);
+
+/**
+ * Завантажити екрани вправ уроку одразу, як урок відкрито: до вправи людина доходить за кілька хвилин, а за цей час
+ * мережа могла зникнути або сайт оновитися (старого файлу вже немає).
+ */
+export function preloadExerciseScreens(exercises: ReadonlyArray<{ exercise_type: string; task?: unknown }>): void {
+  for (const e of exercises) {
+    const load =
+      e.exercise_type === FIX_ERROR_TYPE ? screens.fix
+      : e.exercise_type === LETTER_TYPE ? screens.letter
+      : isWritingType(e.exercise_type) ? screens.writing
+      : e.exercise_type !== LISTENING_TYPE ? null
+      : parseListeningTask(e.task)?.long ? screens.longListening : screens.listening;
+    void load?.().catch(() => {}); // не вдалося — спробуємо ще раз, коли дійде до вправи
+  }
+}
 
 export interface LessonExerciseData {
   id: string;
@@ -58,11 +91,13 @@ const TITLES: Record<string, string> = {
   fill_in_the_blank: 'Вставте слово',
   type_answer: 'Напишіть хорватською',
   sentence_builder: 'Складіть речення',
+  fix_error: 'Виправте помилку',
   listening: 'Прослухайте і складіть фразу',
   listening_dialogue: 'Прослухайте діалог чи оголошення',
   speaking: 'Скажіть уголос хорватською',
   write_message: 'Напишіть повідомлення',
   mediation: 'Перекажіть другу',
+  letter: 'Лист',
 };
 
 /** Емодзі типу вправи — категорія поруч із назвою (DESIGN_SYSTEM §3.4), не кнопка. */
@@ -71,11 +106,13 @@ const TYPE_EMOJI: Record<string, string> = {
   fill_in_the_blank: '🧩',
   type_answer: '✍️',
   sentence_builder: '🧱',
+  fix_error: '🔎',
   listening: '🎧',
   listening_dialogue: '📻',
   speaking: '🎙️',
   write_message: '💬',
   mediation: '🤝',
+  letter: '✍️',
 };
 
 const SPEECH_UI: Record<SpeechVerdict, { ok: boolean; title: string; text?: string }> = {
@@ -109,6 +146,7 @@ export default function LessonExercise({
   onNext,
   onSpeechAttempt,
   onWritingAttempt,
+  onLetterAttempt,
 }: {
   exercise: LessonExerciseData;
   /** Повтор після помилки */
@@ -119,6 +157,8 @@ export default function LessonExercise({
   onSpeechAttempt?: (attempt: LessonSpeechAttempt) => void;
   /** Зберегти спробу письма / переказу (лише текст) */
   onWritingAttempt?: (attempt: WritingAttempt) => void;
+  /** Зберегти лист по кроках (лише текст) */
+  onLetterAttempt?: (attempt: LetterAttempt) => void;
 }) {
   const [result, setResult] = useState<Result | null>(null);
   const type = exercise.exercise_type;
@@ -127,6 +167,13 @@ export default function LessonExercise({
     const task = type === LISTENING_TYPE ? parseListeningTask(exercise.task) : null;
     return task && withShuffledOptions(task, Math.random);
   });
+  const fixTask = useMemo(
+    () => (type === FIX_ERROR_TYPE ? parseFixTask(exercise.question_text, exercise.correct_answer, exercise.task) : null),
+    [type, exercise.question_text, exercise.correct_answer, exercise.task],
+  );
+  const letterTask = useMemo(() => (type === LETTER_TYPE ? parseLetterTask(exercise.task) : null), [type, exercise.task]);
+  // вправи B1 самі показують свій заголовок
+  const ownHeading = fixTask !== null || letterTask !== null || listeningTask?.long === true;
   const answer = exercise.correct_answer;
   const answerIsHr = !isUkrainian(answer);
   // «Що означає «hvala lijepa»?» — хорватське окремим великим рядком з 🔊 (лише у виборі й «Напишіть»)
@@ -144,7 +191,7 @@ export default function LessonExercise({
     <div className="flex flex-col gap-4 animate-fade-in-up">
       <div>
         <p className="text-label text-ink-muted">
-          <span aria-hidden="true">{TYPE_EMOJI[type] ?? '✏️'}</span> {TITLES[type] ?? 'Вправа'}
+          <span aria-hidden="true">{listeningTask?.long ? '🎧' : (TYPE_EMOJI[type] ?? '✏️')}</span> {listeningTask?.long ? 'Слухання' : (TITLES[type] ?? 'Вправа')}
           {retry && <span className="ml-2 rounded-full bg-warning-soft px-2 py-0.5 text-caption text-warning-ink">ще раз</span>}
         </p>
         {split ? (
@@ -155,7 +202,7 @@ export default function LessonExercise({
             </h2>
             <AudioButton text={split.hr} className="shrink-0" />
           </div>
-        ) : type !== 'listening' && (
+        ) : type !== 'listening' && !ownHeading && (
           <h2 className="mt-1 font-heading text-h2 break-words">
             {type === 'speaking' ? (
               exercise.question_text
@@ -168,8 +215,17 @@ export default function LessonExercise({
         )}
       </div>
 
-      {writingTask && <WritingExercise task={writingTask} onNext={(o, v) => onNext(o, v)} onAttempt={onWritingAttempt} />}
-      {listeningTask && <ListeningDialogueExercise task={listeningTask} onNext={(o, d) => onNext(o, undefined, d)} />}
+      {(ownHeading || listeningTask || writingTask) && (
+        <Suspense fallback={<div className="h-64 rounded-card bg-surface-muted" aria-busy="true" />}>
+          {writingTask && <WritingExercise task={writingTask} onNext={(o, v) => onNext(o, v)} onAttempt={onWritingAttempt} />}
+          {fixTask && <FixErrorExercise task={fixTask} retry={retry} onNext={onNext} />}
+          {letterTask && <LetterExercise task={letterTask} title={exercise.question_text} onNext={onNext} onAttempt={onLetterAttempt} />}
+          {listeningTask && !listeningTask.long && <ListeningDialogueExercise task={listeningTask} onNext={(o, d) => onNext(o, undefined, d)} />}
+          {listeningTask?.long && (
+            <LongListeningExercise task={listeningTask} title={exercise.question_text} onNext={(o, d) => onNext(o, undefined, d)} />
+          )}
+        </Suspense>
+      )}
 
       {(type === 'multiple_choice' || type === 'fill_in_the_blank') && (
         <ChoiceExercise exercise={exercise} locked={result !== null} onAnswer={finish} />

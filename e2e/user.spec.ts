@@ -278,6 +278,97 @@ test('«Напишіть повідомлення»: слова уроку сх�
   await expect(words.getByRole('button').filter({ hasNotText: 'Ще слово' })).toHaveCount(2);
 });
 
+/** «Зразки вправ» (/samples): нові види вправ на справжніх екранах; у базу нічого не пишеться. */
+async function openSample(page: Page, index: number) {
+  await page.goto('/samples');
+  await expect(page.getByRole('heading', { level: 1, name: 'Зразки вправ' })).toBeVisible();
+  await page.getByRole('button', { name: 'Спробувати' }).nth(index).click();
+}
+
+test('«Виправте помилку»: не те слово — підказка, потім виправлення й пояснення', async ({ page }) => {
+  await openSample(page, 0);
+  const check = page.getByRole('button', { name: 'Перевірити', exact: true });
+  await expect(check).toBeDisabled();
+  await page.getByRole('button', { name: 'novom', exact: true }).click();
+  await page.getByLabel('Правильне слово').fill('novim');
+  await check.click();
+  await expect(page.getByText('Слово «novom» тут правильне. Пошукайте інше.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'te', exact: true }).click();
+  await page.getByLabel('Правильне слово').fill('ti');
+  await check.click();
+  await expect(page.getByText('Правильно!')).toBeVisible();
+  await expect(page.getByText('Українською вітаємо кого')).toBeVisible();
+  await page.getByRole('button', { name: 'Далі', exact: true }).click();
+  await expect(page.getByText('Виправте помилку: зараховано')).toBeVisible();
+});
+
+test('довге слухання: спершу запитання, відповіді своїми словами, потім текст і переклад', async ({ page }) => {
+  // звук — коротка тиша: перевіряємо екран, а не озвучення (і не витрачаємо денний ліміт)
+  const wav = Buffer.alloc(444);
+  wav.write('RIFF', 0); wav.writeUInt32LE(436, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28);
+  wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34); wav.write('data', 36); wav.writeUInt32LE(400, 40); wav.fill(128, 44);
+  await page.route('**/api/tts?**', (route) => route.fulfill({ contentType: 'audio/wav', body: wav }));
+
+  await openSample(page, 3);
+  await expect(page.getByRole('heading', { name: 'Спершу прочитайте запитання' })).toBeVisible();
+  await expect(page.getByText('Dobro jutro, slušate lokalne vijesti.')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Слухати', exact: true }).click();
+
+  await page.getByRole('button', { name: 'Вокзал, лікарню й університет' }).click();
+  await page.getByLabel(/Як часто він ходить/).fill('svakih 20 minuta');
+  await page.getByLabel(/Скільки часу проїзд/).fill('5 днів');
+  await expect(page.getByText('Ще 1 запитання без відповіді')).toBeVisible();
+  await page.getByRole('button', { name: 'Довго чекали на цей маршрут' }).click();
+  await page.getByRole('button', { name: 'Перевірити', exact: true }).click();
+
+  await expect(page.getByText('3 з 4 правильно')).toBeVisible();
+  await expect(page.getByText('Ваша відповідь — 5 днів')).toBeVisible();
+  await expect(page.locator('mark')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Показати переклад' }).click();
+  await expect(page.getByText('Доброго ранку, ви слухаєте місцеві новини.')).toBeVisible();
+});
+
+test('лист по кроках: чого бракує, приклад, готовий лист, правка кроку', async ({ page }) => {
+  await openSample(page, 4);
+  const answer = page.getByRole('textbox');
+  const next = page.getByRole('button', { name: /^(Наступний крок|Готовий лист|До листа)$/ });
+  const write = async (text: string) => {
+    await answer.fill(text);
+    await page.getByRole('button', { name: /^Перевірити/ }).click();
+  };
+  await page.getByRole('button', { name: 'Підказка', exact: true }).click();
+  await page.getByRole('button', { name: 'Draga Ana,', exact: true }).click();
+  await expect(answer).toHaveValue('Draga Ana, ');
+  await write('Draga Ana, kako si?');
+  await next.click();
+  await write('Prosli vikend bila sam u Ninu s prijateljicom.');
+  await expect(page.getByText('Зверніть увагу на літери')).toBeVisible();
+  await next.click();
+  await write('Šetale smo po starom gradu.');
+  await next.click();
+
+  await write('Najviše mi se svidjelo more.');
+  await expect(page.getByText(/Бракує: причина/)).toBeVisible();
+  await expect(next).toHaveCount(0);
+  await page.getByRole('button', { name: 'Показати приклад' }).click();
+  await page.getByRole('button', { name: 'Лишити як є — далі' }).click();
+  await write('Dođi k nama! Puno pozdrava, Olena');
+  await next.click();
+
+  await expect(page.getByRole('heading', { name: 'Лист готовий' })).toBeVisible();
+  await expect(page.getByText('Ще бракує головного: крок 4')).toBeVisible();
+  await page.getByRole('button', { name: /^Змінити крок 4/ }).click();
+  await write('Najviše mi se svidjelo more jer je bilo toplo.');
+  await next.click();
+  await expect(page.getByText('Головне є в кожному кроці')).toBeVisible();
+  const width = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(width, 'не ширше за екран').toBeLessThanOrEqual(0);
+  await page.getByRole('button', { name: 'Далі', exact: true }).click();
+  await expect(page.getByText('Лист по кроках: зараховано')).toBeVisible();
+});
+
 test('«Послухати носія»: після повернення урок відкривається на останньому діалозі, «Далі» прибирає позначку', async ({ page }) => {
   const lessonId = '8633c234-d638-57f1-ad92-1c78be43fb07'; // A1, урок 89 «Краї Хорватії»
   await page.goto(`/lesson/${lessonId}`);

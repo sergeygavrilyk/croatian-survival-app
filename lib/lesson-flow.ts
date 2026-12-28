@@ -3,9 +3,10 @@
  *
  * Урок іде етапами: вступ → історія (лише в уроках з історією, lib/story.ts) → слова → діалоги → граматика (якщо є) → вправи → підсумок.
  * Вправи — від упізнавання до власного мовлення (вибір → вставити → написати → скласти →
- * аудіювання → прослухайте діалог чи оголошення → сказати вголос → написати повідомлення → перекажіть другу).
- * Неправильну вправу повторюємо один раз у кінці черги; письмо, переказ і «прослухайте діалог» — ні (людина вже бачила
- * зразок / текст запису, lib/writing.ts, lib/listening.ts).
+ * виправити помилку → аудіювання → прослухайте діалог чи оголошення → сказати вголос → написати повідомлення →
+ * перекажіть другу → лист по кроках).
+ * Неправильну вправу повторюємо один раз у кінці черги; письмо, переказ, лист і «прослухайте діалог» — ні (людина вже
+ * бачила зразок / текст запису, lib/writing.ts, lib/letter.ts, lib/listening.ts).
  */
 
 import { shuffled } from './random.ts';
@@ -17,11 +18,13 @@ export const EXERCISE_TYPES = [
   'fill_in_the_blank',
   'type_answer',
   'sentence_builder',
+  'fix_error',
   'listening',
   'listening_dialogue',
   'speaking',
   'write_message',
   'mediation',
+  'letter',
 ] as const;
 export type ExerciseType = (typeof EXERCISE_TYPES)[number];
 
@@ -86,7 +89,7 @@ export function startPractice(ids: readonly string[]): PracticeState {
 export type PracticeOutcome = 'correct' | 'wrong' | 'skipped';
 
 /** Типи, які після помилки не повертаємо в чергу: людина вже бачила пункти й зразок. */
-export const NO_RETRY_TYPES: ReadonlySet<string> = new Set(['write_message', 'mediation', 'listening_dialogue']);
+export const NO_RETRY_TYPES: ReadonlySet<string> = new Set(['write_message', 'mediation', 'listening_dialogue', 'letter']);
 
 /**
  * Відповідь на поточну вправу. Неправильна вперше — повториться в кінці черги; вдруге — ідемо далі.

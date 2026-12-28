@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  allAnswered, answerTurns, checkShortAnswer, DEFAULT_MAX_PLAYS, LISTENING_MAX_LINE, normalizeShortAnswer, parseListeningTask, playsLeft,
+  allAnswered, answerTurns, checkShortAnswer, DEFAULT_MAX_PLAYS, durationLabel, estimateSeconds, LISTENING_MAX_LINE, markedLine, normalizeShortAnswer, parseListeningTask, playsLeft,
   scoreListening, withShuffledOptions,
 } from './listening.ts';
 import { seededRandom } from './random.ts';
@@ -97,4 +97,51 @@ test('варіанти в питаннях перемішано: правиль�
   }
   assert.equal(places.size, 3);
   assert.deepEqual(task.questions[0], parseListeningTask(FERRY)!.questions[0], 'саме завдання не змінюється');
+});
+
+// ---------------------------------------------------------------- довге слухання (B1)
+const LINES = ['Dobro jutro.', 'Nova linija povezuje kolodvor i bolnicu.', 'Polazi svakih dvadeset minuta.', 'Bok.', 'Bok.', 'Bok.', 'Bok.', 'Bok.'];
+const LONG = {
+  kind: 'news', long: true, situation_ua: 'Новини на радіо.',
+  script: LINES.map((hr) => ({ hr, ua: 'переклад' })),
+  questions: [
+    { q_ua: 'Що з’єднує?', options: ['вокзал', 'порт'], correct: 0, answer_turn: 1, answer_hr: 'kolodvor i bolnicu' },
+    { q_ua: 'Як часто?', answer_text: '20 хвилин', keys: [['20='], ['dvadeset=']], answer_turn: 2 },
+    { q_ua: 'Що?', options: ['a', 'b'], correct: 0 },
+    { q_ua: 'Де?', options: ['a', 'b'], correct: 1 },
+  ],
+};
+
+test('довге слухання: 8–12 реплік і рівно 4 запитання, інакше — null; звичайне — без змін', () => {
+  assert.equal(parseListeningTask(LONG)!.long, true);
+  assert.equal(parseListeningTask(FERRY)!.long, false);
+  assert.equal(parseListeningTask({ ...LONG, script: LONG.script.slice(0, 7) }), null);
+  assert.equal(parseListeningTask({ ...LONG, questions: LONG.questions.slice(0, 3) }), null);
+});
+
+test('своїми словами: зараховуємо за ключем, цілим числом', () => {
+  const q = parseListeningTask(LONG)!.questions[1];
+  assert.ok(q.kind === 'short');
+  for (const ok of ['20', 'svakih dvadeset minuta', 'кожні 20 хвилин', 'Svakih 20 min.']) assert.equal(checkShortAnswer(ok, q), true, ok);
+  for (const no of ['200', 'svaki sat', '']) assert.equal(checkShortAnswer(no, q), false, no);
+  assert.equal(checkShortAnswer('o 11.30 polazi', { answer_text: '11.30', accept: [] }), false, 'без ключів — лише збіг цілком');
+});
+
+test('підсвічування: слова-відповідь, а без них — уся репліка; чужого фрагмента не приймаємо', () => {
+  const t = parseListeningTask(LONG)!;
+  assert.deepEqual(markedLine(t, 1), [
+    { text: 'Nova linija povezuje ', mark: false }, { text: 'kolodvor i bolnicu', mark: true }, { text: '.', mark: false },
+  ]);
+  assert.deepEqual(markedLine(t, 2), [{ text: LINES[2], mark: true }]);
+  assert.deepEqual(markedLine(t, 0), [{ text: LINES[0], mark: false }]);
+  const odd = parseListeningTask({ ...LONG, questions: [{ ...LONG.questions[0], answer_hr: 'nema toga' }, ...LONG.questions.slice(1)] })!;
+  assert.equal(odd.questions[0].answer_hr, undefined);
+});
+
+test('тривалість — приблизна', () => {
+  assert.equal(durationLabel(30), 'менше хвилини');
+  assert.equal(durationLabel(60), 'приблизно хвилина');
+  assert.equal(durationLabel(80), 'трохи більше хвилини');
+  assert.equal(durationLabel(115), 'приблизно 2 хвилини');
+  assert.ok(estimateSeconds([{ hr: 'a'.repeat(130) }, { hr: 'a'.repeat(130) }]) >= 20);
 });

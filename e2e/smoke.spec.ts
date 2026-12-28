@@ -114,6 +114,7 @@ for (const path of [
   '/lessons/grammar?level=A1',
   '/lessons/grammar/review?level=A0',
   '/practice?item=phr_work_A0_0',
+  '/samples',
 ]) {
   test(`без входу ${path} → сторінка входу`, UI, async ({ page }) => {
     await page.goto(path);

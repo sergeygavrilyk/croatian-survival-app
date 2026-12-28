@@ -48,21 +48,25 @@ export function answerLang(task: Pick<WritingTask, 'type' | 'direction'>): Writi
   return task.type === 'mediation' && task.direction === 'hr_ua' ? 'ua' : 'hr';
 }
 
-const strings = (v: unknown): string[] =>
+export const strings = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string' && s.trim() !== '').map((s) => s.trim()) : [];
+
+/** Пункти з даних завдання; без назви чи без ключів — пропускаємо. */
+export function parsePoints(raw: unknown): WritingPoint[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((p) => {
+    if (!p || typeof p !== 'object') return [];
+    const o = p as Record<string, unknown>;
+    const keys = Array.isArray(o.keys) ? o.keys.map(strings).filter((k) => k.length > 0) : [];
+    return typeof o.ua === 'string' && o.ua.trim() && keys.length ? [{ ua: o.ua.trim(), keys }] : [];
+  });
+}
 
 /** Завдання з колонки exercises.task; некоректне — null (вправу тоді пропускаємо, урок не ламається). */
 export function parseWritingTask(type: string, raw: unknown): WritingTask | null {
   if (!isWritingType(type) || !raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
-  const points: WritingPoint[] = Array.isArray(r.points)
-    ? r.points.flatMap((p) => {
-        if (!p || typeof p !== 'object') return [];
-        const o = p as Record<string, unknown>;
-        const keys = Array.isArray(o.keys) ? o.keys.map(strings).filter((k) => k.length > 0) : [];
-        return typeof o.ua === 'string' && o.ua.trim() && keys.length ? [{ ua: o.ua.trim(), keys }] : [];
-      })
-    : [];
+  const points = parsePoints(r.points);
   const models = strings(r.models);
   const situation = typeof r.situation_ua === 'string' ? r.situation_ua.trim() : '';
   const direction = r.direction === 'hr_ua' || r.direction === 'ua_hr' ? r.direction : undefined;
