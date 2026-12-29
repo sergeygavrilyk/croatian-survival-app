@@ -234,7 +234,7 @@ export default function LessonsView({
                   className="flex min-h-16 items-center gap-3 rounded-card border border-line bg-surface p-4 shadow-sm transition-colors duration-150 hover:bg-surface-muted"
                 >
                   <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full text-xl leading-none', lv.soft)} aria-hidden="true">
-                    {assessmentIcon('final', activeLevel)}
+                    <TopicIcon level={activeLevel} icon={assessmentIcon('final', activeLevel)} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-heading text-h3 text-ink">Фінальна перевірка {activeLevel}</span>
