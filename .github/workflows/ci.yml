@@ -219,13 +219,19 @@ jobs:
       - name: Уже змерджені SQL-файли не змінено
         if: github.event_name == 'pull_request' && steps.scope.outputs.skip != 'true'
         run: bash scripts/dev/check_frozen_sql.sh HEAD^1 HEAD
-      # Правила генераторів контенту (Python, без бази): мітки слів, підказки письма й переказу (з 2026-11-28)
+      # Вправи B1 генератор перевіряє кодом застосунку (lib/content-check.ts) — потрібен Node 22.6+, без npm ci
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.scope.outputs.skip != 'true'
+        with:
+          node-version: 22
+      # Правила генераторів контенту (Python, без бази): мітки слів, підказки письма й переказу (з 2026-11-28), уроки B1
       - name: Перевірки генераторів контенту
         if: steps.scope.outputs.skip != 'true'
         run: |
           python3 -B scripts/lexeme_checks.py --selftest
           python3 -B scripts/hint_checks.py --selftest
           python3 -B scripts/curriculum_b1_rules.py --selftest
+          python3 -B scripts/gen_curriculum_b1.py --selftest
           for f in scripts/writing_data_*.py; do b=$(basename "$f" .py); python3 -B scripts/gen_writing.py "${b#writing_data_}" --hints > /dev/null; done
       - name: Клієнт psql
         if: steps.scope.outputs.skip != 'true'
@@ -241,6 +247,10 @@ jobs:
       - name: SQL-тести
         if: steps.scope.outputs.skip != 'true'
         run: bash scripts/dev/sqltests.sh
+      # SQL генератора B1 на пробному модулі: одна транзакція з відкатом, лише локальна база
+      - name: Пробний модуль B1
+        if: steps.scope.outputs.skip != 'true'
+        run: bash scripts/dev/b1_trial.sh
       # Сам scripts/db/apply.sh: файли й тести — одна транзакція, помилка → нічого не змінено (рішення власника 2026-12-07)
       - name: Самоперевірка «Apply SQL» (одна транзакція, відкат)
         if: steps.scope.outputs.skip != 'true'
