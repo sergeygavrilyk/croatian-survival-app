@@ -107,7 +107,7 @@ export function pageFiles(page: string, modules: readonly ClientModule[], server
   return [...files];
 }
 
-/** Номери, під якими webpack знає файл: `….push([[5577],{…`. */
+/** Номери, під якими webpack знає файл: `….push([[5577],{…`. Їх буває кілька: файл містить і код менших. */
 export function chunkIds(source: string): string[] {
   return source.match(/\.push\(\[\[([\d,]+)\]/)?.[1].split(',') ?? [];
 }
@@ -117,19 +117,32 @@ export function importedChunkIds(source: string): string[] {
   return [...new Set([...source.matchAll(/\b[\w$]+\.e\((\d+)\)/g)].map((m) => m[1]))];
 }
 
-/** Усе, що може прийти після відкриття: import() з файлів сторінки, потім import() із самих довантажених. */
-export function laterFiles(
-  first: readonly string[],
-  importsOf: (file: string) => readonly string[],
-  fileOf: (chunkId: string) => string | undefined,
-): string[] {
-  const seen = new Set(first);
+export interface ChunkInfo {
+  ids: readonly string[];
+  imports: readonly string[];
+}
+
+/** Файл, який webpack завантажить за номером: номер — у назві («4366.3bbc.js», «2400-d707.js») або лише в цьому файлі. */
+function fileOfChunk(id: string, chunks: ReadonlyMap<string, ChunkInfo>): string {
+  const named = [...chunks.keys()].filter((f) => new RegExp(`(^|/)${id}[.-][^/]*$`).test(f));
+  const found = named.length > 0 ? named : [...chunks].filter(([, c]) => c.ids.includes(id)).map(([f]) => f);
+  if (found.length !== 1) throw new Error(`номер ${id} з import() має файлів: ${found.length}`);
+  return found[0];
+}
+
+/**
+ * Усе, що може прийти після відкриття: import() з файлів сторінки, потім import() із самих довантажених. Як і webpack,
+ * не завантажуємо номер, який уже є в завантаженому файлі.
+ */
+export function laterFiles(first: readonly string[], chunks: ReadonlyMap<string, ChunkInfo>): string[] {
+  const loaded = new Set(first.flatMap((f) => chunks.get(f)?.ids ?? []));
   const later: string[] = [];
   const queue = [...first];
   for (let file = queue.shift(); file !== undefined; file = queue.shift()) {
-    for (const next of importsOf(file).map(fileOf)) {
-      if (next === undefined || seen.has(next)) continue;
-      seen.add(next);
+    for (const id of chunks.get(file)?.imports ?? []) {
+      if (loaded.has(id)) continue;
+      const next = fileOfChunk(id, chunks);
+      [id, ...(chunks.get(next)?.ids ?? [])].forEach((i) => loaded.add(i));
       later.push(next);
       queue.push(next);
     }

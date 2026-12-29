@@ -30,10 +30,7 @@ const files = new Map((readdirSync(join(NEXT, 'static', 'chunks'), { recursive: 
     const text = source.toString('utf8');
     return [`static/chunks/${posix(f)}`, { bytes: gzipSync(source).length, ids: chunkIds(text), imports: importedChunkIds(text) }];
   }));
-const byId = new Map([...files].flatMap(([file, { ids }]) => ids.map((id) => [id, file])));
 const fileInfo = (file: string) => files.get(file) ?? unknownFormat(`немає файлу ${file}`);
-const importsOf = (file: string) => fileInfo(file).imports;
-const fileOf = (id: string) => byId.get(id);
 const kb = (list: Iterable<string>) => Math.round([...list].reduce((sum, f) => sum + fileInfo(f).bytes, 0) / 1024);
 
 /** Код сторінки на сервері: page.js і файли, які він підключає (перелік — page.js.nft.json). */
@@ -53,7 +50,7 @@ const pages = (readdirSync(APP, { recursive: true }) as string[])
     const page = f.slice(0, -SUFFIX.length);
     try {
       const first = [...new Set([...shared, ...pageFiles(page, clientModules(readFileSync(join(APP, f), 'utf8')), serverCode(page))])];
-      return { page: routeOf(page), first, later: laterFiles(first, importsOf, fileOf) };
+      return { page: routeOf(page), first, later: laterFiles(first, files) };
     } catch (e) {
       return unknownFormat(`${page} — ${e instanceof Error ? e.message : e}`);
     }
@@ -62,7 +59,7 @@ if (shared.length === 0 || pages.length < 10) unknownFormat(`спільних ф
 
 // Те, що довантажує будь-яка сторінка (збір помилок, офлайн, малюнок помилки), — одним рядком, а не в кожному рядку таблиці
 const everywhere = pages[0].first.filter((f) => pages.every((p) => p.first.includes(f)));
-const laterEverywhere = laterFiles(everywhere, importsOf, fileOf);
+const laterEverywhere = laterFiles(everywhere, files);
 if (laterEverywhere.length === 0) unknownFormat('не знайдено жодного import() у спільному коді');
 
 const sizes: PageSize[] = pages.map((p) => ({

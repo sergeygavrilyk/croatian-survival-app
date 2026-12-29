@@ -79,10 +79,32 @@ test('номери файлів webpack та import() у коді', () => {
   assert.deepEqual(importedChunkIds('Promise.all([n.e(2400),n.e(9950)]).then(n.bind(n,1));$t.e(7);n.e(2400);x.each(5)'), ['2400', '9950', '7']);
 });
 
-test('після відкриття: import() сторінки і самих довантажених файлів, без повторів і без файлів, які вже є', () => {
-  const imports: Record<string, string[]> = { 'page.js': ['1', '2', '99'], 'one.js': ['3', '2'], 'three.js': ['1', '0'] };
-  const names: Record<string, string> = { 0: 'page.js', 1: 'one.js', 2: 'two.js', 3: 'three.js' };
-  assert.deepEqual(laterFiles(['page.js'], (f) => imports[f] ?? [], (id) => names[id]), ['one.js', 'two.js', 'three.js']);
+const chunk = (ids: string[], imports: string[] = []) => ({ ids, imports });
+
+test('після відкриття: import() сторінки і самих довантажених файлів, без повторів', () => {
+  const chunks = new Map([
+    ['c/app/page-a.js', chunk(['10'], ['1', '2'])],
+    ['c/1.aa.js', chunk(['1'], ['3', '2', '10'])],
+    ['c/2-bb.js', chunk(['2'])],
+    ['c/dc97.cc.js', chunk(['3'], ['1'])], // назва без номера — шукаємо за номером усередині
+  ]);
+  assert.deepEqual(laterFiles(['c/app/page-a.js'], chunks), ['c/1.aa.js', 'c/2-bb.js', 'c/dc97.cc.js']);
+});
+
+test('кілька файлів з одним номером: береться названий ним, а не чужа сторінка; порядок файлів не важить', () => {
+  const entries: [string, { ids: string[]; imports: string[] }][] = [
+    ['c/app/profile/page-p.js', chunk(['20'], ['3214'])],
+    ['c/3214.ad.js', chunk(['3214'])],
+    ['c/app/admin/page-z.js', chunk(['3214', '30'])],
+  ];
+  assert.deepEqual(laterFiles(['c/app/profile/page-p.js'], new Map(entries)), ['c/3214.ad.js']);
+  assert.deepEqual(laterFiles(['c/app/profile/page-p.js'], new Map([...entries].reverse())), ['c/3214.ad.js']);
+});
+
+test('номер уже є в завантаженому файлі — довантажувати нічого; невідомий номер — помилка', () => {
+  const chunks = new Map([['c/error-e.js', chunk(['1'], ['4861'])], ['c/not-found-n.js', chunk(['2', '4861'])], ['c/4861.aa.js', chunk(['4861'])]]);
+  assert.deepEqual(laterFiles(['c/error-e.js', 'c/not-found-n.js'], chunks), []);
+  assert.throws(() => laterFiles(['c/x.js'], new Map([['c/x.js', chunk(['1'], ['99'])]])), /99/);
 });
 
 test('межа: рівно — можна, більше — ні; сторінка без своєї межі — загальна; найважчі вгорі', () => {
