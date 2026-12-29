@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import TopicIcon from './TopicIcon';
 import { cn } from '@/lib/ui';
 
 /** Варіант вибору рядком: один (`radio`) або кілька (`multi`). Онбординг і панелі «Профілю» (docs/DESIGN_SYSTEM.md §8). */
@@ -51,7 +52,7 @@ export default function ChoiceButton({
             selected ? 'bg-surface' : 'bg-surface-muted',
           )}
         >
-          {emoji}
+          <TopicIcon icon={emoji} />
         </span>
       )}
       <span className="min-w-0 flex-1">

@@ -6,6 +6,7 @@ import { Check, ChevronRight } from 'lucide-react';
 import { setMainGoal } from '@/app/actions/goals';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
+import TopicIcon from '@/components/ui/TopicIcon';
 import { LEARNING_GOALS } from '@/lib/onboarding';
 import { cn } from '@/lib/ui';
 
@@ -62,7 +63,7 @@ export default function GoalPicker({ goals, asking, onDone }: { goals: readonly 
                 )}
               >
                 <span className="text-xl leading-none" aria-hidden="true">
-                  {goal.emoji}
+                  <TopicIcon icon={goal.emoji} />
                 </span>
                 <span className="min-w-0 flex-1">{goal.label}</span>
                 {current ? (

@@ -726,7 +726,7 @@ function DialogueStep({
     <>
       <div className="flex items-start gap-3 animate-fade-in-up">
         <span aria-hidden="true" className={cn('flex size-12 shrink-0 items-center justify-center rounded-card text-2xl leading-none', lv.soft)}>
-          {situation?.emoji ?? '💬'}
+          <TopicIcon icon={situation?.emoji ?? '💬'} />
         </span>
         <div className="min-w-0 flex-1">
           <p className={cn('text-label', lv.ink)}>

@@ -137,7 +137,7 @@ export default function PlanCard({
   };
 
   const icon = (s: PlanStep): React.ReactNode =>
-    s.kind === 'review' ? null : s.kind === 'lesson' && !s.ahead ? <TopicIcon level={level} icon={moduleIcon(level, s.lesson.moduleOrder)} /> : (goalInfo?.emoji ?? null);
+    s.kind === 'review' ? null : s.kind === 'lesson' && !s.ahead ? <TopicIcon level={level} icon={moduleIcon(level, s.lesson.moduleOrder)} /> : goalInfo ? <TopicIcon icon={goalInfo.emoji} /> : null;
 
   const action = (s: PlanStep): string =>
     s.kind === 'review' ? 'Повторити слова' : s.kind === 'practice' ? 'Почати практику' : s === openLesson && part !== 'none' ? 'Продовжити урок' : 'Почати урок';

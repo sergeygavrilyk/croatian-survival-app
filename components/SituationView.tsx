@@ -16,6 +16,7 @@ import ProgressBar from '@/components/ui/ProgressBar';
 import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
 import SessionDone from '@/components/ui/SessionDone';
+import TopicIcon from '@/components/ui/TopicIcon';
 import SpeakingPractice from '@/components/SpeakingPractice';
 import { DialoguePane, DialogueTitles, dialogueRowId, type SituationDialogue } from '@/components/SituationDialogues';
 import { track } from '@/lib/analytics-client';
@@ -151,7 +152,7 @@ export default function SituationView({
         className="flex items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-surface-muted focus-visible:-outline-offset-2"
       >
         <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-card bg-surface-muted text-2xl leading-none">
-          {situation.emoji}
+          <TopicIcon icon={situation.emoji} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">

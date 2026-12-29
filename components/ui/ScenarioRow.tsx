@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
+import TopicIcon from './TopicIcon';
 import { cn } from '@/lib/ui';
 
 /**
@@ -30,7 +31,7 @@ export default function ScenarioRow({
         aria-hidden="true"
         className={cn('flex size-11 shrink-0 items-center justify-center rounded-card text-2xl leading-none', tileClassName ?? 'bg-surface-muted')}
       >
-        {emoji}
+        <TopicIcon icon={emoji} />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-heading text-body-lg font-semibold">{title}</span>

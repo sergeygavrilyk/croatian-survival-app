@@ -980,6 +980,18 @@ test('теми A0–A2 — малюнками, а не емодзі; усі фа
   }
 });
 
+test('ситуації — малюнками: у кожного рядка свій файл, і його завантажено', async ({ page }) => {
+  await page.goto('/situations');
+  const rows = page.locator('a[href^="/situations/"]');
+  await expect(page.getByRole('link', { name: /^Пісні/ })).toBeVisible();
+  const count = await rows.count();
+  expect(count).toBeGreaterThan(10);
+  const art = rows.locator('img[src^="/topics/"]');
+  await expect(art).toHaveCount(count);
+  expect(new Set(await art.evaluateAll((all) => all.map((img) => img.getAttribute('src')))).size).toBe(count);
+  await expect.poll(() => art.evaluateAll((all) => all.every((img) => (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
+});
+
 test('словник: позначка категорії на картці й фільтр «Категорія»', async ({ page }) => {
   await page.goto('/dictionary');
   // Рівень і категорія — у панелі «Фільтри» (UI-008)
