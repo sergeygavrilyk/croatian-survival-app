@@ -1,13 +1,13 @@
-// Закінчена, але не перевірена перевірка рівня (§60, §76). Запуск: npm test
+// Відповіді перевірки рівня на пристрої: не докінчена й не перевірена (§60, §76). Запуск: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clearAllUnsent, clearUnsent, readUnsent, saveUnsent, unsentKey } from './assessment-unsent.ts';
+import { clearAllUnsent, clearUnsent, readUnfinished, readUnsent, RESUME_TTL_MS, saveUnsent, unsentKey } from './assessment-unsent.ts';
 import { isBackedUp } from './phone-backup.ts';
 
 const U = '11111111-1111-4111-8111-111111111111';
 const NOW = Date.parse('2026-12-29T10:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;
-const ANSWERS = [{ item_id: 'a', choice: 1 }, { item_id: 'b', text: 'kava' }, { item_id: 'c', skipped: true }];
+const ANSWERS = { responses: [{ item_id: 'a', choice: 1 }, { item_id: 'b', text: 'kava' }, { item_id: 'c', skipped: true }], spentMs: 60_000 };
 const IDS = ['a', 'b', 'c'];
 
 function phone(initial: Record<string, string> = {}) {
@@ -56,4 +56,30 @@ test('перевірено або «спочатку» — відповідей 
   assert.equal(saveUnsent(null, U, 'a1-m01', ANSWERS, NOW), false);
   assert.equal(saveUnsent(phone(), null, 'a1-m01', ANSWERS, NOW), false);
   for (const raw of ['{', '[]', '{"a1-m01":{"at":1}}', `{"a1-m01":{"at":${NOW},"responses":[null,1,2]}}`]) assert.equal(readUnsent(raw, 'a1-m01', IDS, NOW), null);
+});
+
+test('не докінчили — продовжити протягом доби після останньої відповіді; закінчена й порожня — не «недокінчені»', () => {
+  const s = phone();
+  const partly = { responses: ANSWERS.responses.slice(0, 2), spentMs: 45_000 };
+  const unfinished = (now = NOW, ids = IDS) => readUnfinished(s.getItem(unsentKey(U)), 'a1-m01', ids, now);
+  saveUnsent(s, U, 'a1-m01', partly, NOW);
+  assert.deepEqual(unfinished(), partly);
+  assert.equal(read(s), null, 'не закінчена — перевіряти ще рано');
+  assert.equal(RESUME_TTL_MS, DAY);
+  assert.ok(unfinished(NOW + DAY));
+  assert.equal(unfinished(NOW + DAY + 1), null);
+
+  saveUnsent(s, U, 'a1-m01', ANSWERS, NOW);
+  assert.equal(unfinished(), null);
+  saveUnsent(s, U, 'a1-m01', { responses: [], spentMs: 0 }, NOW);
+  assert.equal(unfinished(), null);
+});
+
+test('продовжуємо лише з початку черги: відповіді — за порядком завдань, інший порядок чи нове завдання — спочатку', () => {
+  const s = phone();
+  saveUnsent(s, U, 'a1-m01', { responses: [ANSWERS.responses[1], ANSWERS.responses[0]], spentMs: -5 }, NOW);
+  const unfinished = (ids: string[]) => readUnfinished(s.getItem(unsentKey(U)), 'a1-m01', ids, NOW);
+  assert.deepEqual(unfinished(IDS), { responses: ANSWERS.responses.slice(0, 2), spentMs: 0 });
+  assert.equal(unfinished(['a', 'c', 'b']), null);
+  assert.equal(unfinished(['new', 'a', 'b', 'c']), null);
 });
