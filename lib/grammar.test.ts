@@ -10,14 +10,13 @@ import {
   lessonsLocative,
   matchesSearch,
   normalizeSearch,
-  pickReviewExercises,
-  pickTopicExercises,
   rulesWord,
   topicsAlphabetical,
   topicsWord,
   weakTopicIds,
   type GrammarTopicInput,
 } from './grammar.ts';
+import { pickReviewExercises, pickTopicExercises } from './grammar-exercises.ts';
 
 const modules = [
   { id: 'm2', order_index: 2, title_ua: 'Модуль A1.2 — Їжа й кухня', title_hr: null },

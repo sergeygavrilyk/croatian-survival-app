@@ -1,6 +1,6 @@
 import { createClient } from '@/utils/supabase/server';
 import GrammarTopicView from '@/components/grammar/GrammarTopicView';
-import { pickTopicExercises } from '@/lib/grammar';
+import { pickTopicExercises } from '@/lib/grammar-exercises';
 import { loadGrammarTopic, type TopicPageData } from '@/lib/grammar-repo-supabase';
 import { newSeed } from '@/lib/random';
 import { getSessionUser } from '@/lib/session-user';
