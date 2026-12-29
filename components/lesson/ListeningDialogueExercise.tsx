@@ -12,6 +12,7 @@ import {
   allAnswered, answerTurns, PAUSE_MS, playsLeft, scoreListening, type ListeningAnswer, type ListeningScore, type ListeningTask,
 } from '@/lib/listening';
 import type { PracticeOutcome } from '@/lib/lesson-flow';
+import ActionBar, { KEYBOARD_HIDDEN } from './ActionBar';
 import { cn } from '@/lib/ui';
 import { useOnline } from '@/components/useOnline';
 
@@ -238,20 +239,22 @@ export default function ListeningDialogueExercise({
         </>
       )}
 
-      {done ? (
-        <Button block autoFocus onClick={() => finish(score?.outcome ?? 'wrong')}>
-          Далі
-        </Button>
-      ) : (
-        <div className="flex flex-col gap-2">
-          <Button block onClick={check} disabled={!allAnswered(task, answers)}>
-            Перевірити
+      <ActionBar>
+        {done ? (
+          <Button block autoFocus onClick={() => finish(score?.outcome ?? 'wrong')}>
+            Далі
           </Button>
-          <Button block variant="tertiary" onClick={() => { stop(); finish('skipped'); }}>
-            {cantListen ? 'Пропустити' : 'Не можу слухати зараз — пропустити'}
-          </Button>
-        </div>
-      )}
+        ) : (
+          <>
+            <Button block variant="tertiary" className={KEYBOARD_HIDDEN} onClick={() => { stop(); finish('skipped'); }}>
+              {cantListen ? 'Пропустити' : 'Не можу слухати зараз — пропустити'}
+            </Button>
+            <Button block onClick={check} disabled={!allAnswered(task, answers)}>
+              Перевірити
+            </Button>
+          </>
+        )}
+      </ActionBar>
     </div>
   );
 }

@@ -18,10 +18,12 @@ import LevelBadge from '@/components/ui/LevelBadge';
 import TopicIcon from '@/components/ui/TopicIcon';
 import { lazyOr } from '@/components/lazy-or';
 import NativeAudioCard from './NativeAudioCard';
+import { ActionFooter, ActionSlot } from './ActionBar';
 import LessonExercise, { preloadExerciseScreens } from './LessonExercise';
 import type { LessonSpeechAttempt } from './SpeakingExercise';
 import TypicalErrorCard from '@/components/TypicalErrorCard';
-import type { LessonContent, LessonDialogue } from '@/lib/lesson-content';
+import type { LessonContent, LessonDialogue, LessonWord } from '@/lib/lesson-content';
+import { isPortionCheck, lessonPortions, portionOf, portionQuestions, wordScreens, type PortionQuestion } from '@/lib/word-portions';
 import { speakCroatian } from '@/utils/speech';
 import { track } from '@/lib/analytics-client';
 import { finishSpeaking, saveSpeakingAttempt, startSpeaking } from '@/lib/speaking-save-client';
@@ -75,7 +77,7 @@ const STEP_WIDTH = {
   summary: `${COLUMN} wide:max-w-240 wide:px-0`,
 } as const;
 
-type Shell = (children: React.ReactNode, footer?: React.ReactNode, width?: keyof typeof STEP_WIDTH) => React.ReactNode;
+type Shell = (children: React.ReactNode, footer?: React.ReactNode | 'actions', width?: keyof typeof STEP_WIDTH) => React.ReactNode;
 
 const STAGE_LABEL: Record<LessonStage, string> = {
   intro: 'Вступ',
@@ -145,6 +147,14 @@ export default function LessonPlayer({
     () => dialogues.length > 0 && hasLessonReturn(browserStorage(), lesson.id, nowMs()),
     () => false,
   );
+  // Слова порціями (A0): список → 4 запитання → наступна порція; `scene` — номер екрана (lib/word-portions.ts)
+  const portions = useMemo(() => lessonPortions(lesson.level_code, words), [lesson.level_code, words]);
+  const inExercises = useMemo(() => new Set(exercises.flatMap((e) => (e.lexeme_id ? [e.lexeme_id] : []))), [exercises]);
+  const [allWords, setAllWords] = useState(false); // «Показати всі»: без порцій і запитань
+  const [wordCheck, setWordCheck] = useState<{ questions: PortionQuestion[]; at: number } | null>(null);
+  const [recalled, setRecalled] = useState<{ asked: string[]; missed: string[] }>({ asked: [], missed: [] });
+  const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
+
   const [chosenStage, setStage] = useState<LessonStage | null>(null);
   const stage: LessonStage = chosenStage ?? (returned ? 'dialogue' : 'intro');
   const [streak, setStreak] = useState(0); // правильні поспіль у вправах — «🔥 3 поспіль!»
@@ -165,9 +175,9 @@ export default function LessonPlayer({
   const place = useMemo(
     () =>
       chosenStage === null && placeRaw
-        ? readLessonPlace(placeRaw, lesson.id, { stages, dialogues: dialogues.length, storyScreens: storySteps, exerciseIds: exercises.map((e) => e.id) }, nowMs())
+        ? readLessonPlace(placeRaw, lesson.id, { stages, dialogues: dialogues.length, storyScreens: storySteps, wordScreens: wordScreens(portions), exerciseIds: exercises.map((e) => e.id) }, nowMs())
         : null,
-    [chosenStage, placeRaw, lesson.id, stages, dialogues.length, storySteps, exercises],
+    [chosenStage, placeRaw, lesson.id, stages, dialogues.length, storySteps, portions, exercises],
   );
   useEffect(() => {
     if (chosenStage === null || chosenStage === 'intro') return;
@@ -176,8 +186,8 @@ export default function LessonPlayer({
   const [round, setRound] = useState(0); // щоб скинути стан вправи, коли та сама повертається
   const exerciseStartRef = useRef(0); // ставимо на початку вправ (ефект нижче) і після кожної вправи
   useEffect(() => {
-    if (stage === 'practice') exerciseStartRef.current = Date.now();
-  }, [stage]);
+    if (stage === 'practice' || wordCheck) exerciseStartRef.current = Date.now();
+  }, [stage, wordCheck]);
   // «Скажіть уголос» → speaking_sessions (source = 'lesson') / speaking_attempts. Заняття створюємо
   // при першій спробі, закриваємо на підсумку. Збій збереження не заважає уроку.
   const speechRef = useRef({
@@ -222,17 +232,25 @@ export default function LessonPlayer({
   // не має перегортати ще один крок
   const steppedAtRef = useRef(0);
   /** Екранів на етапі: діалоги й історія («Хто є хто» — другий) гортаються всередині етапу */
-  const screensOf = (s: LessonStage) => (s === 'dialogue' ? dialogues.length : s === 'story' ? storySteps : 1);
+  const screensOf = (s: LessonStage) => (s === 'dialogue' ? dialogues.length : s === 'story' ? storySteps : s === 'words' && !allWords ? wordScreens(portions) : 1);
+  /** Запитання складаємо, коли людина до них дійшла: порядок і варіанти — щоразу нові */
+  const openScreen = (s: LessonStage, screen: number) => {
+    const check = s === 'words' && portions.length > 0 && isPortionCheck(screen);
+    const history = { inExercises, asked: new Set(recalled.asked), missed: new Set(recalled.missed) };
+    setWordCheck(check ? { questions: portionQuestions(portions, portionOf(screen), history, Math.random), at: 0 } : null);
+    setScene(screen);
+  };
   const goTo = (s: LessonStage, screen = 0) => {
     steppedAtRef.current = nowMs();
-    setScene(screen);
+    openScreen(s, screen);
+    setAllWords(false);
     setStage(s);
     clearLessonReturn(browserStorage());
     if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
   };
   const goToScene = (n: number) => {
     steppedAtRef.current = nowMs();
-    setScene(n);
+    openScreen(stage, n);
     window.scrollTo({ top: 0 });
   };
   const next = () => {
@@ -242,10 +260,17 @@ export default function LessonPlayer({
   };
   const back = () => {
     if (isDoubleTap(steppedAtRef.current, nowMs())) return;
-    if (screensOf(stage) > 1 && scene > 0) goToScene(scene - 1);
+    if (stage === 'words' && allWords) {
+      steppedAtRef.current = nowMs();
+      setAllWords(false);
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    const toList = (s: LessonStage, screen: number) => (s === 'words' && isPortionCheck(screen) ? screen - 1 : screen); // назад — до слів, а не до запитань
+    if (screensOf(stage) > 1 && scene > 0) goToScene(toList(stage, scene - 1));
     else {
       const previous = stages[Math.max(stageIndex - 1, 0)];
-      goTo(previous, Math.max(screensOf(previous) - 1, 0));
+      goTo(previous, toList(previous, Math.max(screensOf(previous) - 1, 0)));
     }
   };
 
@@ -273,6 +298,7 @@ export default function LessonPlayer({
     setPractice(newPractice());
     setRound((r) => r + 1);
     setStreak(0);
+    setRecalled({ asked: [], missed: [] });
     goTo('intro');
   };
 
@@ -281,12 +307,25 @@ export default function LessonPlayer({
     {
       story: story?.word_count ?? 0,
       words: words.length,
+      wordScreens: allWords ? 1 : wordScreens(portions),
       turns: dialogues.map((d) => d.lines.length),
       rules: grammar.reduce((n, topic) => n + topic.rules.length, 0),
       exercises: exercises.length,
     },
     { stage, scene, practice },
   );
+
+  // Де ви зараз — праворуч від смуги: етап, а у словах і вправах — і номер
+  const portion = stage === 'words' && !allWords ? portions[portionOf(scene)] : undefined;
+  const portionFrom = portion ? portions.slice(0, portionOf(scene)).reduce((n, p) => n + p.length, 0) : 0;
+  const step = stage === 'practice' ? practiceStep(practice) : null;
+  const whereNow = step
+    ? `${step.retry ? 'Повтор' : 'Вправа'} ${step.number} з ${step.of}`
+    : wordCheck
+      ? `Слова · ${wordCheck.at + 1} з ${wordCheck.questions.length}`
+      : portion
+        ? `Слова ${portionFrom + 1}–${portionFrom + portion.length} з ${words.length}`
+        : null;
 
   const header = (width: keyof typeof STEP_WIDTH) => (
     <header className="sticky top-0 z-10 border-b border-line bg-canvas pt-[env(safe-area-inset-top)]">
@@ -295,27 +334,36 @@ export default function LessonPlayer({
           <X className="size-5" aria-hidden="true" />
         </IconButton>
         <ProgressBar value={progressValue} label="Прогрес уроку" className="flex-1" barClassName={lv.bar} />
-        <span className={cn('w-24 shrink-0 text-right text-caption', lv.ink)}>
-          <span aria-hidden="true">{STAGE_EMOJI[stage]}</span> {STAGE_LABEL[stage]}
+        <span className={cn('min-w-24 shrink-0 pr-2 text-right text-caption md:pr-0', whereNow && 'font-semibold', lv.ink)}>
+          {whereNow ?? (
+            <>
+              <span aria-hidden="true">{STAGE_EMOJI[stage]}</span> {STAGE_LABEL[stage]}
+            </>
+          )}
         </span>
       </div>
     </header>
   );
 
-  const shell: Shell = (children, footer, width = 'normal') => (
+  const shell: Shell = (children, footer, width = 'normal') => {
+    // Вправи: кнопки приходять із самої вправи (ActionBar) — у ту саму панель, що й на решті кроків
+    const actions = footer === 'actions';
+    return (
     <div className="flex min-h-screen flex-col">
       {header(width)}
       <main className={cn('mx-auto flex w-full flex-1 flex-col gap-4 px-4 py-5', STEP_WIDTH[width])}>
         {story && stage !== 'intro' && stage !== 'summary' && <StageTabs stages={stages} current={stage} lv={lv} />}
         {children}
       </main>
-      {footer && (
+      {actions && <ActionFooter slotRef={setActionSlot} className={cn('px-4', COLUMN)} />}
+      {footer && !actions && (
         <footer className={cn('sticky bottom-0 border-t border-line bg-canvas pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3', width === 'summary' && 'wide:hidden')}>
           <div className={cn('mx-auto flex flex-col gap-2 px-4', COLUMN)}>{footer}</div>
         </footer>
       )}
     </div>
-  );
+    );
+  };
 
   // ---------------------------------------------------------------- вступ
   if (stage === 'intro') {
@@ -407,6 +455,55 @@ export default function LessonPlayer({
   }
 
   // ---------------------------------------------------------------- слова
+  const question = wordCheck?.questions[wordCheck.at];
+  if (stage === 'words' && wordCheck && question) {
+    const onAnswered = (outcome: PracticeOutcome) => {
+      if (isDoubleTap(steppedAtRef.current, nowMs())) return;
+      const { lexeme_id: id } = question;
+      track('exercise_completed', {
+        lesson_id: lesson.id,
+        lexeme_id: id,
+        exercise_type: 'word_check',
+        success: outcome === 'correct',
+        attempt: 1,
+        duration_ms: nowMs() - exerciseStartRef.current,
+      });
+      setRecalled((r) => ({
+        asked: [...r.asked, id],
+        missed: outcome === 'correct' ? r.missed.filter((m) => m !== id) : [...r.missed, id],
+      }));
+      if (wordCheck.at + 1 < wordCheck.questions.length) {
+        steppedAtRef.current = nowMs();
+        setWordCheck({ ...wordCheck, at: wordCheck.at + 1 });
+        window.scrollTo({ top: 0 });
+      } else next();
+    };
+    return shell(
+      <ActionSlot value={actionSlot}>
+        <LessonExercise key={question.id} exercise={question} retry={false} repeats={false} glossary={words} onNext={onAnswered} />
+      </ActionSlot>,
+      'actions',
+    );
+  }
+  if (stage === 'words' && portion) {
+    return shell(
+      <>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-heading text-h2">Нові слова</h2>
+          <Button variant="tertiary" size="sm" className="-mr-3 min-h-11 text-primary-ink" onClick={() => { setAllWords(true); window.scrollTo({ top: 0 }); }}>
+            Показати всі {words.length}
+          </Button>
+        </div>
+        <ol className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:gap-3">
+          {portion.map((w) => (
+            <WordRow key={w.id} word={w} />
+          ))}
+        </ol>
+      </>,
+      <StepButtons label="Перевірити себе" onNext={next} onBack={back} />,
+      'words',
+    );
+  }
   if (stage === 'words') {
     return shell(
       <>
@@ -415,24 +512,7 @@ export default function LessonPlayer({
         </StageHeading>
         <ol className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:gap-3">
           {words.map((w, i) => (
-            <li key={w.id}>
-              <Card className="flex h-full items-center gap-3 py-3 pl-3 pr-2">
-                <span
-                  aria-hidden="true"
-                  className={cn('flex size-8 shrink-0 items-center justify-center rounded-full font-heading text-label tabular-nums', lv.soft, lv.ink)}
-                >
-                  {i + 1}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <Hr as="p" className="font-heading text-h3 break-words">
-                    {w.hr_text}
-                  </Hr>
-                  <p className="text-body text-ink-muted">{w.ua_translation}</p>
-                  {w.labels && <WordLabels labels={w.labels} standardLemma={w.standard_lemma} className="mt-1" />}
-                </div>
-                <AudioButton text={w.hr_text} label={`Прослухати «${w.hr_text}»`} />
-              </Card>
-            </li>
+            <WordRow key={w.id} word={w} number={i + 1} lv={lv} />
           ))}
         </ol>
       </>,
@@ -523,7 +603,7 @@ export default function LessonPlayer({
   if (current) {
     const retry = isRetry(practice);
     const picture = pictureForExercise(story, current.id);
-    const step = practiceStep(practice);
+    const streakNote = answerStreakNote(streak);
     const onNext = (outcome: PracticeOutcome, verdict?: string, details?: ListeningDetails) => {
       track('exercise_completed', {
         lesson_id: lesson.id,
@@ -547,17 +627,7 @@ export default function LessonPlayer({
       else window.scrollTo({ top: 0 });
     };
     return shell(
-      <>
-        <div className="flex min-h-7 items-center justify-between gap-2">
-          <p className={cn('rounded-full px-2.5 py-0.5 text-caption font-semibold', lv.soft, lv.ink)}>
-            <span aria-hidden="true">🏋️</span> {step.retry ? 'Повтор' : 'Вправа'} {step.number} з {step.of}
-          </p>
-          {answerStreakNote(streak) && (
-            <p key={streak} className="animate-pop rounded-full bg-warning-soft px-2.5 py-0.5 text-caption font-semibold text-warning-ink" aria-live="polite">
-              {answerStreakNote(streak)}
-            </p>
-          )}
-        </div>
+      <ActionSlot value={actionSlot}>
         {picture && (
           <Suspense fallback={<div className="mx-auto aspect-3/2 w-full max-w-72 rounded-card bg-surface-muted md:max-w-sm" />}>
             <StoryPictureCard picture={picture} bare />
@@ -567,6 +637,14 @@ export default function LessonPlayer({
           key={`${current.id}:${round}`}
           exercise={current}
           retry={retry}
+          glossary={words}
+          badge={
+            streakNote && (
+              <p key={streak} className="animate-pop shrink-0 rounded-full bg-warning-soft px-2.5 py-0.5 text-caption font-semibold text-warning-ink" aria-live="polite">
+                {streakNote}
+              </p>
+            )
+          }
           onNext={onNext}
           onSpeechAttempt={current.exercise_type === 'speaking' ? (attempt) => recordSpeech(current.id, attempt) : undefined}
           onWritingAttempt={
@@ -580,7 +658,8 @@ export default function LessonPlayer({
               : undefined
           }
         />
-      </>,
+      </ActionSlot>,
+      'actions',
     );
   }
 
@@ -635,6 +714,32 @@ function StepButtons({ label, onNext, onBack }: { label: string; onNext: () => v
         {label}
       </Button>
     </div>
+  );
+}
+
+/** Слово уроку: хорватською, переклад, мітки й 🔊; номер — лише в повному списку. */
+function WordRow({ word: w, number, lv }: { word: LessonWord; number?: number; lv?: LevelStyle }) {
+  return (
+    <li>
+      <Card className={cn('flex h-full items-center gap-3 py-3 pr-2', number ? 'pl-3' : 'pl-4')}>
+        {number && (
+          <span
+            aria-hidden="true"
+            className={cn('flex size-8 shrink-0 items-center justify-center rounded-full font-heading text-label tabular-nums', lv?.soft, lv?.ink)}
+          >
+            {number}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <Hr as="p" className="font-heading text-h3 break-words">
+            {w.hr_text}
+          </Hr>
+          <p className="text-body text-ink-muted">{w.ua_translation}</p>
+          {w.labels && <WordLabels labels={w.labels} standardLemma={w.standard_lemma} className="mt-1" />}
+        </div>
+        <AudioButton text={w.hr_text} label={`Прослухати «${w.hr_text}»`} />
+      </Card>
+    </li>
   );
 }
 

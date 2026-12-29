@@ -5,11 +5,12 @@ import Hr from './Hr';
 
 export type FeedbackKind = Exclude<AnswerVerdict, 'empty'> | 'gave_up';
 
-const STYLES: Record<FeedbackKind, { box: string; Icon: typeof CircleCheck; title: string }> = {
+/** `answer` — колір правильної відповіді, коли він інший, ніж у панелі: правильне ніколи не буває червоним */
+const STYLES: Record<FeedbackKind, { box: string; Icon: typeof CircleCheck; title: string; answer?: string }> = {
   exact: { box: 'bg-success-soft border-success-line text-success-ink', Icon: CircleCheck, title: 'Правильно!' },
   diacritics: { box: 'bg-success-soft border-success-line text-success-ink', Icon: CircleCheck, title: 'Правильно. Зверніть увагу на літери:' },
   typo: { box: 'bg-warning-soft border-warning-line text-warning-ink', Icon: CircleAlert, title: 'Майже — одна одруківка. Правильно:' },
-  wrong: { box: 'bg-danger-soft border-danger-line text-danger-ink', Icon: CircleX, title: 'Ще ні. Правильно:' },
+  wrong: { box: 'bg-surface border-line text-danger-ink', Icon: CircleX, title: 'Ще ні. Правильно:', answer: 'text-success-ink' },
   gave_up: { box: 'bg-surface-muted border-line text-ink', Icon: Lightbulb, title: 'Правильна відповідь:' },
 };
 
@@ -30,7 +31,7 @@ export default function FeedbackBanner({
   /** Додаткові дії, напр. <AudioButton /> */
   children?: React.ReactNode;
 }) {
-  const { box, Icon, title } = STYLES[kind];
+  const { box, Icon, title, answer } = STYLES[kind];
   const showExpected = kind !== 'exact' && expected;
   return (
     <div role="status" className={cn('flex items-start gap-3 rounded-card border p-4 animate-fade-in-up', box, className)}>
@@ -38,7 +39,7 @@ export default function FeedbackBanner({
       <div className="min-w-0 flex-1">
         <p className="text-label">{title}</p>
         {showExpected && (
-          <Hr as="p" className="mt-1 font-heading text-h3 break-words">
+          <Hr as="p" className={cn('mt-1 font-heading text-h3 break-words', answer)}>
             {expected}
           </Hr>
         )}

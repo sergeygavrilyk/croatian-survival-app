@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Button from '@/components/ui/Button';
 import type { PracticeOutcome } from '@/lib/lesson-flow';
+import ActionBar from './ActionBar';
 
 /** Екран вправи не завантажився (components/lazy-or.ts): вправу можна пропустити. */
 export function Unavailable({ onSkip }: { onSkip: () => void }) {
@@ -13,9 +14,11 @@ export function Unavailable({ onSkip }: { onSkip: () => void }) {
         Не вдалося відкрити вправу. Її можна пропустити — це не помилка.
       </p>
       {!skipped && (
-        <Button block onClick={() => { setSkipped(true); onSkip(); }}>
-          Пропустити
-        </Button>
+        <ActionBar>
+          <Button block onClick={() => { setSkipped(true); onSkip(); }}>
+            Пропустити
+          </Button>
+        </ActionBar>
       )}
     </div>
   );

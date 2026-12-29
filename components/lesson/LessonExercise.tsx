@@ -1,19 +1,21 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck, Play, WifiOff } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Hr from '@/components/ui/Hr';
 import AudioButton from '@/components/ui/AudioButton';
 import { ChoiceKeysHint, ChoiceList, ChoiceNumber } from '@/components/ui/ChoiceKeys';
-import FeedbackBanner, { type FeedbackKind } from '@/components/ui/FeedbackBanner';
+import type { FeedbackKind } from '@/components/ui/FeedbackBanner';
 import { speakCroatian, playCroatian } from '@/utils/speech';
 import { useChoiceKeys } from '@/utils/use-choice-keys';
 import { checkTypedAnswer } from '@/lib/answer';
 import { checkSentence } from '@/lib/mistakes';
-import { choiceLabels, isUkrainian, shuffledChoices, shuffledTiles, splitQuestion, type PracticeOutcome } from '@/lib/lesson-flow';
+import { choiceLabels, exerciseHeading, explainAnswer, isUkrainian, shuffledChoices, shuffledTiles, type GlossaryWord, type PracticeOutcome } from '@/lib/lesson-flow';
 import { cn } from '@/lib/ui';
 import { isWritingType, mediationHeading, parseWritingTask } from '@/lib/writing';
+import ActionBar, { KEYBOARD_HIDDEN } from './ActionBar';
+import ExerciseResult from './ExerciseResult';
 import type { WritingAttempt } from './WritingExercise';
 import type { ListeningDetails } from './ListeningDialogueExercise';
 import { useOnline } from '@/components/useOnline';
@@ -75,6 +77,8 @@ interface Result {
   /** Для FeedbackBanner; у «скажіть уголос» — власний відгук */
   kind?: FeedbackKind;
   verdict?: string;
+  /** Що людина вибрала чи написала — щоб пояснити помилку */
+  given?: string;
 }
 
 const TITLES: Record<string, string> = {
@@ -91,20 +95,7 @@ const TITLES: Record<string, string> = {
   letter: 'Лист',
 };
 
-/** Емодзі типу вправи — категорія поруч із назвою (DESIGN_SYSTEM §3.4), не кнопка. */
-const TYPE_EMOJI: Record<string, string> = {
-  multiple_choice: '🎯',
-  fill_in_the_blank: '🧩',
-  type_answer: '✍️',
-  sentence_builder: '🧱',
-  fix_error: '🔎',
-  listening: '🎧',
-  listening_dialogue: '📻',
-  speaking: '🎙️',
-  write_message: '💬',
-  mediation: '🤝',
-  letter: '✍️',
-};
+const NO_WORDS: readonly GlossaryWord[] = [];
 
 /**
  * Одна вправа уроку. Показує завдання → відповідь → відгук → «Далі».
@@ -113,6 +104,9 @@ const TYPE_EMOJI: Record<string, string> = {
 export default function LessonExercise({
   exercise,
   retry,
+  repeats = true,
+  glossary = NO_WORDS,
+  badge,
   onNext,
   onSpeechAttempt,
   onWritingAttempt,
@@ -121,6 +115,12 @@ export default function LessonExercise({
   exercise: LessonExerciseData;
   /** Повтор після помилки */
   retry: boolean;
+  /** Чи повертається неправильна вправа наприкінці (запитання після порції слів — ні) */
+  repeats?: boolean;
+  /** Слова уроку — щоб сказати, що означає помилковий варіант */
+  glossary?: readonly GlossaryWord[];
+  /** Позначка праворуч від завдання: «🔥 3 поспіль!» */
+  badge?: React.ReactNode;
   /** details — подробиці для події exercise_completed (напр. «Прослухайте діалог»: скільки разів слухали) */
   onNext: (outcome: PracticeOutcome, verdict?: string, details?: ListeningDetails) => void;
   /** Зберегти спробу «Скажіть уголос» (не чекаємо відповіді — навчання не гальмує) */
@@ -146,11 +146,10 @@ export default function LessonExercise({
   const ownHeading = fixTask !== null || letterTask !== null || listeningTask?.long === true;
   const answer = exercise.correct_answer;
   const answerIsHr = !isUkrainian(answer);
-  // «Що означає «hvala lijepa»?» — хорватське окремим великим рядком з 🔊 (лише у виборі й «Напишіть»)
-  const split = useMemo(
-    () => (type === 'multiple_choice' || type === 'type_answer' ? splitQuestion(exercise.question_text) : null),
-    [type, exercise.question_text],
-  );
+  const title = listeningTask?.long ? 'Слухання' : (TITLES[type] ?? 'Вправа');
+  const heading = useMemo(() => exerciseHeading(type, title, exercise.question_text), [type, title, exercise.question_text]);
+  const main = writingTask && mediationHeading(writingTask) ? mediationHeading(writingTask) : heading.main;
+  const mainIsWord = (type === 'multiple_choice' || type === 'type_answer') && main !== null && main !== exercise.question_text;
 
   const finish = (r: Result) => {
     setResult(r);
@@ -159,31 +158,22 @@ export default function LessonExercise({
 
   return (
     <div className="flex flex-col gap-4 animate-fade-in-up">
-      <div>
-        <p className="text-label text-ink-muted">
-          <span aria-hidden="true">{listeningTask?.long ? '🎧' : (TYPE_EMOJI[type] ?? '✏️')}</span> {listeningTask?.long ? 'Слухання' : (TITLES[type] ?? 'Вправа')}
-          {retry && <span className="ml-2 rounded-full bg-warning-soft px-2 py-0.5 text-caption text-warning-ink">ще раз</span>}
-        </p>
-        {split ? (
-          <div className="mt-1 flex items-end justify-between gap-3">
-            <h2 className="min-w-0 break-words">
-              <span className="block text-body-lg text-ink-muted">{split.prompt}</span>
-              <Hr className="block font-heading text-word">{split.hr}</Hr>
-            </h2>
-            <AudioButton text={split.hr} className="shrink-0" />
-          </div>
-        ) : type !== 'listening' && !ownHeading && (
-          <h2 className="mt-1 font-heading text-h2 break-words">
-            {type === 'speaking' ? (
-              exercise.question_text
-            ) : writingTask && mediationHeading(writingTask) ? (
-              mediationHeading(writingTask)
-            ) : (
-              <QuestionText text={exercise.question_text} />
+      {(!ownHeading || badge) && (
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              {!ownHeading && <p className="text-body-lg text-ink-muted">{heading.prompt}</p>}
+              {badge}
+            </div>
+            {!ownHeading && main && (
+              <h2 className={cn('font-heading break-words', mainIsWord ? 'text-word' : 'text-h2')}>
+                {mainIsWord && !isUkrainian(main) ? <Hr>{main}</Hr> : <QuestionText text={main} />}
+              </h2>
             )}
-          </h2>
-        )}
-      </div>
+          </div>
+          {mainIsWord && !isUkrainian(main) && <AudioButton text={main} className="shrink-0" />}
+        </div>
+      )}
 
       {(ownHeading || listeningTask || writingTask) && (
         <Suspense fallback={<div className="h-64 rounded-card bg-surface-muted" aria-busy="true" />}>
@@ -216,20 +206,19 @@ export default function LessonExercise({
         </Suspense>
       )}
 
+      {result?.kind && (
+        <ExerciseResult
+          kind={result.kind}
+          answer={explainAnswer(exercise, result.given ?? null, glossary)}
+          repeats={repeats && !retry && result.outcome === 'wrong'}
+        />
+      )}
       {result && (
-        <div className="flex flex-col gap-3">
-          {result.kind && (
-            <FeedbackBanner kind={result.kind} expected={answer}>
-              {answerIsHr && <AudioButton text={answer} />}
-            </FeedbackBanner>
-          )}
-          {result.outcome === 'wrong' && !retry && (
-            <p className="text-label font-normal text-ink-muted">Ця вправа повториться наприкінці.</p>
-          )}
+        <ActionBar>
           <Button block onClick={() => onNext(result.outcome, result.verdict)} autoFocus>
             Далі
           </Button>
-        </div>
+        </ActionBar>
       )}
     </div>
   );
@@ -268,7 +257,7 @@ function ChoiceExercise({
   const answerWith = (opt: string) => {
     const right = opt === exercise.correct_answer;
     setPicked(opt);
-    onAnswer({ outcome: right ? 'correct' : 'wrong', kind: right ? 'exact' : 'wrong' });
+    onAnswer({ outcome: right ? 'correct' : 'wrong', kind: right ? 'exact' : 'wrong', given: opt });
   };
   // Комп'ютер: 1–4 — відповідь; «Далі» після неї у фокусі, тож Enter веде далі
   useChoiceKeys({ count: options.length, enabled: !locked, onPick: (i) => answerWith(options[i]) });
@@ -311,41 +300,62 @@ function ChoiceExercise({
 // ---------------------------------------------------------------- написати
 function TypeExercise({ answer, locked, onAnswer }: { answer: string; locked: boolean; onAnswer: (r: Result) => void }) {
   const [value, setValue] = useState('');
+  const [right, setRight] = useState<boolean | null>(null);
+  const formId = useId();
   const check = () => {
     const res = checkTypedAnswer(value, answer);
     if (res.verdict === 'empty') return;
-    onAnswer({ outcome: res.correct ? 'correct' : 'wrong', kind: res.verdict, verdict: res.verdict });
+    setRight(res.correct);
+    onAnswer({ outcome: res.correct ? 'correct' : 'wrong', kind: res.verdict, verdict: res.verdict, given: value });
   };
   return (
     <form
+      id={formId}
       className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
         check();
       }}
     >
-      <input
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        disabled={locked}
-        lang="hr"
-        autoCapitalize="none"
-        autoCorrect="off"
-        autoComplete="off"
-        spellCheck={false}
-        aria-label="Ваша відповідь хорватською"
-        placeholder="Ваша відповідь…"
-        className="min-h-12 w-full rounded-control border-2 border-field bg-surface px-4 text-body-lg focus:border-primary focus:outline-none disabled:opacity-70"
-      />
+      {/* «Не знаю» з порожнім полем: показувати нічого */}
+      {(!locked || value.trim() !== '') && (
+        <div className="relative">
+          <input
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            disabled={locked}
+            lang="hr"
+            autoCapitalize="none"
+            autoCorrect="off"
+            autoComplete="off"
+            spellCheck={false}
+            aria-label="Ваша відповідь хорватською"
+            placeholder="Ваша відповідь…"
+            className={cn(
+              'min-h-14 w-full rounded-control border-2 px-4 text-body-lg focus:border-primary focus:outline-none',
+              right === null && 'border-field bg-surface disabled:opacity-70',
+              right === true && 'border-success-line bg-success-soft pr-12 text-success-ink',
+              right === false && 'border-danger-line bg-danger-soft pr-12 text-danger-ink',
+            )}
+          />
+          {right !== null && (
+            <span className={cn('absolute inset-y-0 right-4 flex items-center', right ? 'text-success-ink' : 'text-danger-ink')}>
+              {right ? <CircleCheck className="size-5" aria-hidden="true" /> : <CircleAlert className="size-5" aria-hidden="true" />}
+            </span>
+          )}
+        </div>
+      )}
       {!locked && (
         <>
           <p className="text-caption text-ink-subtle">Немає хорватських літер на клавіатурі? Можна писати c, s, z, d замість č, ć, š, ž, đ.</p>
-          <Button type="submit" block disabled={!value.trim()}>
-            Перевірити
-          </Button>
-          <Button variant="tertiary" block onClick={() => onAnswer({ outcome: 'wrong', kind: 'gave_up', verdict: 'gave_up' })}>
-            Не знаю — показати
-          </Button>
+          <ActionBar>
+            <Button variant="tertiary" block className={KEYBOARD_HIDDEN} onClick={() => onAnswer({ outcome: 'wrong', kind: 'gave_up', verdict: 'gave_up' })}>
+              Не знаю — показати
+            </Button>
+            <Button type="submit" form={formId} block disabled={!value.trim()}>
+              Перевірити
+            </Button>
+          </ActionBar>
         </>
       )}
     </form>
@@ -369,6 +379,7 @@ function TilesExercise({
 }) {
   const [tiles] = useState(() => shuffledTiles(exercise.options, exercise.correct_answer, Math.random));
   const [picked, setPicked] = useState<typeof tiles>([]);
+  const [right, setRight] = useState<boolean | null>(null);
   const pool = tiles.filter((t) => !picked.some((p) => p.key === t.key));
   const playedRef = useRef(false);
   const offline = !useOnline();
@@ -391,6 +402,7 @@ function TilesExercise({
   const check = () => {
     const verdict = checkSentence(picked.map((t) => t.text).join(' '), exercise.correct_answer);
     const ok = verdict !== 'wrong';
+    setRight(ok);
     onAnswer({ outcome: ok ? 'correct' : 'wrong', kind: ok ? 'exact' : 'wrong' });
   };
 
@@ -420,11 +432,14 @@ function TilesExercise({
         </div>
       )}
 
+      {(!locked || picked.length > 0) && (
       <div
         aria-live="polite"
         className={cn(
-          'flex min-h-20 flex-wrap items-center gap-2 rounded-card border-2 bg-surface p-3',
-          locked ? 'border-line' : 'border-dashed border-line',
+          'flex min-h-20 flex-wrap items-center gap-2 rounded-card border-2 p-3',
+          right === null && 'bg-surface',
+          !locked && 'border-dashed',
+          right === null ? 'border-line' : right ? 'border-success-line bg-success-soft' : 'border-danger-line bg-danger-soft',
         )}
       >
         {picked.length === 0 && <span className="text-label font-normal text-ink-subtle">Натискайте слова нижче…</span>}
@@ -441,6 +456,7 @@ function TilesExercise({
           </button>
         ))}
       </div>
+      )}
 
       {!locked && (
         <>
@@ -457,18 +473,20 @@ function TilesExercise({
               </button>
             ))}
           </div>
-          <Button block disabled={picked.length === 0} onClick={check}>
-            Перевірити
-          </Button>
-          {cantListen && onSkip ? (
-            <Button variant="tertiary" block onClick={() => onSkip(offline ? 'offline' : 'audio_error')}>
-              Пропустити
+          <ActionBar>
+            {cantListen && onSkip ? (
+              <Button variant="tertiary" block onClick={() => onSkip(offline ? 'offline' : 'audio_error')}>
+                Пропустити
+              </Button>
+            ) : (
+              <Button variant="tertiary" block onClick={() => onAnswer({ outcome: 'wrong', kind: 'gave_up' })}>
+                Не знаю — показати
+              </Button>
+            )}
+            <Button block disabled={picked.length === 0} onClick={check}>
+              Перевірити
             </Button>
-          ) : (
-            <Button variant="tertiary" block onClick={() => onAnswer({ outcome: 'wrong', kind: 'gave_up' })}>
-              Не знаю — показати
-            </Button>
-          )}
+          </ActionBar>
         </>
       )}
     </div>

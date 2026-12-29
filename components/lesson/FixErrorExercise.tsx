@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import AudioButton from '@/components/ui/AudioButton';
 import Button from '@/components/ui/Button';
@@ -10,6 +10,7 @@ import Hr from '@/components/ui/Hr';
 import MixedText from '@/components/ui/MixedText';
 import { checkFix, FIX_MAX_MISSES, type FixTask } from '@/lib/fix-error';
 import type { PracticeOutcome } from '@/lib/lesson-flow';
+import ActionBar, { KEYBOARD_HIDDEN } from './ActionBar';
 import { cn } from '@/lib/ui';
 
 /**
@@ -31,6 +32,7 @@ export default function FixErrorExercise({
   const [note, setNote] = useState<string | null>(null);
   const [result, setResult] = useState<FeedbackKind | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const formId = useId();
   const shown = missed.length >= FIX_MAX_MISSES;
   const done = result !== null;
 
@@ -107,6 +109,7 @@ export default function FixErrorExercise({
 
       {!done && (
         <form
+          id={formId}
           className="flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
@@ -133,12 +136,14 @@ export default function FixErrorExercise({
               />
             </div>
           )}
-          <Button type="submit" block disabled={picked === null || !value.trim()}>
-            Перевірити
-          </Button>
-          <Button variant="tertiary" block onClick={() => setResult('gave_up')}>
-            Не знаю — показати
-          </Button>
+          <ActionBar>
+            <Button variant="tertiary" block className={KEYBOARD_HIDDEN} onClick={() => setResult('gave_up')}>
+              Не знаю — показати
+            </Button>
+            <Button type="submit" form={formId} block disabled={picked === null || !value.trim()}>
+              Перевірити
+            </Button>
+          </ActionBar>
         </form>
       )}
 
@@ -159,10 +164,12 @@ export default function FixErrorExercise({
               </p>
             </div>
           </Card>
-          {!ok && !retry && <p className="text-label font-normal text-ink-muted">Ця вправа повториться наприкінці.</p>}
-          <Button block autoFocus onClick={() => onNext(ok ? 'correct' : 'wrong', ok && missed.length > 0 ? 'hint' : result)}>
-            Далі
-          </Button>
+          {!ok && !retry && <p className="text-label font-normal text-ink-muted">Ще раз запитаємо наприкінці.</p>}
+          <ActionBar>
+            <Button block autoFocus onClick={() => onNext(ok ? 'correct' : 'wrong', ok && missed.length > 0 ? 'hint' : result)}>
+              Далі
+            </Button>
+          </ActionBar>
         </div>
       )}
     </div>
