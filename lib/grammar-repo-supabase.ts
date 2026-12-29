@@ -165,7 +165,7 @@ export async function loadLessonExercises(
   for (let i = 0; i < ids.length; i += 150) {
     const res = await supabase
       .from('exercises')
-      .select('id, exercise_type, question_text, correct_answer, options')
+      .select('id, exercise_type, question_text, correct_answer, options, task')
       .in('id', ids.slice(i, i + 150))
       .in('exercise_type', ['fill_in_the_blank', 'sentence_builder'])
       .eq('status', 'PUBLISHED');

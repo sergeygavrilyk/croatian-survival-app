@@ -15,6 +15,8 @@ export interface PracticeExercise {
   question_text: string;
   correct_answer: string;
   options: unknown;
+  /** «Складіть»: плитки без підказок та інші порядки слів (lib/sentence.ts) */
+  task?: unknown;
 }
 
 function grammarOnly<T extends PracticeExercise>(rows: readonly T[]): T[] {

@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, CircleCheck, Clock, Hourglass, Languages, Mic, Sparkles, Target, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CircleCheck, Clock, Hourglass, Languages, Mic, Sparkles, Target, X } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Confetti from '@/components/ui/Confetti';
@@ -675,6 +675,7 @@ export default function LessonPlayer({
       words={words.length}
       objectives={lesson.objectives ?? []}
       situation={situation}
+      lessonId={lesson.id}
       backHref={lessonsHref(lesson.level_code)}
       onRestart={restart}
     />
@@ -927,6 +928,18 @@ function RoleplayUnavailable({ onExit }: { onExit: () => void }) {
 }
 
 // ---------------------------------------------------------------- святковий підсумок
+/** Довше за стільки мс наступний урок не шукаємо: головною стає «До уроків». */
+const NEXT_LESSON_WAIT_MS = 4000;
+
+/** Наступний урок — той самий, що перший у «Плані на сьогодні»; немає чи не дочекалися — null. */
+function findNextLesson(lessonId: string): Promise<string | null> {
+  const found = Promise.all([import('@/lib/next-lesson-repo-supabase'), import('@/utils/supabase/client')])
+    .then(([{ loadNextLessonId }, { createClient }]) => loadNextLessonId(createClient()))
+    .then((id) => (id === lessonId ? null : id))
+    .catch(() => null);
+  return Promise.race([found, new Promise<null>((resolve) => setTimeout(() => resolve(null), NEXT_LESSON_WAIT_MS))]);
+}
+
 /**
  * Свято після уроку (рішення власника 2026-10-20): 🎉 + конфеті один раз, «+N нових слів», серія днів 🔥,
  * «Що ви тренували в уроці», «Тепер ви вмієте…» (цілі уроку). Телефон і планшет — одна картка, кнопки внизу екрана;
@@ -942,6 +955,7 @@ function SummaryStep({
   words,
   objectives,
   situation,
+  lessonId,
   backHref,
   onRestart,
 }: {
@@ -955,6 +969,7 @@ function SummaryStep({
   words: number;
   objectives: string[];
   situation: string | null;
+  lessonId: string;
   /** «До уроків» — до списку рівня цього уроку */
   backHref: string;
   onRestart: () => void;
@@ -963,14 +978,19 @@ function SummaryStep({
   const [result, setResult] = useState<CompleteResult>(undefined);
   const startedRef = useRef(false);
   const completeRef = useRef(onComplete);
+  // Головна дія — наступний урок; undefined — ще шукаємо, null — немає (рівень пройдено, без мережі): тоді «До уроків»
+  const [nextId, setNextId] = useState<string | null | undefined>(undefined);
 
   const done = (res: CompleteResult) => {
     if (res && 'queued' in res) {
       setSave('queued');
+      setNextId(null);
       return;
     }
     setResult(res);
     setSave('saved');
+    // Лише після збереження: інакше «наступним» був би цей самий урок
+    void findNextLesson(lessonId).then(setNextId);
   };
   const run = () => completeRef.current().then(done, () => setSave('error'));
   const retrySave = () => {
@@ -998,9 +1018,18 @@ function SummaryStep({
         <Button block onClick={retrySave}>
           Зберегти ще раз
         </Button>
-      ) : (
+      ) : nextId === null ? (
         <Button block href={backHref}>
           До уроків
+        </Button>
+      ) : nextId ? (
+        <Button block href={`/lesson/${nextId}`}>
+          Наступний урок
+          <ArrowRight className="size-5" aria-hidden="true" />
+        </Button>
+      ) : (
+        <Button block loading>
+          Наступний урок
         </Button>
       )}
       {info && (
@@ -1009,9 +1038,16 @@ function SummaryStep({
           Розмова з AI: {info.label}
         </Button>
       )}
-      <Button block variant="tertiary" onClick={onRestart}>
-        Пройти урок ще раз
-      </Button>
+      <div className="flex gap-2">
+        {nextId !== null && (
+          <Button variant="tertiary" href={backHref} className="flex-auto px-2!">
+            До уроків
+          </Button>
+        )}
+        <Button variant="tertiary" onClick={onRestart} className="flex-auto px-2!">
+          Пройти урок ще раз
+        </Button>
+      </div>
     </>
   );
   // На комп'ютері кожна половина — своя картка

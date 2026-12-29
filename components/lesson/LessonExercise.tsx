@@ -10,8 +10,8 @@ import type { FeedbackKind } from '@/components/ui/FeedbackBanner';
 import { speakCroatian, playCroatian } from '@/utils/speech';
 import { useChoiceKeys } from '@/utils/use-choice-keys';
 import { checkTypedAnswer } from '@/lib/answer';
-import { checkSentence } from '@/lib/mistakes';
 import { choiceLabels, exerciseHeading, explainAnswer, isUkrainian, shuffledChoices, shuffledTiles, type GlossaryWord, type PracticeOutcome } from '@/lib/lesson-flow';
+import { matchSentence, parseSentenceTask } from '@/lib/sentence';
 import { cn } from '@/lib/ui';
 import { isWritingType, mediationHeading, parseWritingTask } from '@/lib/writing';
 import ActionBar, { KEYBOARD_HIDDEN } from './ActionBar';
@@ -68,7 +68,7 @@ export interface LessonExerciseData {
   question_text: string;
   correct_answer: string;
   options: unknown;
-  /** Завдання письма / переказу (exercises.task, M19) */
+  /** Завдання письма, переказу, «Складіть»… (exercises.task) */
   task?: unknown;
 }
 
@@ -79,6 +79,8 @@ interface Result {
   verdict?: string;
   /** Що людина вибрала чи написала — щоб пояснити помилку */
   given?: string;
+  /** «Складіть»: людина склала інший правильний порядок слів — ось він */
+  order?: string;
 }
 
 const TITLES: Record<string, string> = {
@@ -153,7 +155,7 @@ export default function LessonExercise({
 
   const finish = (r: Result) => {
     setResult(r);
-    if (r.outcome === 'correct' && answerIsHr && type !== 'listening' && type !== 'speaking') speakCroatian(answer);
+    if (r.outcome === 'correct' && answerIsHr && type !== 'listening' && type !== 'speaking') speakCroatian(r.order ?? answer);
   };
 
   return (
@@ -210,6 +212,7 @@ export default function LessonExercise({
         <ExerciseResult
           kind={result.kind}
           answer={explainAnswer(exercise, result.given ?? null, glossary)}
+          order={result.order}
           repeats={repeats && !retry && result.outcome === 'wrong'}
         />
       )}
@@ -377,7 +380,10 @@ function TilesExercise({
   /** Аудіювання без звуку (немає мережі / звук не відтворився): пропуск — не помилка (§76) */
   onSkip?: (reason: 'offline' | 'audio_error') => void;
 }) {
-  const [tiles] = useState(() => shuffledTiles(exercise.options, exercise.correct_answer, Math.random));
+  const [{ tiles, answers }] = useState(() => {
+    const task = parseSentenceTask(exercise);
+    return { answers: task.answers, tiles: shuffledTiles(task.tiles, task.answers, Math.random) };
+  });
   const [picked, setPicked] = useState<typeof tiles>([]);
   const [right, setRight] = useState<boolean | null>(null);
   const pool = tiles.filter((t) => !picked.some((p) => p.key === t.key));
@@ -400,10 +406,14 @@ function TilesExercise({
   }, [listening, exercise.correct_answer]);
 
   const check = () => {
-    const verdict = checkSentence(picked.map((t) => t.text).join(' '), exercise.correct_answer);
-    const ok = verdict !== 'wrong';
+    const match = matchSentence(picked.map((t) => t.text).join(' '), answers);
+    const ok = match.verdict !== 'wrong';
     setRight(ok);
-    onAnswer({ outcome: ok ? 'correct' : 'wrong', kind: ok ? 'exact' : 'wrong' });
+    onAnswer({
+      outcome: ok ? 'correct' : 'wrong',
+      kind: ok ? 'exact' : 'wrong',
+      order: match.answer && match.answer !== answers[0] ? match.answer : undefined,
+    });
   };
 
   return (
