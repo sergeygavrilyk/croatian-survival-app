@@ -42,6 +42,18 @@ test('крок: чого бракує, діакритики зі зразка, �
   assert.equal(checkStep(step, 'jer').tooShort, true);
 });
 
+test('порада: пункт зараховано, але поруч — як пишуть частіше; звичайна відповідь — без поради', () => {
+  const point = { ua: 'привітання', keys: [['drag'], ['bok=']], advice: { keys: [['dobar dan=']], ua: 'Частіше — «Bok»' } };
+  const task = (p: object) => parseLetterTask({ steps: [{ ...STEP, points: [p] }, STEP, STEP] });
+  const step = task(point)!.steps[0];
+  assert.deepEqual(checkStep(step, 'Dobar dan, Ana!').points, [{ ua: 'привітання', done: true, advice_ua: 'Частіше — «Bok»' }]);
+  assert.equal(checkStep(step, 'Dobar dan, Ana!').correct, true);
+  assert.deepEqual(checkStep(step, 'Draga Ana, dobar dan!').points, [{ ua: 'привітання', done: true }]);
+  assert.deepEqual(checkStep(step, 'Kako si, Ana?').points, [{ ua: 'привітання', done: false }]);
+  assert.equal(task({ ...point, advice: { keys: [['dobar dan=']] } }), null, 'порада без тексту');
+  assert.equal(task({ ...point, advice: { ua: 'Частіше — «Bok»', keys: [] } }), null, 'порада без ключів');
+});
+
 test('лист: зараховано, лише коли головне є в кожному кроці; діакритики — без повторів', () => {
   const t = parseLetterTask(RAW)!;
   const good = 'Najvise mi se svidio grad jer je lijep.';

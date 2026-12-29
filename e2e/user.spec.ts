@@ -429,7 +429,12 @@ test('лист по кроках: чого бракує, приклад, гот�
   await page.getByRole('button', { name: 'Підказка', exact: true }).click();
   await page.getByRole('button', { name: 'Draga Ana,', exact: true }).click();
   await expect(answer).toHaveValue('Draga Ana, ');
+  await write('Dobar dan. Kako si ti?'); // правильно, але подрузі частіше пишуть інакше: зараховано з порадою
+  await expect(page.getByText('Подрузі частіше пишуть')).toBeVisible();
+  await expect(page.getByText(/Бракує/)).toHaveCount(0);
+  await expect(next).toBeVisible();
   await write('Draga Ana, kako si?');
+  await expect(page.getByText('Подрузі частіше пишуть')).toHaveCount(0);
   await next.click();
   await write('Prosli vikend bila sam u Ninu s prijateljicom.');
   await expect(page.getByText('Зверніть увагу на літери')).toBeVisible();
