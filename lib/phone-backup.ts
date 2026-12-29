@@ -1,5 +1,5 @@
 /**
- * Друга копія прогресу на телефоні (ARCHITECTURE §76): черга невідправленого й місце в уроці.
+ * Друга копія прогресу на телефоні (ARCHITECTURE §76): черга невідправленого, місце в уроці й чернетка листа.
  *
  * Навіщо: localStorage потрапляє на диск із затримкою. Застосунок аварійно зупинився (збій, нестача пам'яті, розрядився
  * телефон) — остання зміна губиться. IndexedDB записує одразу. Тому кожен запис має копію там, а під час відкриття
@@ -10,6 +10,7 @@
  */
 import type { KeyValueStorage } from './offline-copy.ts';
 import { PLACE_PREFIX } from './lesson-place.ts';
+import { DRAFT_PREFIX } from './letter-draft.ts';
 import { capOps, isUuidValue, parseOps, QUEUE_PREFIX, stringifyOps } from './offline-queue.ts';
 
 export interface BackupRecord {
@@ -23,9 +24,9 @@ export interface BackupStore {
   write(key: string, record: BackupRecord): Promise<void>;
 }
 
-/** Чи має ключ другу копію: лише черга й місця в уроках, кожні — окремо для користувача. */
+/** Чи має ключ другу копію: лише черга, місця в уроках і чернетки листів, кожні — окремо для користувача. */
 export function isBackedUp(key: string): boolean {
-  return [QUEUE_PREFIX, PLACE_PREFIX].some((prefix) => key.startsWith(prefix) && isUuidValue(key.slice(prefix.length)));
+  return [QUEUE_PREFIX, PLACE_PREFIX, DRAFT_PREFIX].some((prefix) => key.startsWith(prefix) && isUuidValue(key.slice(prefix.length)));
 }
 
 function mergeQueue(userId: string, raw: string | null, copy: string | null): string | null {
@@ -49,7 +50,7 @@ function parsePlaces(raw: string | null): Places {
 
 const timeOf = (place: Places[string] | undefined): number => (typeof place?.at === 'number' ? place.at : 0);
 
-/** У кожному уроці — новіше місце. Є лише в localStorage, а копія пізніша — урок уже завершено, місце зайве. */
+/** У кожному уроці — новіше місце (у кожному листі — новіша чернетка). Є лише в localStorage, а копія пізніша — урок уже завершено, місце зайве. */
 function mergePlaces(raw: string | null, copy: BackupRecord): string | null {
   const here = parsePlaces(raw);
   const there = parsePlaces(copy.raw);

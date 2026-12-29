@@ -157,8 +157,8 @@ export default function LessonExercise({
   onSpeechAttempt?: (attempt: LessonSpeechAttempt) => void;
   /** Зберегти спробу письма / переказу (лише текст) */
   onWritingAttempt?: (attempt: WritingAttempt) => void;
-  /** Зберегти лист по кроках (лише текст) */
-  onLetterAttempt?: (attempt: LetterAttempt) => void;
+  /** Зберегти лист по кроках (лише текст); true — збережено, чернетку на пристрої можна прибрати */
+  onLetterAttempt?: (attempt: LetterAttempt) => Promise<boolean>;
 }) {
   const [result, setResult] = useState<Result | null>(null);
   const type = exercise.exercise_type;
@@ -219,7 +219,7 @@ export default function LessonExercise({
         <Suspense fallback={<div className="h-64 rounded-card bg-surface-muted" aria-busy="true" />}>
           {writingTask && <WritingExercise task={writingTask} onNext={(o, v) => onNext(o, v)} onAttempt={onWritingAttempt} />}
           {fixTask && <FixErrorExercise task={fixTask} retry={retry} onNext={onNext} />}
-          {letterTask && <LetterExercise task={letterTask} title={exercise.question_text} onNext={onNext} onAttempt={onLetterAttempt} />}
+          {letterTask && <LetterExercise id={exercise.id} task={letterTask} title={exercise.question_text} onNext={onNext} onAttempt={onLetterAttempt} />}
           {listeningTask && !listeningTask.long && <ListeningDialogueExercise task={listeningTask} onNext={(o, d) => onNext(o, undefined, d)} />}
           {listeningTask?.long && (
             <LongListeningExercise task={listeningTask} title={exercise.question_text} onNext={(o, d) => onNext(o, undefined, d)} />

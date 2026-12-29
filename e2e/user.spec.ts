@@ -407,6 +407,26 @@ test('лист по кроках: чого бракує, приклад, гот�
   await expect(page.getByText('Лист по кроках: зараховано')).toBeVisible();
 });
 
+test('лист по кроках: сторінку закрито посередині — лист повертається на тому самому кроці; закінчено — чернетки немає', async ({ page }) => {
+  await openSample(page, 4);
+  const answer = page.getByRole('textbox');
+  await answer.fill('Draga Ana, kako si?');
+  await page.getByRole('button', { name: 'Перевірити', exact: true }).click();
+  await page.getByRole('button', { name: 'Наступний крок' }).click();
+  await answer.fill('Prošli vikend');
+
+  await openSample(page, 4); // нова сторінка одразу після останньої літери
+  await expect(page.getByText('Ми зберегли ваш лист. Можна продовжувати.')).toBeVisible();
+  await expect(page.getByText('Крок 2 з 5')).toBeVisible();
+  await expect(answer).toHaveValue('Prošli vikend');
+  await expect(page.getByText('Draga Ana, kako si?')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Пропустити лист' }).click();
+  await openSample(page, 4);
+  await expect(page.getByText('Крок 1 з 5')).toBeVisible();
+  await expect(answer).toHaveValue('');
+});
+
 test('«Послухати носія»: після повернення урок відкривається на останньому діалозі, «Далі» прибирає позначку', async ({ page }) => {
   const lessonId = '8633c234-d638-57f1-ad92-1c78be43fb07'; // A1, урок 89 «Краї Хорватії»
   await page.goto(`/lesson/${lessonId}`);

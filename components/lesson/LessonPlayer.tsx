@@ -570,7 +570,7 @@ export default function LessonPlayer({
           }
           onLetterAttempt={
             current.exercise_type === LETTER_TYPE
-              ? (a) => void recordWritingAttempt({ exerciseId: current.id, lessonId: lesson.id, text: letterText(a.parts), steps: a.parts, outcome: a.outcome, inputMode: 'typed' }).catch(() => {})
+              ? (a) => recordWritingAttempt({ exerciseId: current.id, lessonId: lesson.id, text: letterText(a.parts), steps: a.parts, outcome: a.outcome, inputMode: 'typed' })
               : undefined
           }
         />

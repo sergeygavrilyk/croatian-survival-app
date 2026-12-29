@@ -10,8 +10,10 @@ import { pluralUk } from '@/lib/format';
 import type { PracticeOutcome } from '@/lib/lesson-flow';
 import { checkLetter, checkStep, letterSentences, letterWords, roomForStep, type LetterTask, type StepCheck } from '@/lib/letter';
 import type { DiacriticHint } from '@/lib/writing';
+import { track } from '@/lib/analytics-client';
 import { cn } from '@/lib/ui';
 import { useScriptPlayer } from '@/utils/use-script-player';
+import { useKeepLetter, useSavedLetter } from './useLetterDraft';
 
 /** Готовий лист — LessonPlayer зберігає його (writing_attempts, лише текст). */
 export interface LetterAttempt {
@@ -24,25 +26,41 @@ export interface LetterAttempt {
  * «Лист по кроках» (letter, B1): замість порожнього поля — план і запитання; з 1–2 речень на крок складається лист.
  * Перевірка без AI (lib/letter.ts): чи є головне в кроці й діакритики. Крок із прогалиною можна лишити після прикладу —
  * тоді вправа не зарахована, але лист є. Готовий лист: слухати, змінити крок, порівняти зі зразком.
+ * Недописаний лист зберігається на пристрої (lib/letter-draft.ts) і повертається на тому самому кроці.
  */
 export default function LetterExercise({
+  id,
   task,
   title,
   onNext,
   onAttempt,
 }: {
+  /** id вправи — ключ чернетки */
+  id: string;
   task: LetterTask;
   title: string;
   onNext: (outcome: PracticeOutcome, verdict?: string) => void;
-  onAttempt?: (attempt: LetterAttempt) => void;
+  /** Зберегти лист; true — текст у базі, чернетка більше не потрібна. Немає — лист нікуди не зберігаємо (зразки вправ) */
+  onAttempt?: (attempt: LetterAttempt) => Promise<boolean>;
 }) {
-  const [parts, setParts] = useState<string[]>(() => task.steps.map(() => ''));
-  const [at, setAt] = useState(0);
-  /** Скільки кроків уже пройдено — далі них у листі ще порожньо */
-  const [reached, setReached] = useState(0);
-  const [helped, setHelped] = useState(false);
   const total = task.steps.length;
+  const draft = useSavedLetter(id, total);
+  const [resumed, setResumed] = useState(draft !== null);
+  const [parts, setParts] = useState<string[]>(() => draft?.parts ?? task.steps.map(() => ''));
+  const [at, setAt] = useState(draft?.step ?? 0);
+  /** Скільки кроків уже пройдено — далі них у листі ще порожньо */
+  const [reached, setReached] = useState(draft?.reached ?? 0);
+  const [helped, setHelped] = useState(draft?.helped ?? false);
   const finished = at >= total;
+  const closeDraft = useKeepLetter(id, { parts, step: at, reached, helped });
+
+  const recorded = onAttempt !== undefined;
+  const trackedRef = useRef(false);
+  useEffect(() => {
+    if (!draft || !recorded || trackedRef.current) return;
+    trackedRef.current = true;
+    track('exercise_started', { exercise_id: id, exercise_type: 'letter', source: 'draft', count: draft.reached });
+  }, [draft, recorded, id]);
 
   const save = (value: string) => setParts((p) => p.map((t, i) => (i === at ? value : t)));
   const next = () => {
@@ -50,33 +68,51 @@ export default function LetterExercise({
     setReached(done);
     // редагували крок готового листа — назад до листа
     setAt(done);
+    setResumed(false);
     window.scrollTo({ top: 0 });
   };
 
+  /** Чернетку прибираємо, лише коли текст у базі: немає мережі чи збій — лист повернеться, коли вправу відкриють знову */
+  const send = (outcome: PracticeOutcome) => {
+    const clearDraft = closeDraft();
+    if (!onAttempt || parts.every((p) => !p.trim())) clearDraft();
+    else void onAttempt({ parts, outcome }).then((saved) => { if (saved) clearDraft(); }).catch(() => {});
+  };
   const finish = () => {
     const outcome: PracticeOutcome = checkLetter(task, parts).correct ? 'correct' : 'wrong';
-    onAttempt?.({ parts, outcome });
+    send(outcome);
     onNext(outcome, outcome === 'correct' && helped ? 'hint' : undefined);
   };
   const skip = () => {
-    if (parts.some((p) => p.trim())) onAttempt?.({ parts, outcome: 'skipped' });
+    send('skipped');
     onNext('skipped');
   };
 
-  if (finished) return <Finished task={task} parts={parts} onEdit={setAt} onDone={finish} />;
+  const edit = (step: number) => {
+    setResumed(false);
+    setAt(step);
+  };
+
+  const note = resumed && (
+    <p role="status" className="rounded-card bg-surface-muted px-4 py-3 text-body">Ми зберегли ваш лист. Можна продовжувати.</p>
+  );
+  if (finished) return <>{note}<Finished task={task} parts={parts} onEdit={edit} onDone={finish} /></>;
   return (
-    <Step
-      key={at}
-      task={task}
-      title={title}
-      at={at}
-      parts={parts}
-      onChange={save}
-      onHelp={() => setHelped(true)}
-      onNext={next}
-      onSkip={skip}
-      lastLabel={reached >= total ? 'До листа' : at + 1 === total ? 'Готовий лист' : 'Наступний крок'}
-    />
+    <>
+      {note}
+      <Step
+        key={at}
+        task={task}
+        title={title}
+        at={at}
+        parts={parts}
+        onChange={save}
+        onHelp={() => setHelped(true)}
+        onNext={next}
+        onSkip={skip}
+        lastLabel={reached >= total ? 'До листа' : at + 1 === total ? 'Готовий лист' : 'Наступний крок'}
+      />
+    </>
   );
 }
 
