@@ -5,6 +5,7 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Disclosure from '@/components/ui/Disclosure';
 import Mascot from '@/components/ui/Mascot';
+import TopicIcon from '@/components/ui/TopicIcon';
 import { useStoredMascot } from '@/utils/use-stored-mascot';
 import { AREA_ICONS } from '@/components/assessment-icons';
 import { AREA_LABELS, AREAS, percent } from '@/lib/assessment';
@@ -72,7 +73,7 @@ export default function AssessmentIntroView({
             aria-hidden="true"
             className={cn('flex size-14 shrink-0 items-center justify-center rounded-card text-3xl leading-none', lv.soft)}
           >
-            {icon}
+            <TopicIcon level={cefr} icon={icon} />
           </span>
           <div className="min-w-0 flex-1">
             {topic && <h2 className="font-heading text-h2 break-words">{topic}</h2>}

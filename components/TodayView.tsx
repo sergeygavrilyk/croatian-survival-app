@@ -26,7 +26,8 @@ import IconButton from '@/components/ui/IconButton';
 import LevelBadge from '@/components/ui/LevelBadge';
 import ProgressBar from '@/components/ui/ProgressBar';
 import Mascot from '@/components/ui/Mascot';
-import { storeMascot, type MascotKind } from '@/lib/mascot';
+import TopicIcon from '@/components/ui/TopicIcon';
+import { MASCOT_SCENES, sceneSrc, storeMascot, type MascotKind } from '@/lib/mascot';
 
 export interface TodayViewProps {
   /** Коли й за скільки сервер склав сторінку (components/TodayCopy.tsx) */
@@ -93,7 +94,8 @@ export default function TodayView(props: TodayViewProps) {
         )}
       >
         <div className="flex min-w-0 items-center gap-3">
-          <Mascot kind={mascot} size={72} hello />
+          {/* У день повернення талісман — у картці нижче, двічі не показуємо */}
+          {comeback === null && <Mascot kind={mascot} size={72} hello />}
           <div className="min-w-0">
             <p className="truncate text-label font-normal text-ink-muted">
               <Hr>Bok</Hr>, {name}!
@@ -130,7 +132,7 @@ export default function TodayView(props: TodayViewProps) {
           )}
 
           {comeback !== null && (
-            <ComebackCard days={comeback} dueCount={dueCount} nextLessonId={next?.id ?? null} canRestart={canRestart} />
+            <ComebackCard mascot={mascot} days={comeback} dueCount={dueCount} nextLessonId={next?.id ?? null} canRestart={canRestart} />
           )}
           {askMainGoal && !loadFailed ? (
             <GoalPicker goals={goals} asking />
@@ -174,36 +176,52 @@ export default function TodayView(props: TodayViewProps) {
 }
 
 // ---------------------------------------------------------------- повернення після довгої перерви
-function ComebackCard({ days, dueCount, nextLessonId, canRestart }: { days: number; dueCount: number; nextLessonId: string | null; canRestart: boolean }) {
+/** Телефон — мала сцена поруч із назвою, щоб план лишався близько; картка від 512 px — сцена ліворуч, вибір праворуч. */
+function ComebackCard({ mascot, days, dueCount, nextLessonId, canRestart }: { mascot: MascotKind | null; days: number; dueCount: number; nextLessonId: string | null; canRestart: boolean }) {
+  const { hr, ua } = MASCOT_SCENES['welcome-back'];
   return (
-    <Card className="flex flex-col gap-4">
-      <div>
-        <h2 className="font-heading text-h3">З поверненням! 👋</h2>
-        <p className="mt-1 text-body text-ink-muted">
-          Ви не вчилися {countUk(days, ['день', 'дні', 'днів'])}. Забути частину слів за цей час — нормально. Як зручніше повернутися?
-        </p>
-      </div>
-      <div className="flex flex-col gap-2">
-        {dueCount > 0 && (
-          <Button href="/trainer" variant="secondary" block>
-            <Repeat className="size-5" aria-hidden="true" />
-            Пригадати слова
-          </Button>
-        )}
-        {nextLessonId && (
-          <Button href={`/lesson/${nextLessonId}`} variant="secondary" block>
-            <ArrowRight className="size-5" aria-hidden="true" />
-            Продовжити, де зупинились
-          </Button>
-        )}
-        {canRestart && (
-          <Button href="/profile?restart=1#restart" variant="tertiary" block>
-            <RotateCcw className="size-5" aria-hidden="true" />
-            Почати з початку
-          </Button>
-        )}
-      </div>
-    </Card>
+    <div className="@container">
+      <Card className="grid grid-cols-[minmax(0,7rem)_minmax(min-content,1fr)] gap-x-3 @lg:grid-cols-[14rem_minmax(0,1fr)] @lg:gap-x-6">
+        {/* На телефоні обгортка зникає: сцена й репліка — окремі клітинки сітки */}
+        <div className="contents @lg:row-span-3 @lg:flex @lg:flex-col @lg:items-center @lg:justify-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={sceneSrc('welcome-back', mascot)} width={136} height={94} alt="" draggable={false} className="row-span-2 h-auto w-full self-center select-none @lg:w-56" />
+          <div className="col-start-2 row-start-2 flex items-center self-start @lg:mt-1 @lg:self-center">
+            <p className="min-w-0 text-label font-normal text-ink-muted">
+              <Hr className="block font-semibold whitespace-nowrap text-ink">{hr}</Hr>
+              {ua}
+            </p>
+            <AudioButton text={hr} className="-mr-3 -ml-1 shrink-0" />
+          </div>
+        </div>
+        <h2 className="col-start-2 row-start-1 self-end font-heading text-h3 @lg:self-start">З поверненням!</h2>
+        <div className="col-span-2 mt-3 @lg:col-span-1 @lg:col-start-2 @lg:mt-0">
+          <p className="text-body text-ink-muted">
+            Ви не вчилися {countUk(days, ['день', 'дні', 'днів'])}. Забути частину слів за цей час — нормально. Як зручніше повернутися?
+          </p>
+        </div>
+        <div className="col-span-2 mt-4 flex flex-col gap-2 @lg:col-span-1 @lg:col-start-2">
+          {dueCount > 0 && (
+            <Button href="/trainer" variant="secondary" block>
+              <Repeat className="size-5" aria-hidden="true" />
+              Пригадати слова
+            </Button>
+          )}
+          {nextLessonId && (
+            <Button href={`/lesson/${nextLessonId}`} variant="secondary" block>
+              <ArrowRight className="size-5" aria-hidden="true" />
+              Продовжити, де зупинились
+            </Button>
+          )}
+          {canRestart && (
+            <Button href="/profile?restart=1#restart" variant="tertiary" block>
+              <RotateCcw className="size-5" aria-hidden="true" />
+              Почати з початку
+            </Button>
+          )}
+        </div>
+      </Card>
+    </div>
   );
 }
 
@@ -218,7 +236,7 @@ function ContinueCard({ level, next, done, total }: { level: string; next: Today
           className={cn('flex size-16 shrink-0 items-center justify-center rounded-card text-4xl leading-none', lv.soft)}
           aria-hidden="true"
         >
-          {icon}
+          <TopicIcon level={level} icon={icon} />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">

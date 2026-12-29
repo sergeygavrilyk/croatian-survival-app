@@ -959,6 +959,24 @@ test('словник: пошук → картка слова → «Додати 
   await expect(page.getByRole('button', { name: /^pomidor — .*вчу\. Відкрити картку слова/ })).toBeVisible();
 });
 
+test('словник: слова немає — далматинець з лупою, порада й озвучена репліка', async ({ page }) => {
+  await page.goto('/dictionary');
+  await page.getByLabel('Пошук слова').fill('zzqxw');
+  await expect(page.getByRole('heading', { name: 'Слів не знайдено' })).toBeVisible();
+  const scene = page.locator('img[src^="/mascot/scenes/no-word-"]');
+  await expect(scene).toBeVisible();
+  expect(await scene.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.getByText('Nema te riječi!')).toHaveAttribute('lang', 'hr');
+  await expect(page.getByRole('button', { name: 'Прослухати', exact: true })).toBeVisible();
+});
+
+test('теми A0 — малюнками, а не емодзі; усі файли завантажено', async ({ page }) => {
+  await page.goto('/lessons?level=A0');
+  const art = page.locator('main img[src^="/topics/"]');
+  await expect(art).toHaveCount(14); // модулі A0.1–A0.14
+  await expect.poll(() => art.evaluateAll((all) => all.every((img) => (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
+});
+
 test('словник: позначка категорії на картці й фільтр «Категорія»', async ({ page }) => {
   await page.goto('/dictionary');
   // Рівень і категорія — у панелі «Фільтри» (UI-008)
