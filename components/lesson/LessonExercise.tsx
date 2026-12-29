@@ -12,6 +12,8 @@ import { useChoiceKeys } from '@/utils/use-choice-keys';
 import { checkTypedAnswer } from '@/lib/answer';
 import { choiceLabels, exerciseHeading, explainAnswer, isUkrainian, shuffledChoices, shuffledTiles, type GlossaryWord, type PracticeOutcome } from '@/lib/lesson-flow';
 import { matchSentence, parseSentenceTask } from '@/lib/sentence';
+import ReportButton from '@/components/report/ReportButton';
+import { aboutExercise } from '@/lib/report-about';
 import { cn } from '@/lib/ui';
 import { isWritingType, mediationHeading, parseWritingTask } from '@/lib/writing';
 import ActionBar, { KEYBOARD_HIDDEN } from './ActionBar';
@@ -109,7 +111,9 @@ export default function LessonExercise({
   repeats = true,
   glossary = NO_WORDS,
   badge,
+  lessonId,
   onNext,
+  onGiven,
   onSpeechAttempt,
   onWritingAttempt,
   onLetterAttempt,
@@ -123,6 +127,10 @@ export default function LessonExercise({
   glossary?: readonly GlossaryWord[];
   /** Позначка праворуч від завдання: «🔥 3 поспіль!» */
   badge?: React.ReactNode;
+  /** Урок, з якого вправа, — для повідомлення про помилку */
+  lessonId?: string;
+  /** Що людина відповіла — щоб прапорець «Повідомити про помилку» в шапці надіслав і це */
+  onGiven?: (given: string) => void;
   /** details — подробиці для події exercise_completed (напр. «Прослухайте діалог»: скільки разів слухали) */
   onNext: (outcome: PracticeOutcome, verdict?: string, details?: ListeningDetails) => void;
   /** Зберегти спробу «Скажіть уголос» (не чекаємо відповіді — навчання не гальмує) */
@@ -155,6 +163,7 @@ export default function LessonExercise({
 
   const finish = (r: Result) => {
     setResult(r);
+    if (r.given) onGiven?.(r.given);
     if (r.outcome === 'correct' && answerIsHr && type !== 'listening' && type !== 'speaking') speakCroatian(r.order ?? answer);
   };
 
@@ -180,7 +189,7 @@ export default function LessonExercise({
       {(ownHeading || listeningTask || writingTask) && (
         <Suspense fallback={<div className="h-64 rounded-card bg-surface-muted" aria-busy="true" />}>
           {writingTask && <WritingExercise task={writingTask} onNext={(o, v) => onNext(o, v)} onAttempt={onWritingAttempt} />}
-          {fixTask && <FixErrorExercise task={fixTask} retry={retry} onNext={onNext} />}
+          {fixTask && <FixErrorExercise task={fixTask} retry={retry} onNext={onNext} onGiven={onGiven} />}
           {letterTask && <LetterExercise id={exercise.id} task={letterTask} title={exercise.question_text} onNext={onNext} onAttempt={onLetterAttempt} />}
           {listeningTask && !listeningTask.long && <ListeningDialogueExercise task={listeningTask} onNext={(o, d) => onNext(o, undefined, d)} />}
           {listeningTask?.long && (
@@ -214,7 +223,16 @@ export default function LessonExercise({
           answer={explainAnswer(exercise, result.given ?? null, glossary)}
           order={result.order}
           repeats={repeats && !retry && result.outcome === 'wrong'}
-        />
+        >
+          {/* Правильних відповідей буває кілька: тут людина могла мати рацію */}
+          {result.kind === 'wrong' && result.given && (type === 'type_answer' || type === 'sentence_builder') && (
+            <ReportButton
+              about={{ ...aboutExercise(exercise, result.given, undefined, lessonId), reason: 'also_correct' }}
+              text="Моя відповідь теж правильна"
+              className="-ml-3 min-h-11 justify-start text-left"
+            />
+          )}
+        </ExerciseResult>
       )}
       {result && (
         <ActionBar>
@@ -406,12 +424,14 @@ function TilesExercise({
   }, [listening, exercise.correct_answer]);
 
   const check = () => {
-    const match = matchSentence(picked.map((t) => t.text).join(' '), answers);
+    const given = picked.map((t) => t.text).join(' ');
+    const match = matchSentence(given, answers);
     const ok = match.verdict !== 'wrong';
     setRight(ok);
     onAnswer({
       outcome: ok ? 'correct' : 'wrong',
       kind: ok ? 'exact' : 'wrong',
+      given,
       order: match.answer && match.answer !== answers[0] ? match.answer : undefined,
     });
   };

@@ -10,6 +10,7 @@ import Confetti from '@/components/ui/Confetti';
 import Hr from '@/components/ui/Hr';
 import Mascot from '@/components/ui/Mascot';
 import { useStoredMascot } from '@/utils/use-stored-mascot';
+import ReportButton from '@/components/report/ReportButton';
 import PageHeader from '@/components/ui/PageHeader';
 import { levelStyle } from '@/lib/levels';
 import { mascotInfo } from '@/lib/mascot';
@@ -117,7 +118,24 @@ export default function AssessmentResult({
   return (
     <div className="min-h-screen pb-10">
       {passed && <Confetti />}
-      <PageHeader title={title} backHref={backHref} closeMode innerClassName="max-w-2xl md:px-5 lg:max-w-240 lg:px-0" />
+      <PageHeader
+        title={title}
+        backHref={backHref}
+        closeMode
+        innerClassName="max-w-2xl md:px-5 lg:max-w-240 lg:px-0"
+        action={
+          <ReportButton
+            about={() => ({
+              target: 'assessment',
+              context: { title },
+              items: [...mistakes, ...others].map((r) => ({
+                label: `${r.order}. ${r.prompt_ua}`,
+                context: { answer: r.correctText, given: r.given ?? undefined },
+              })),
+            })}
+          />
+        }
+      />
       <main className="mx-auto flex max-w-md flex-col gap-4 px-4 py-6 md:max-w-2xl md:px-5 lg:grid lg:max-w-248 lg:px-4 lg:grid-cols-[26.25rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-5">
         {passed ? (
           <Card hero role="status" className="relative flex animate-fade-in-up flex-col items-center gap-4 border-success-line text-center">

@@ -11,6 +11,8 @@ import ErrorState from '@/components/ui/ErrorState';
 import Hr from '@/components/ui/Hr';
 import LevelBadge from '@/components/ui/LevelBadge';
 import Skeleton from '@/components/ui/Skeleton';
+import ReportButton from '@/components/report/ReportButton';
+import { lineItems } from '@/lib/report-about';
 import type { DialogueTurn } from '@/lib/dialogue-lines';
 import { levelStyle } from '@/lib/levels';
 import { groupByLevel } from '@/lib/situations';
@@ -152,6 +154,7 @@ export function DialoguePane({
           {showTranslation ? <EyeOff className="size-5" aria-hidden="true" /> : <Eye className="size-5" aria-hidden="true" />}
           {showTranslation ? 'Без перекладу' : 'З перекладом'}
         </Button>
+        <ReportButton about={{ target: 'dialogue', id: dialogue.id, context: { title }, items: lineItems(turns ?? []) }} className="-mr-3" />
       </div>
 
       {turns ? (

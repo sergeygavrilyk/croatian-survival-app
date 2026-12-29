@@ -19,6 +19,7 @@ test('частини екрана окремими файлами — лише �
 test('відповіді зберігають обгортки з чергою, а не екрани напряму', () => {
   assert.deepEqual(filesWith(/from '@\/app\/actions\/writing'/), ['lib/writing-save-client.ts']);
   assert.deepEqual(filesWith(/from '@\/app\/actions\/speaking'/), ['lib/speaking-save-client.ts']);
+  assert.deepEqual(filesWith(/\bsendReport\b.*from '@\/app\/actions\/report'/), ['lib/report-save-client.ts']);
   // Решта дій із відповідями: екран сам кладе відповідь у чергу (queueProgress)
   for (const action of ['progress', 'reading', 'dictionary', 'mistakes', 'srs', 'interference']) {
     const callers = sources.filter(({ src }) => src.includes(`from '@/app/actions/${action}'`));

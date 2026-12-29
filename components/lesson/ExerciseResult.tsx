@@ -26,12 +26,14 @@ export default function ExerciseResult({
   answer,
   order,
   repeats,
+  children,
 }: {
   kind: FeedbackKind;
   answer: ExplainedAnswer;
   /** Інший правильний порядок слів, який склала людина: показуємо його, а головний — рядком нижче */
   order?: string;
   repeats: boolean;
+  children?: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   // На малому екрані результат міг опинитися під закріпленою кнопкою
@@ -68,6 +70,7 @@ export default function ExerciseResult({
           </p>
         )}
         {repeats && <p className="mt-1 text-label font-normal text-ink-muted">Ще раз запитаємо наприкінці.</p>}
+        {children}
       </div>
       {!isUkrainian(right) && <AudioButton text={right} className="shrink-0" />}
     </div>

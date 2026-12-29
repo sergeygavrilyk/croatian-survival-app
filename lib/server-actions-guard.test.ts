@@ -24,6 +24,7 @@ const ACTIONS: Record<string, string[]> = {
   'onboarding.ts': ['completeOnboarding', 'getPlacementTest', 'submitPlacement'],
   'progress.ts': ['completeLesson'],
   'reading.ts': ['completeReading', 'saveReadingWord'],
+  'report.ts': ['sendReport', 'setReportStatus'],
   'restart.ts': ['restartProgress', 'undoProgressRestart'],
   'roleplay.ts': ['finishRoleplay', 'sendRoleplayMessage', 'startRoleplay'],
   'speaking.ts': ['finishSpeakingSession', 'recordSpeakingAttempt', 'startSpeakingSession'],

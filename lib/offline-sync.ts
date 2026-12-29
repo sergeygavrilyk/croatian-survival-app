@@ -10,6 +10,7 @@
  * Дії застосовуються по черзі, у тому порядку, як людина вчилася (за часом дії).
  */
 import { isJournaledKind, isOfflineOpKind, isUuidValue, QUEUE_MAX_AGE_MS, SYNC_BATCH_SIZE, type JournaledOpKind, type OfflineOpKind } from './offline-queue.ts';
+import { parseReport, type ContentReport } from './content-reports.ts';
 import { isEventName, type EventName, type EventProps } from './analytics.ts';
 
 export type SyncStatus = 'ok' | 'duplicate' | 'rejected' | 'retry' | 'foreign';
@@ -68,7 +69,9 @@ export type ValidOp =
       transcripts: string[]; retryNumber: number; durationMs: number; provider?: string;
     }
   /** Готовий «Лист по кроках»: номер дії стає id рядка writing_attempts */
-  | { kind: 'letter_written'; exerciseId: string; lessonId: string | null; steps: string[]; outcome: AnswerOutcome };
+  | { kind: 'letter_written'; exerciseId: string; lessonId: string | null; steps: string[]; outcome: AnswerOutcome }
+  /** «Повідомити про помилку»: номер дії стає id рядка content_reports */
+  | { kind: 'content_report'; report: ContentReport };
 
 const optText = (v: unknown, max: number): string | undefined =>
   typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined;
@@ -151,6 +154,10 @@ export function parseOpPayload(kind: OfflineOpKind, payload: unknown): ValidOp |
       // довжину тексту й кількість кроків обрізає запис (lib/writing-repo-supabase.ts), як і онлайн
       if (!Array.isArray(steps) || !steps.every((s) => typeof s === 'string') || !steps.some((s) => s.trim())) return null;
       return { kind, exerciseId, lessonId: isUuidValue(lessonId) ? lessonId : null, steps, outcome };
+    }
+    case 'content_report': {
+      const report = parseReport(p.report);
+      return report && { kind, report };
     }
     default:
       return null;

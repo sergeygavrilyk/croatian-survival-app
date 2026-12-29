@@ -18,6 +18,8 @@ import { levelStyle, type LevelStyle } from '@/lib/levels';
 import { pluralUk } from '@/lib/format';
 import { wordInitial } from '@/lib/word-theme';
 import { startConversation, saveChatMessage } from '@/app/actions/chat';
+import ReportButton from '@/components/report/ReportButton';
+import { lineItems } from '@/lib/report-about';
 import { cn } from '@/lib/ui';
 
 export type { DialogueLine };
@@ -178,6 +180,7 @@ export default function RoleplaySimulator({ lines, uniqueSpeakers, title = 'Ді
             Ви: <Hr>{role}</Hr>
           </span>
         )}
+        <ReportButton about={{ target: 'dialogue', context: { title }, items: lineItems(lines) }} />
       </div>
     </header>
   );

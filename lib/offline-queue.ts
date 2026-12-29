@@ -19,9 +19,9 @@ export type JournaledOpKind = (typeof OFFLINE_OP_KINDS)[number];
 /**
  * Дії, які додають у базу власний рядок з id = op_id: повтор відсіває сам рядок, тож у журнал client_ops вони не йдуть.
  * Письмо, переказ і лист — writing_attempts / mediation_attempts (lib/writing-save-client.ts), говоріння — speaking_attempts
- * (lib/speaking-save-client.ts).
+ * (lib/speaking-save-client.ts), повідомлення про помилку — content_reports (lib/report-save-client.ts).
  */
-export const ROW_OP_KINDS = ['letter_written', 'writing_attempt', 'speaking_attempt'] as const;
+export const ROW_OP_KINDS = ['letter_written', 'writing_attempt', 'speaking_attempt', 'content_report'] as const;
 export type RowOpKind = (typeof ROW_OP_KINDS)[number];
 export type OfflineOpKind = JournaledOpKind | RowOpKind;
 

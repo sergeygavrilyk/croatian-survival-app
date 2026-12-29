@@ -13,6 +13,7 @@ import Hr from '@/components/ui/Hr';
 import PageHeader from '@/components/ui/PageHeader';
 import TypicalErrorCard from '@/components/TypicalErrorCard';
 import GrammarPractice from '@/components/grammar/GrammarPractice';
+import ReportButton from '@/components/report/ReportButton';
 import { exercisesWord, grammarLevelHref, lessonsLocative } from '@/lib/grammar';
 import type { TopicPageData } from '@/lib/grammar-repo-supabase';
 import { levelStyle } from '@/lib/levels';
@@ -102,7 +103,17 @@ export default function GrammarTopicView({ data, failed }: { data: TopicPageData
 
   return (
     <div className="min-h-screen pb-40 wide:pb-10">
-      <PageHeader title={topic.title_ua} wrapTitle backHref={backHref} wide />
+      <PageHeader
+        title={topic.title_ua}
+        wrapTitle
+        backHref={backHref}
+        wide
+        action={
+          <ReportButton
+            about={{ target: 'grammar', id: topic.id, context: { title: topic.title_ua }, items: topic.rules.map((r) => ({ id: r.id, label: r.title_ua })) }}
+          />
+        }
+      />
       <main
         className={cn(
           'mx-auto max-w-2xl px-5 pt-4 wide:grid wide:grid-cols-[minmax(0,1fr)_19.5rem] wide:items-start wide:gap-6 wide:pt-6',

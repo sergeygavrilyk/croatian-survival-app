@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
 import { serverWriter } from '@/utils/supabase/server-writes';
 import { readProfileProgress } from '@/lib/profile-progress-repo-supabase';
+import { countNewReports } from '@/lib/content-reports-repo-supabase';
 import ProfileView from '@/components/ProfileView';
 import { displayName } from '@/lib/today';
 import { parseMascot } from '@/lib/mascot';
@@ -19,7 +20,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const user = await getSessionUser(supabase);
   if (!user) redirect('/login');
 
-  const [profileRes, progress, placementRes, attemptsRes, mascotRes, restartRes, levelsRes, modulesRes] = await Promise.all([
+  const [profileRes, progress, placementRes, attemptsRes, mascotRes, restartRes, levelsRes, modulesRes, newReports] = await Promise.all([
     supabase
       .from('profiles')
       .select('learning_goals, daily_goal_minutes, current_level')
@@ -44,6 +45,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     supabase.from('lesson_progress').select('lessons(level_code)').eq('user_id', user.id).limit(1000),
     // Рівні, для яких уже є уроки, — лише їх можна обрати
     supabase.from('modules').select('level_code').eq('status', 'PUBLISHED').neq('track', 'adult').limit(500),
+    // Повідомлення про помилки — лише адміністраторові
+    countNewReports(supabase),
   ]);
 
   // Якщо міграцію M7 ще не застосовано, полів профілю немає — показуємо прогрес без них
@@ -76,6 +79,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       mascot={mascotRes.error ? null : parseMascot((mascotRes.data as { mascot?: string | null } | null)?.mascot)}
       mascotAvailable={!mascotRes.error}
       adultContent={progress.adultContent}
+      newReports={newReports}
       restart={
         restartRes.error
           ? null

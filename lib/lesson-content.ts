@@ -9,6 +9,7 @@ import { parseNativeAudio, type NativeAudioLink } from './native-audio.ts';
 import { isLessonStory, type LessonStory } from './story.ts';
 import { storyFrom } from './story-data.ts';
 import { recognitionLexemeIds, withoutProductionFor } from './recognition.ts';
+import { tileWords } from './tile-words.ts';
 
 export interface LessonWord {
   id: string;
@@ -223,7 +224,9 @@ export function buildLessonContent(rows: LessonRows): LessonContent {
   // Слова «лише впізнавати» (LEARNING_SPEC §18): без «Напишіть» і «Скажіть уголос» з ними
   const recognitionIds = recognitionLexemeIds(rows.items);
   const recognition = rows.lexemes.filter((l) => recognitionIds.has(l.id)).map((l) => ({ id: l.id, lemma: l.lemma }));
-  const exercises = withoutProductionFor(inOrder(exerciseIds, rows.exercises), recognition);
+  const exercises = withoutProductionFor(inOrder(exerciseIds, rows.exercises), recognition).map((e) =>
+    e.exercise_type === 'listening' ? { ...e, options: tileWords(stringList(e.options) ?? []) } : e,
+  );
 
   const pitfalls = lessonPitfalls(
     rows.errors.map((r) => ({ ...r, examples: examplesFrom(r.examples) })),

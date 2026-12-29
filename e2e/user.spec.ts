@@ -1011,6 +1011,48 @@ test('«План на сьогодні»: головна мета → план; 
   await expect(page.getByRole('heading', { name: 'Практику не знайдено' })).toBeVisible();
 });
 
+test('«Повідомити про помилку»: слово з екрана уроку → причина → «Дякуємо»; без мережі — у чергу; «Написати нам» — у профілі', async ({ page, context }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(`/lesson/${TEST_LESSON_ID}`);
+  await page.getByRole('button', { name: /^(Почати урок|Почати спочатку)$/ }).click();
+  await expect(page.getByRole('heading', { name: 'Нові слова' })).toBeVisible();
+
+  const flag = page.getByRole('button', { name: 'Повідомити про помилку' });
+  const sheet = page.getByRole('dialog', { name: 'Повідомити про помилку' });
+  const send = sheet.getByRole('button', { name: 'Надіслати' });
+  await flag.click();
+  await expect(send).toBeDisabled();
+  await expect(send, 'кнопку видно, поки причини гортаються').toBeInViewport({ ratio: 1 });
+  await sheet.getByRole('combobox', { name: 'Про що саме?' }).selectOption({ index: 1 });
+  await sheet.getByRole('radio', { name: 'Інше' }).check();
+  await expect(send, '«Інше» — лише зі словами').toBeDisabled();
+  await sheet.getByRole('radio', { name: 'Помилка в перекладі' }).check();
+  await sheet.getByRole('textbox').fill('Автотест: перевірка кнопки');
+  await send.click();
+  await expect(sheet.getByRole('status')).toContainText('Дякуємо!', { timeout: 15_000 });
+  await sheet.getByRole('button', { name: 'Готово' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Нові слова' }), 'урок на тому самому місці').toBeVisible();
+
+  // Панель уже завантажено, мережі немає: повідомлення чекає в черзі, а не губиться
+  await context.setOffline(true);
+  try {
+    await flag.click();
+    await sheet.getByRole('radio', { name: 'Помилка в хорватській' }).check();
+    await send.click();
+    await expect(sheet.getByRole('status')).toContainText('Надішлемо, щойно з’явиться інтернет');
+    expect(await queuedKinds(page)).toContain('content_report');
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+  } finally {
+    await context.setOffline(false);
+  }
+
+  await page.goto('/profile');
+  await page.getByRole('button', { name: /^Написати нам/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Написати нам' }).getByRole('radio')).toHaveCount(3);
+});
+
 test('урок, якого немає: «Урок не знайдено» і шлях до уроків', async ({ page }) => {
   await page.goto('/lesson/00000000-0000-0000-0000-000000000000');
   await expect(page.getByRole('heading', { name: 'Урок не знайдено' })).toBeVisible();
@@ -1738,6 +1780,18 @@ test.describe('тренажер на комп’ютері', () => {
 
     // Поки попередня картка відлітає, їх на мить дві — тому рахуємо, а не лише дивимось
     const reveal = page.getByRole('button', { name: 'Показати переклад' });
+
+    // Прапорець на картці: панель відкривається, а картка під нею не перегортається й не відповідає на клавіші
+    await page.getByRole('button', { name: 'Повідомити про помилку' }).click();
+    const report = page.getByRole('dialog', { name: 'Повідомити про помилку' });
+    await report.getByRole('textbox').fill('a');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Escape');
+    await expect(report).toHaveCount(0);
+    await expect(position).toBeVisible();
+    await expect(reveal).toHaveCount(1);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur()); // фокус повернувся на прапорець: пробіл натиснув би його
+
     await page.keyboard.press('Space');
     await expect(reveal).toHaveCount(0);
     await page.keyboard.press('ArrowRight');

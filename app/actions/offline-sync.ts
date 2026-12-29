@@ -9,6 +9,8 @@ import { readingCompletedProps } from '@/lib/reading';
 import { typicalAnswerProps, writeDictionaryWord, writeMistakeRating, writeReadingCompleted, writeReadingWord, writeTypicalAnswer } from '@/lib/progress-write-supabase';
 import { writeSpeakingAttempt } from '@/lib/speaking-repo-supabase';
 import { writeWritingAttempt } from '@/lib/writing-repo-supabase';
+import { writeReport } from '@/lib/content-reports-repo-supabase';
+import { alertNewReport } from '@/utils/supabase/server-writes';
 import { syncOps, syncSummary, type ApplyOutcome, type SyncResult, type ValidOp } from '@/lib/offline-sync';
 import { droppedByRestart, isMissingInDb } from '@/lib/restart';
 import { withRequestMeta } from '@/lib/server-context';
@@ -136,6 +138,12 @@ export async function syncOfflineOps(ops: unknown): Promise<{ ok: true; results:
           : await writeWritingAttempt(supabase, userId, { ...op, text: '', inputMode: 'typed', attemptId: opId }, at);
         if (res.ok) return { status: 'ok' };
         return res.permanent ? { status: 'rejected', reason: res.error } : { status: 'retry', reason: res.error };
+      }
+      case 'content_report': {
+        const res = await writeReport(supabase, userId, op.report, opId);
+        if (!res.ok) return res.permanent ? { status: 'rejected', reason: res.error } : { status: 'retry', reason: res.error };
+        if (res.notify) alertNewReport(op.report.target, op.report.reason);
+        return { status: 'ok' };
       }
       case 'event': {
         // збій запису події — кидає, і подія лишається в черзі (retry)

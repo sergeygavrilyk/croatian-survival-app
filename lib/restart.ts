@@ -86,14 +86,14 @@ export function comebackDays(activity: Iterable<string>, now: Date, hasProgress:
 /**
  * Дію зроблено без мережі ДО «Почати з початку», а прийшла вона після: прогрес не повертаємо частинами.
  * Увесь курс — будь-яка дія; один рівень — лише уроки й тексти цього рівня (у слів рівня в черзі немає).
- * Події (kind 'event') — історія занять, їх приймаємо завжди.
+ * Події (kind 'event') — історія занять, повідомлення про помилку — не прогрес: їх приймаємо завжди.
  */
 export function droppedByRestart(
   op: { kind: string; level?: string },
   at: Date,
   restart: { scope: string; created_at: string } | null,
 ): boolean {
-  if (!restart || op.kind === 'event') return false;
+  if (!restart || op.kind === 'event' || op.kind === 'content_report') return false;
   const restartedAt = Date.parse(restart.created_at);
   if (Number.isNaN(restartedAt) || at.getTime() >= restartedAt) return false;
   return restart.scope === 'ALL' || (op.level !== undefined && op.level === restart.scope);

@@ -21,10 +21,12 @@ export default function FixErrorExercise({
   task,
   retry,
   onNext,
+  onGiven,
 }: {
   task: FixTask;
   retry: boolean;
   onNext: (outcome: PracticeOutcome, verdict?: string) => void;
+  onGiven?: (given: string) => void;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [value, setValue] = useState('');
@@ -60,6 +62,7 @@ export default function FixErrorExercise({
       return;
     }
     const verdict = checkFix(task, value);
+    onGiven?.(value);
     if (verdict !== 'empty') setResult(verdict);
   };
 

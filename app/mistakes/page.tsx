@@ -6,7 +6,8 @@ import { MISTAKES_SEGMENTS } from '@/lib/navigation';
 import ErrorState from '@/components/ui/ErrorState';
 import MistakesPractice, { type MistakeItem } from '@/components/MistakesPractice';
 import { newSeed } from '@/lib/random';
-import { isDue, SESSION_SIZE } from '@/lib/mistakes';
+import { answerTiles, isDue, SESSION_SIZE } from '@/lib/mistakes';
+import { tileWords } from '@/lib/tile-words';
 import { getSessionUser } from '@/lib/session-user';
 
 export const metadata = { title: 'Мої помилки · Croatia survival' };
@@ -44,6 +45,7 @@ export default async function MistakesPage() {
     id: row.id as string,
     original: row.original_text as string,
     corrected: row.corrected_text as string,
+    tiles: tileWords(answerTiles(row.corrected_text as string)),
     explanation: (row.explanation_ua as string | null) ?? null,
     source: (row.source as string | null) ?? null,
   }));

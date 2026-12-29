@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { Languages, Lightbulb, Mic, RotateCcw, Send, Sparkles, Square, Target, Volume2, VolumeX } from 'lucide-react';
+import ReportButton from '@/components/report/ReportButton';
+import type { ReportAbout } from '@/lib/report-about';
 import PageHeader from '@/components/ui/PageHeader';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
@@ -190,6 +192,17 @@ export default function RoleplayChat({
     else router.push(`/situations/${situation.code}`);
   };
 
+  /** Поскаржитися на AI: репліки розмови або виправлення з підсумку, найновіші — першими */
+  const reportAbout = (): ReportAbout => ({
+    target: 'ai',
+    id: conversationId,
+    context: { title: situation.label },
+    items:
+      stage === 'summary'
+        ? (result?.assessment?.errors ?? []).map((e) => ({ label: e.corrected_hr, context: { given: e.original, answer: e.explanation_ua } }))
+        : messages.flatMap((m, i) => (m.role === 'assistant' ? [{ label: m.text, context: { given: messages[i - 1]?.text } }] : [])).reverse(),
+  });
+
   // ---------------------------------------------------------------- шапка
   const header = (
     <PageHeader
@@ -197,11 +210,14 @@ export default function RoleplayChat({
       closeMode
       onBack={onBack}
       action={
-        stage === 'chat' ? (
-          <IconButton label={autoSpeak ? 'Вимкнути озвучення' : 'Увімкнути озвучення'} aria-pressed={autoSpeak} onClick={() => setAutoSpeak((v) => !v)}>
-            {autoSpeak ? <Volume2 className="size-5" aria-hidden="true" /> : <VolumeX className="size-5" aria-hidden="true" />}
-          </IconButton>
-        ) : undefined
+        <>
+          {stage === 'chat' && (
+            <IconButton label={autoSpeak ? 'Вимкнути озвучення' : 'Увімкнути озвучення'} aria-pressed={autoSpeak} onClick={() => setAutoSpeak((v) => !v)}>
+              {autoSpeak ? <Volume2 className="size-5" aria-hidden="true" /> : <VolumeX className="size-5" aria-hidden="true" />}
+            </IconButton>
+          )}
+          {stage !== 'intro' && <ReportButton about={reportAbout} />}
+        </>
       }
     />
   );

@@ -3,9 +3,10 @@
 import { useState, type ComponentProps } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, ChevronRight, KeyRound, LogOut } from 'lucide-react';
+import { Check, ChevronRight, Inbox, KeyRound, LogOut, MessageSquareWarning } from 'lucide-react';
 import { clearPageCaches } from '@/lib/offline-prefetch-client';
 import { browserStorage, clearHiddenCopies } from '@/lib/offline-copy';
+import ReportButton from '@/components/report/ReportButton';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import LevelBadge from '@/components/ui/LevelBadge';
@@ -13,7 +14,7 @@ import Mascot from '@/components/ui/Mascot';
 import Sheet from '@/components/ui/Sheet';
 import SwitchRow from '@/components/ui/SwitchRow';
 import { DAILY_GOALS, LEARNING_GOALS } from '@/lib/onboarding';
-import { pluralUk } from '@/lib/format';
+import { countUk, pluralUk } from '@/lib/format';
 import type { ProgressSummary } from '@/lib/progress';
 import { authErrorUk } from '@/lib/auth';
 import { cn } from '@/lib/ui';
@@ -58,6 +59,7 @@ export default function ProfileView({
   mascot: initialMascot,
   mascotAvailable,
   adultContent,
+  newReports,
   restart,
 }: {
   email: string;
@@ -75,6 +77,8 @@ export default function ProfileView({
   mascotAvailable: boolean;
   /** Перемикач «Показувати контент 18+» (M26); null — колонки ще немає, перемикач не показуємо */
   adultContent: boolean | null;
+  /** Адміністратор: скільки нових повідомлень про помилки; null — людина не адміністратор */
+  newReports: number | null;
   /** «Почати з початку» (M33); null — функцій у базі ще немає, розділ не показуємо */
   restart: ComponentProps<typeof RestartProgress> | null;
 }) {
@@ -168,6 +172,32 @@ export default function ProfileView({
         <Section id="settings" title="Налаштування" className="hidden has-[[role=switch]]:flex">
           <SpeechConsentSection />
           {adultContent !== null && <AdultContentRow initial={adultContent} />}
+        </Section>
+
+        <Section id="help" title="Допомога">
+          <ReportButton
+            about={{ target: 'app' }}
+            trigger={(openReport) => (
+              <button type="button" aria-haspopup="dialog" onClick={openReport} className={ROW}>
+                <MessageSquareWarning className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-body">Написати нам</span>
+                  <span className="block text-caption text-ink-muted">Щось не працює або маєте ідею</span>
+                </span>
+                <ChevronRight className="size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
+              </button>
+            )}
+          />
+          {newReports !== null && (
+            <Link href="/admin/reports" className={ROW}>
+              <Inbox className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
+              <span className="flex-1 text-body">Повідомлення від людей</span>
+              <span className={cn('text-label', newReports > 0 ? 'rounded-full bg-primary-soft px-2.5 py-0.5 text-primary-ink' : 'text-ink-muted')}>
+                {newReports > 0 ? countUk(newReports, ['нове', 'нові', 'нових']) : 'нових немає'}
+              </span>
+              <ChevronRight className="size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
+            </Link>
+          )}
         </Section>
 
         <Section id="account" title="Акаунт">

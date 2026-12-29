@@ -14,6 +14,7 @@ import { MASCOT_SCENES } from '@/lib/mascot';
 import FeedbackBanner from '@/components/ui/FeedbackBanner';
 import ProgressBar from '@/components/ui/ProgressBar';
 import SessionDone from '@/components/ui/SessionDone';
+import ReportButton from '@/components/report/ReportButton';
 import { rateMistake } from '@/app/actions/mistakes';
 import { track } from '@/lib/analytics-client';
 import {
@@ -29,6 +30,8 @@ export interface MistakeItem {
   id: string;
   original: string;
   corrected: string;
+  /** Слова правильної відповіді для плиток, без підказок; у збережених раніше сторінках немає */
+  tiles?: string[];
   explanation: string | null;
   /** Звідки помилка: roleplay — рольова гра, exercise — вправа «Типові помилки» */
   source?: string | null;
@@ -43,7 +46,7 @@ type Result = SentenceVerdict | 'gave_up';
 
 /** Плитки перемішуються з seed сторінки — однаково на сервері й у браузері (інакше помилка React #418). */
 function buildTiles(item: MistakeItem, seed: string): Tile[] {
-  const words = [...answerTiles(item.corrected), ...distractorTiles(item.original, item.corrected)];
+  const words = [...(item.tiles ?? answerTiles(item.corrected)), ...distractorTiles(item.original, item.corrected)];
   return shuffleTiles(words.map((text, i) => ({ key: `${i}:${text}`, text })), seededRandom(`${seed}:${item.id}`));
 }
 
@@ -216,6 +219,10 @@ export default function MistakesPractice({
       <div className="flex items-center gap-3">
         <ProgressBar value={index} max={items.length} label="Прогрес повторення помилок" className="flex-1" />
         <span className="font-heading text-label tabular-nums text-ink-muted">{index + 1} / {items.length}</span>
+        <ReportButton
+          about={{ target: 'mistake', id: item.id, context: { shown: item.original, answer: item.corrected, given: result === null ? undefined : answer } }}
+          className="-mr-3"
+        />
       </div>
 
       <Card className="flex flex-col gap-3">
