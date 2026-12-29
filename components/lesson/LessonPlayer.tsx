@@ -44,6 +44,7 @@ import { lessonsHref } from '@/lib/curriculum';
 import { nowMs } from '@/lib/clock';
 import { clearLessonReturn, hasLessonReturn } from '@/lib/native-audio';
 import { clearLessonPlace, placeKey, readLessonPlace, saveLessonPlace } from '@/lib/lesson-place';
+import { onPhoneStorage } from '@/lib/phone-signal';
 import { currentUserId } from '@/lib/offline-client';
 import { browserStorage, readOfflineRaw } from '@/lib/offline-copy';
 import { pictureForExercise, storyScreens } from '@/lib/story';
@@ -145,7 +146,7 @@ export default function LessonPlayer({
   const [practice, setPractice] = useState(newPractice);
   // Місце, де людина зупинилася минулого разу: на вступі — «Продовжити» (lib/lesson-place.ts)
   const placeRaw = useSyncExternalStore(
-    noSubscribe,
+    onPhoneStorage,
     () => {
       const userId = currentUserId();
       return userId ? readOfflineRaw(browserStorage(), placeKey(userId)) : null;

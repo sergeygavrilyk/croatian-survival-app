@@ -1,12 +1,13 @@
 /**
  * Місце в уроці (§76): де людина зупинилася — етап, діалог, черга вправ. Телефон закрив сторінку, прийшов дзвінок,
- * випадково натиснули ✕ — урок продовжується з тієї самої вправи. Лише на цьому телефоні (localStorage), окремо для
+ * випадково натиснули ✕ — урок продовжується з тієї самої вправи. Лише на цьому телефоні (localStorage і друга копія — lib/phone-backup.ts), окремо для
  * кожного користувача; у базу урок і далі записує підсумок. Текст, який саме набирали у вправі, не зберігаємо.
  *
  * Урок змінився (інші вправи чи менше діалогів) або запис зіпсовано — місця немає, урок починається зі вступу.
  */
 import type { LessonStage, PracticeState } from './lesson-flow.ts';
 import type { KeyValueStorage } from './offline-copy.ts';
+import { phoneSaved } from './phone-signal.ts';
 
 export interface LessonPlace {
   stage: Exclude<LessonStage, 'intro'>;
@@ -46,6 +47,7 @@ export function saveLessonPlace(storage: KeyValueStorage | null, userId: string 
       .sort(([, a], [, b]) => b.at - a.at)
       .slice(0, PLACE_KEEP);
     storage.setItem(placeKey(userId), JSON.stringify(Object.fromEntries(fresh)));
+    phoneSaved(placeKey(userId));
   } catch {
     // сховище заборонене чи переповнене — урок працює, лише без «Продовжити»
   }
@@ -59,6 +61,7 @@ export function clearLessonPlace(storage: KeyValueStorage | null, userId: string
     delete all[lessonId];
     if (Object.keys(all).length) storage.setItem(placeKey(userId), JSON.stringify(all));
     else storage.removeItem(placeKey(userId));
+    phoneSaved(placeKey(userId));
   } catch {
     // немає сховища — немає й місця
   }
@@ -67,7 +70,9 @@ export function clearLessonPlace(storage: KeyValueStorage | null, userId: string
 /** «Почати з початку» в «Профілі»: забути всі недокінчені уроки користувача. */
 export function clearLessonPlaces(storage: KeyValueStorage | null, userId: string | null): void {
   try {
-    if (userId) storage?.removeItem(placeKey(userId));
+    if (!storage || !userId) return;
+    storage.removeItem(placeKey(userId));
+    phoneSaved(placeKey(userId));
   } catch {
     // немає сховища — немає й місць
   }
