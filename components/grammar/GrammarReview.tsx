@@ -11,9 +11,10 @@ import Hr from '@/components/ui/Hr';
 import PageHeader from '@/components/ui/PageHeader';
 import GrammarPractice from '@/components/grammar/GrammarPractice';
 import {
-  answeredCount, grammarLevelHref, pickReviewExercises, topicsWord, weakTopicIds,
+  answeredCount, grammarLevelHref, topicsWord, weakTopicIds,
   type PracticeExercise, type ReviewTopic, type SelfCheck,
 } from '@/lib/grammar';
+import { pickReviewExercises } from '@/lib/grammar-practice';
 import { lessonsHref } from '@/lib/curriculum';
 import { levelStyle } from '@/lib/levels';
 import { cn } from '@/lib/ui';

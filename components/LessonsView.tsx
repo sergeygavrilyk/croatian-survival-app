@@ -10,7 +10,7 @@ import { grammarLevelHref, grammarReviewHref } from '@/lib/grammar';
 import { levelTabs } from '@/lib/level-tabs';
 import { assessmentIcon, levelStyle, moduleIcon } from '@/lib/levels';
 import { moduleTrack } from '@/lib/module-track';
-import { moduleCardTitles } from '@/lib/reading';
+import { moduleCardTitles } from '@/lib/module-card';
 import { cn } from '@/lib/ui';
 import { WIDE_CONTAINER } from '@/lib/wide';
 import Button from '@/components/ui/Button';

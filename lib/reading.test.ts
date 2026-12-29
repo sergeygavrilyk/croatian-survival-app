@@ -2,9 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planReading,
   readingCompletedProps,
-  glossaryIndex, glossaryLemmas, withGlossaryLabels, isCroatianOption, isReadingText, readingTextFrom, knownLabel, levelIntro, moduleCardTitles, moduleHeading, moduleTitle, paragraphs, pickReadingLevel, questionsFrom, readingMinutes,
+  glossaryIndex, glossaryLemmas, withGlossaryLabels, isCroatianOption, isReadingText, readingTextFrom, knownLabel, levelIntro, moduleHeading, moduleTitle, paragraphs, pickReadingLevel, questionsFrom, readingMinutes,
   scoreAnswers, seededShuffle, speechChunks, textTypeLabel, tokenize,
 } from './reading.ts';
+import { moduleCardTitles } from './module-card.ts';
 
 test('tokenize: слова з діакритикою, розділові знаки окремо, текст складається назад без змін', () => {
   const line = 'Bok, Olena! Jesi li slobodna u subotu?';
