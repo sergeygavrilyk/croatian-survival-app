@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import LessonExercise from '@/components/lesson/LessonExercise';
+import LessonExercise, { preloadExerciseScreens } from '@/components/lesson/LessonExercise';
 import ProgressBar from '@/components/ui/ProgressBar';
 import SessionDone from '@/components/ui/SessionDone';
 import { track } from '@/lib/analytics-client';
@@ -35,6 +35,7 @@ export default function GrammarPractice({
 }) {
   const lv = levelStyle(level);
   const byId = useMemo(() => new Map(exercises.map((e) => [e.id, e])), [exercises]);
+  useEffect(() => preloadExerciseScreens(exercises), [exercises]);
   const [practice, setPractice] = useState(() => startPractice(exercises.map((e) => e.id)));
   const [round, setRound] = useState(0);
   const startRef = useRef(0);

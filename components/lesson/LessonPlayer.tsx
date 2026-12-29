@@ -15,9 +15,9 @@ import AudioButton from '@/components/ui/AudioButton';
 import IconButton from '@/components/ui/IconButton';
 import ProgressBar from '@/components/ui/ProgressBar';
 import LevelBadge from '@/components/ui/LevelBadge';
-import RoleplaySimulator from '@/components/features/RoleplaySimulator';
 import NativeAudioCard from './NativeAudioCard';
-import LessonExercise, { preloadExerciseScreens, type LessonSpeechAttempt } from './LessonExercise';
+import LessonExercise, { preloadExerciseScreens } from './LessonExercise';
+import type { LessonSpeechAttempt } from './SpeakingExercise';
 import TypicalErrorCard from '@/components/TypicalErrorCard';
 import type { LessonContent, LessonDialogue } from '@/lib/lesson-content';
 import { speakCroatian } from '@/utils/speech';
@@ -49,12 +49,22 @@ import { currentUserId } from '@/lib/offline-client';
 import { browserStorage, readOfflineRaw } from '@/lib/offline-copy';
 import { pictureForExercise, storyScreens } from '@/lib/story';
 import { cn } from '@/lib/ui';
+import { reportError } from '@/lib/sentry-lazy';
 
 // Типи вмісту уроку й збирання з бази — lib/lesson-content.ts
 
 // Історія є лише в частині уроків — її код окремим файлом (межа ваги сторінки, lib/js-budget.ts); без мережі — з кешу застосунку
 const StoryStep = lazy(() => import('./StoryStep'));
 const StoryPictureCard = lazy(() => import('@/components/story/StoryPictureCard'));
+
+// «Відіграти роль» відкривають кнопкою — теж окремим файлом, разом із розпізнаванням мовлення. Не завантажився — назад до діалогу
+const loadRoleplay = () => import('@/components/features/RoleplaySimulator');
+const RoleplaySimulator = lazy(() =>
+  loadRoleplay().catch((error: unknown) => {
+    reportError(error);
+    return { default: RoleplayUnavailable };
+  }),
+);
 
 const noSubscribe = () => () => {};
 
@@ -120,6 +130,9 @@ export default function LessonPlayer({
   );
   const byId = useMemo(() => new Map(exercises.map((e) => [e.id, e])), [exercises]);
   useEffect(() => preloadExerciseScreens(exercises), [exercises]);
+  useEffect(() => {
+    if (dialogues.length > 0) void loadRoleplay().catch(() => {}); // наперед, як екрани вправ: далі мережі може не бути
+  }, [dialogues.length]);
   const stages = useMemo(
     () => lessonStages({ story: storySteps > 0, words: words.length, dialogues: dialogues.length, grammar: grammar.length, exercises: exercises.length }),
     [storySteps, words.length, dialogues.length, grammar.length, exercises.length],
@@ -703,13 +716,15 @@ function DialogueStep({
 
   if (acting) {
     return (
-      <RoleplaySimulator
-        lines={dialogue.lines}
-        uniqueSpeakers={speakers}
-        title={dialogue.title_ua ?? 'Діалог'}
-        level={lv}
-        onExit={() => setActing(false)}
-      />
+      <Suspense fallback={<div className="min-h-screen" role="status" aria-label="Відкриваємо діалог" />}>
+        <RoleplaySimulator
+          lines={dialogue.lines}
+          uniqueSpeakers={speakers}
+          title={dialogue.title_ua ?? 'Діалог'}
+          level={lv}
+          onExit={() => setActing(false)}
+        />
+      </Suspense>
     );
   }
 
@@ -786,6 +801,17 @@ function DialogueStep({
       </Button>
       <StepButtons label={index + 1 < total ? 'Наступний діалог' : 'Далі'} onNext={onNext} onBack={onBack} />
     </>,
+  );
+}
+
+function RoleplayUnavailable({ onExit }: { onExit: () => void }) {
+  return (
+    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 px-4">
+      <p role="alert" className="text-center text-body">Не вдалося відкрити гру. Перевірте інтернет. Урок можна проходити далі.</p>
+      <Button block onClick={onExit}>
+        До діалогу
+      </Button>
+    </div>
   );
 }
 

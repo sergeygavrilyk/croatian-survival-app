@@ -407,6 +407,17 @@ test('лист по кроках: чого бракує, приклад, гот�
   await expect(page.getByText('Лист по кроках: зараховано')).toBeVisible();
 });
 
+test('«Відіграти роль» у діалозі: гра відкривається окремим файлом, ✕ повертає до діалогу', async ({ page }) => {
+  const lessonId = '8633c234-d638-57f1-ad92-1c78be43fb07'; // A1, урок 89 «Краї Хорватії»
+  await page.goto(`/lesson/${lessonId}`);
+  await page.evaluate((lesson) => localStorage.setItem('cs_lesson_return', JSON.stringify({ lesson, at: Date.now() })), lessonId);
+  await page.reload();
+  await page.getByRole('button', { name: 'Відіграти роль' }).click();
+  await expect(page.getByRole('heading', { name: 'Оберіть свою роль' })).toBeVisible(); // ролі не обираємо: у базу нічого не пишемо
+  await page.getByRole('button', { name: 'Закрити гру' }).click();
+  await expect(page.getByRole('button', { name: 'Відіграти роль' })).toBeVisible();
+});
+
 test('«Послухати носія»: після повернення урок відкривається на останньому діалозі, «Далі» прибирає позначку', async ({ page }) => {
   const lessonId = '8633c234-d638-57f1-ad92-1c78be43fb07'; // A1, урок 89 «Краї Хорватії»
   await page.goto(`/lesson/${lessonId}`);
