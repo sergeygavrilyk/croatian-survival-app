@@ -13,6 +13,13 @@ export const MAX_LETTER = MAX_ANSWER;
 export interface LetterPoint extends WritingPoint {
   /** Що підказати, коли пункту бракує: «Додайте слово «jer» (бо)» */
   tip_ua?: string;
+  /** Правильно, але зазвичай пишуть інакше («Dobar dan» подрузі): пункт зараховано, `ua` — порада поруч */
+  advice?: LetterAdvice;
+}
+
+export interface LetterAdvice {
+  keys: string[][];
+  ua: string;
 }
 
 export interface LetterStep {
@@ -41,20 +48,30 @@ export interface LetterTask {
 const CYRILLIC = /[Ѐ-ӿ]/;
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
+/** Порада пункту: немає — undefined; без тексту чи ключів — null (завдання некоректне). */
+function parseAdvice(point: unknown): LetterAdvice | null | undefined {
+  const raw = (point as Record<string, unknown> | null)?.advice;
+  if (raw === undefined || raw === null) return undefined;
+  const [advice] = parsePoints([raw]);
+  return advice ?? null;
+}
+
 function parseStep(raw: unknown): LetterStep | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
   const [title, question, note, example] = [text(r.title_ua), text(r.q_ua), text(r.note_ua), text(r.example)];
   const tips = Array.isArray(r.points) ? r.points.map((p) => text((p as Record<string, unknown> | null)?.tip_ua)) : [];
+  const advice = Array.isArray(r.points) ? r.points.map(parseAdvice) : [];
   const parsed = parsePoints(r.points);
   if (!title || !question || !example || CYRILLIC.test(example) || !parsed.length || parsed.length !== tips.length) return null;
+  if (advice.some((a) => a === null)) return null;
   return {
     title_ua: title,
     q_ua: question,
     ...(note ? { note_ua: note } : {}),
     starters: strings(r.starters),
     hints: strings(r.hints),
-    points: parsed.map((p, i) => ({ ...p, ...(tips[i] ? { tip_ua: tips[i] } : {}) })),
+    points: parsed.map((p, i) => ({ ...p, ...(tips[i] ? { tip_ua: tips[i] } : {}), ...(advice[i] ? { advice: advice[i] } : {}) })),
     example,
   };
 }
@@ -71,7 +88,8 @@ export function parseLetterTask(raw: unknown): LetterTask | null {
 }
 
 export interface StepCheck {
-  points: Array<{ ua: string; done: boolean; tip_ua?: string }>;
+  /** advice_ua — пункт є, але зазвичай пишуть інакше */
+  points: Array<{ ua: string; done: boolean; tip_ua?: string; advice_ua?: string }>;
   correct: boolean;
   diacritics: DiacriticHint[];
   tooShort: boolean;
@@ -80,11 +98,16 @@ export interface StepCheck {
 export function checkStep(step: LetterStep, input: string): StepCheck {
   const words = wordsOf(input, 'hr');
   const tooShort = words.length < 2;
-  const points = step.points.map((p) => ({
-    ua: p.ua,
-    done: !tooShort && pointDone(words, p, 'hr'),
-    ...(p.tip_ua ? { tip_ua: p.tip_ua } : {}),
-  }));
+  const points = step.points.map((p) => {
+    const usual = !tooShort && pointDone(words, p, 'hr');
+    const advised = !tooShort && !usual && p.advice !== undefined && pointDone(words, p.advice, 'hr');
+    return {
+      ua: p.ua,
+      done: usual || advised,
+      ...(p.tip_ua ? { tip_ua: p.tip_ua } : {}),
+      ...(advised && p.advice ? { advice_ua: p.advice.ua } : {}),
+    };
+  });
   return {
     points,
     correct: points.every((p) => p.done),

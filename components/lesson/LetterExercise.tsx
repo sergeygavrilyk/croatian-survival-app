@@ -223,7 +223,10 @@ function Step({
             {check.points.map((p) => (
               <li key={p.ua} className={cn('flex items-start gap-2 text-body', p.done ? 'text-success-ink' : 'text-warning-ink')}>
                 {p.done ? <CircleCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" /> : <CircleAlert className="mt-0.5 size-5 shrink-0" aria-hidden="true" />}
-                <span>{p.done ? 'Є: ' : 'Бракує: '}{p.ua}{!p.done && p.tip_ua && <>. <MixedText text={p.tip_ua} /></>}</span>
+                <span>
+                  {p.done ? 'Є: ' : 'Бракує: '}{p.ua}{!p.done && p.tip_ua && <>. <MixedText text={p.tip_ua} /></>}
+                  {p.advice_ua && <span className="mt-0.5 block text-ink-muted"><MixedText text={p.advice_ua} /></span>}
+                </span>
               </li>
             ))}
           </ul>
