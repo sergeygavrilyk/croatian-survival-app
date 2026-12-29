@@ -18,7 +18,7 @@ export default function ActionBar({ children }: { children: React.ReactNode }) {
   return slot && createPortal(children, slot);
 }
 
-/** Сама панель. Порожня — її не видно; клавіатура відкрита — стоїть над нею, без другорядних кнопок (`KEYBOARD_HIDDEN`). */
+/** Сама панель. Порожня — її не видно (схована, доки немає кнопок: зворотне правило ламає iPhone — lib/css-has-guard.test.ts); клавіатура відкрита — стоїть над нею, без другорядних кнопок (`KEYBOARD_HIDDEN`). */
 export function ActionFooter({ slotRef, fixed, className }: { slotRef: (el: HTMLElement | null) => void; fixed?: boolean; className: string }) {
   const keyboard = useKeyboardInset();
   return (
@@ -26,7 +26,7 @@ export function ActionFooter({ slotRef, fixed, className }: { slotRef: (el: HTML
       data-keyboard={keyboard > 0 || undefined}
       style={keyboard > 0 ? { bottom: keyboard } : undefined}
       className={cn(
-        'group/bar z-10 border-t border-line bg-canvas pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] has-[>div:empty]:hidden data-keyboard:pb-3',
+        'group/bar z-10 border-t border-line bg-canvas pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] hidden has-[>div>*]:block data-keyboard:pb-3',
         fixed ? 'fixed inset-x-0 bottom-0' : 'sticky bottom-0',
       )}
     >
