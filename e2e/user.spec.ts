@@ -1438,6 +1438,52 @@ test('офлайн без втрат: сервер дав збій, хоча і�
   await expect.poll(() => queuedKinds(page), { timeout: 60_000, message: 'черга відправлена' }).toEqual([]);
 });
 
+test('офлайн без втрат: «Типові помилки» без інтернету — відповідь у черзі, інтернет з\'явився — відправлено', async ({ page, context }) => {
+  await page.goto('/mistakes/typical/quiz');
+  const answers = page.getByRole('group', { name: 'Варіанти відповіді' }).getByRole('button');
+  await expect(answers.first()).toBeVisible();
+  await context.setOffline(true);
+  try {
+    await answers.first().click();
+    await expect(page.getByText('Відповідь збережемо, щойно з’явиться інтернет.')).toBeVisible();
+    expect(await queuedKinds(page)).toContain('srs_rating');
+  } finally {
+    await context.setOffline(false);
+  }
+  await expect.poll(() => queuedKinds(page), { timeout: 60_000, message: 'черга відправлена' }).toEqual([]);
+});
+
+test('перевірка рівня без зв\'язку: відповіді на пристрої, сторінку можна закрити й повернутися', async ({ page }) => {
+  test.slow();
+  // До сервера нічого не доходить: спроба в історію тестового акаунта не потрапляє
+  const dropActions = async (route: Route) => {
+    if (route.request().method() === 'POST' && route.request().headers()['next-action']) await route.abort('internetdisconnected');
+    else await route.fallback();
+  };
+  await page.route('**/*', dropActions);
+  await page.goto('/assessment/a1-m01');
+  await page.getByRole('button', { name: /^(Почати|Пройти ще раз)$/ }).click();
+  const failed = page.getByText('Не вдалося перевірити тест');
+  const skip = page.getByRole('button', { name: /^(Не знаю|Не можу говорити — пропустити)$/ });
+  await expect(async () => {
+    if (await failed.isVisible()) return;
+    await skip.click({ timeout: 2_000 });
+    expect(await failed.isVisible()).toBe(true);
+  }).toPass({ timeout: 60_000, intervals: [50] });
+  await expect(page.getByText('Відповіді збережено на цьому пристрої')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText('Відповіді чекають на перевірку')).toBeVisible();
+  await page.getByRole('button', { name: 'Перевірити відповіді' }).click();
+  await expect(failed).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Пройти тест спочатку' }).click();
+  await expect(skip).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('assessment-intro')).toBeVisible();
+});
+
 test('офлайн без втрат: черга майже повна — попередження; вихід з акаунта чергу не стирає', async ({ page }) => {
   // Нічого не доходить до сервера: дії обриваються, а вихід лишається в цій вкладці (сеанс інших тестів чинний)
   await page.route('**/*', async (route) => {

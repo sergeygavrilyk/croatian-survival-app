@@ -1,6 +1,6 @@
 'use client';
 
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, CircleCheck, Clock, Hourglass, Languages, Mic, Sparkles, Target, X } from 'lucide-react';
 import Button from '@/components/ui/Button';
@@ -15,6 +15,7 @@ import AudioButton from '@/components/ui/AudioButton';
 import IconButton from '@/components/ui/IconButton';
 import ProgressBar from '@/components/ui/ProgressBar';
 import LevelBadge from '@/components/ui/LevelBadge';
+import { lazyOr } from '@/components/lazy-or';
 import NativeAudioCard from './NativeAudioCard';
 import LessonExercise, { preloadExerciseScreens } from './LessonExercise';
 import type { LessonSpeechAttempt } from './SpeakingExercise';
@@ -22,12 +23,11 @@ import TypicalErrorCard from '@/components/TypicalErrorCard';
 import type { LessonContent, LessonDialogue } from '@/lib/lesson-content';
 import { speakCroatian } from '@/utils/speech';
 import { track } from '@/lib/analytics-client';
-import { finishSpeakingSession, recordSpeakingAttempt, startSpeakingSession } from '@/app/actions/speaking';
-import { recordWritingAttempt } from '@/app/actions/writing';
+import { finishSpeaking, saveSpeakingAttempt, startSpeaking } from '@/lib/speaking-save-client';
+import { saveLetter, saveWriting } from '@/lib/writing-save-client';
 import { isWritingType } from '@/lib/writing';
 import { exerciseReady } from '@/lib/exercise-ready';
 import { LETTER_TYPE } from '@/lib/letter';
-import { saveLetter } from '@/lib/letter-save-client';
 import type { ListeningDetails } from './ListeningDialogueExercise';
 import { evaluateSpeech, isUnderstood } from '@/lib/speaking';
 import { situationInfo } from '@/lib/situations';
@@ -50,27 +50,16 @@ import { currentUserId } from '@/lib/offline-client';
 import { browserStorage, readOfflineRaw } from '@/lib/offline-copy';
 import { pictureForExercise, storyScreens } from '@/lib/story';
 import { cn } from '@/lib/ui';
-import { reportError } from '@/lib/sentry-lazy';
 
 // Типи вмісту уроку й збирання з бази — lib/lesson-content.ts
 
 // Історія є лише в частині уроків — її код окремим файлом (межа ваги сторінки, lib/js-budget.ts); без мережі — з кешу застосунку
-const StoryStep = lazy(() => import('./StoryStep'));
-const StoryPictureCard = lazy(() =>
-  import('@/components/story/StoryPictureCard').catch((error: unknown) => {
-    reportError(error);
-    return { default: PictureUnavailable }; // вправа працює й без фото
-  }),
-);
+const StoryStep = lazyOr(() => import('./StoryStep'), StoryUnavailable);
+const StoryPictureCard = lazyOr(() => import('@/components/story/StoryPictureCard'), PictureUnavailable); // вправа працює й без фото
 
 // «Відіграти роль» відкривають кнопкою — теж окремим файлом, разом із розпізнаванням мовлення. Не завантажився — назад до діалогу
 const loadRoleplay = () => import('@/components/features/RoleplaySimulator');
-const RoleplaySimulator = lazy(() =>
-  loadRoleplay().catch((error: unknown) => {
-    reportError(error);
-    return { default: RoleplayUnavailable };
-  }),
-);
+const RoleplaySimulator = lazyOr(loadRoleplay, RoleplayUnavailable);
 
 const noSubscribe = () => () => {};
 
@@ -202,14 +191,12 @@ export default function LessonPlayer({
     const s = speechRef.current;
     if (!s.session) {
       s.startedAt = nowMs();
-      s.session = startSpeakingSession({ lessonId: lesson.id, mode: 'produce' }).catch(() => null);
+      s.session = startSpeaking({ lessonId: lesson.id, mode: 'produce' });
     }
     s.attempts += 1;
     s.phrases.add(exerciseId);
     if (isUnderstood(evaluateSpeech(attempt.targetText, attempt.transcripts).verdict)) s.understood.add(exerciseId);
-    void s.session
-      .then((sessionId) => recordSpeakingAttempt({ sessionId, phraseId: null, ...attempt }))
-      .catch(() => {});
+    void s.session.then((sessionId) => saveSpeakingAttempt({ sessionId, phraseId: null, ...attempt }));
   };
   const finishSpeech = () => {
     const s = speechRef.current;
@@ -217,7 +204,7 @@ export default function LessonPlayer({
     s.finished = true;
     void s.session
       .then((sessionId) =>
-        finishSpeakingSession({
+        finishSpeaking({
           sessionId,
           lessonId: lesson.id,
           mode: 'produce',
@@ -226,8 +213,7 @@ export default function LessonPlayer({
           attempts: s.attempts,
           durationMs: nowMs() - s.startedAt,
         }),
-      )
-      .catch(() => {});
+      );
   };
 
   const stageIndex = stages.indexOf(stage);
@@ -584,7 +570,7 @@ export default function LessonPlayer({
           onSpeechAttempt={current.exercise_type === 'speaking' ? (attempt) => recordSpeech(current.id, attempt) : undefined}
           onWritingAttempt={
             isWritingType(current.exercise_type)
-              ? (a) => void recordWritingAttempt({ exerciseId: current.id, lessonId: lesson.id, text: a.text, outcome: a.outcome, inputMode: a.inputMode }).catch(() => {})
+              ? (a) => void saveWriting({ exerciseId: current.id, lessonId: lesson.id, text: a.text, outcome: a.outcome, inputMode: a.inputMode })
               : undefined
           }
           onLetterAttempt={
@@ -807,6 +793,14 @@ function DialogueStep({
       </Button>
       <StepButtons label={index + 1 < total ? 'Наступний діалог' : 'Далі'} onNext={onNext} onBack={onBack} />
     </>,
+  );
+}
+
+function StoryUnavailable() {
+  return (
+    <p role="alert" className="rounded-card border border-warning-line bg-warning-soft p-4 text-body text-warning-ink">
+      Не вдалося відкрити історію. Урок можна проходити далі.
+    </p>
   );
 }
 

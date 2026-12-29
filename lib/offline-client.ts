@@ -5,7 +5,7 @@
  */
 import { browserStorage } from './offline-copy.ts';
 import {
-  enqueueOp, isNetworkError, isStalePageError, newOp, QUEUE_CHANGED_EVENT, readUserIdCookie, type OfflineOpKind,
+  enqueueOp, isNetworkError, isStalePageError, newOp, newOpId, QUEUE_CHANGED_EVENT, readUserIdCookie, type OfflineOpKind, type RowOpKind,
 } from './offline-queue.ts';
 import type { EventName, EventProps } from './analytics.ts';
 
@@ -76,4 +76,21 @@ export function queueProgress(kind: Exclude<OfflineOpKind, 'event'>, payload: Re
   const ok = put(kind, payload, at, opId);
   if (ok) queueEvent('offline_queued', { kind });
   return ok;
+}
+
+/**
+ * Зберегти відповідь онлайн, а без мережі чи після збою сервера — покласти в чергу. Для дій, які додають власний рядок
+ * (ROW_OP_KINDS): номер один для обох шляхів і стає id рядка, тож двічі відповідь не запишеться.
+ * `save` повертає false, коли сервер не зберіг. true — відповідь у базі або в черзі. Не кидає.
+ */
+export async function saveOrQueue(kind: RowOpKind, payload: Record<string, unknown>, save: (attemptId: string) => Promise<boolean>): Promise<boolean> {
+  const attemptId = newOpId();
+  const at = new Date();
+  if (isBrowserOffline() && queueProgress(kind, payload, at, attemptId)) return true;
+  try {
+    if (await save(attemptId)) return true;
+  } catch {
+    // не дійшло до сервера — нижче в чергу
+  }
+  return queueProgress(kind, payload, at, attemptId);
 }

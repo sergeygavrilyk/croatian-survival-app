@@ -1,6 +1,6 @@
 'use client';
 
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Play } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
@@ -23,25 +23,20 @@ import type { MascotKind } from '@/lib/mascot';
 import { speakCroatian } from '@/utils/speech';
 import { useChoiceKeys } from '@/utils/use-choice-keys';
 import { cn } from '@/lib/ui';
-import { reportError } from '@/lib/sentry-lazy';
+import { lazyOr } from '@/components/lazy-or';
+import { clearUnsent, readUnsent, saveUnsent, unsentKey } from '@/lib/assessment-unsent';
+import { nowMs } from '@/lib/clock';
+import { currentUserId } from '@/lib/offline-client';
+import { browserStorage, readOfflineRaw } from '@/lib/offline-copy';
+import { onPhoneStorage } from '@/lib/phone-signal';
 
 // Говоріння (з розпізнаванням мовлення) і результат — окремими файлами (межа ваги сторінки, lib/js-budget.ts).
 // Беремо їх наперед, щойно відкрито перевірку. Не завантажилися — відповіді людини не губимо: завдання можна пропустити,
 // а результат уже збережено на сервері.
 const loadSpeakItem = () => import('@/components/AssessmentSpeakItem');
 const loadResult = () => import('@/components/AssessmentResult');
-const SpeakItem = lazy(() =>
-  loadSpeakItem().catch((error: unknown) => {
-    reportError(error);
-    return { default: SpeakUnavailable };
-  }),
-);
-const AssessmentResult = lazy(() =>
-  loadResult().catch((error: unknown) => {
-    reportError(error);
-    return { default: ResultUnavailable };
-  }),
-);
+const SpeakItem = lazyOr(loadSpeakItem, SpeakUnavailable);
+const AssessmentResult = lazyOr(loadResult, ResultUnavailable);
 
 /** Завдання без правильної відповіді (її знає лише сервер). */
 export interface PlayerItem {
@@ -112,6 +107,19 @@ export default function AssessmentPlayer(props: {
   const [error, setError] = useState<string | null>(null);
   const [run, setRun] = useState(0); // «Пройти ще раз» — нові ключі завдань
   const startedAt = useRef<string | null>(null);
+  // Закінчили минулого разу, а перевірити не вдалося: відповіді — на пристрої (lib/assessment-unsent.ts)
+  const unsentRaw = useSyncExternalStore(
+    onPhoneStorage,
+    () => {
+      const userId = currentUserId();
+      return userId ? readOfflineRaw(browserStorage(), unsentKey(userId)) : null;
+    },
+    () => null,
+  );
+  const unsent = useMemo(
+    () => (phase === 'intro' && unsentRaw ? readUnsent(unsentRaw, slug, items.map((it) => it.id), nowMs()) : null),
+    [phase, unsentRaw, slug, items],
+  );
 
   const hasSpeaking = items.some((it) => it.item_type === 'speaking');
   useEffect(() => {
@@ -131,6 +139,7 @@ export default function AssessmentPlayer(props: {
   }
 
   const start = () => {
+    clearUnsent(browserStorage(), currentUserId(), slug);
     startedAt.current = new Date().toISOString();
     setResponses({});
     setIndex(0);
@@ -143,9 +152,12 @@ export default function AssessmentPlayer(props: {
   const submit = async (all: Record<string, ItemResponse>) => {
     setPhase('submitting');
     setError(null);
+    // До відправлення: телефон може закрити сторінку й посеред перевірки
+    const kept = saveUnsent(browserStorage(), currentUserId(), slug, Object.values(all), nowMs());
     try {
       const res = await submitAssessment(slug, Object.values(all), startedAt.current);
       if (res.ok) {
+        clearUnsent(browserStorage(), currentUserId(), slug);
         setResult(res.result);
         setPhase('result');
       } else {
@@ -153,7 +165,11 @@ export default function AssessmentPlayer(props: {
         setPhase('error');
       }
     } catch {
-      setError('Немає інтернету — результат не перевірено. Відповіді збережено на цьому екрані: спробуйте ще раз.');
+      setError(
+        kept
+          ? 'Немає інтернету — результат не перевірено. Відповіді збережено на цьому пристрої: сторінку можна закрити й перевірити пізніше.'
+          : 'Немає інтернету — результат не перевірено. Відповіді збережено на цьому екрані: спробуйте ще раз.',
+      );
       setPhase('error');
     }
   };
@@ -164,6 +180,31 @@ export default function AssessmentPlayer(props: {
     if (index + 1 < items.length) setIndex(index + 1);
     else void submit(next);
   };
+
+  if (unsent) {
+    const check = () => {
+      const all = Object.fromEntries(unsent.map((r) => [r.item_id, r]));
+      setResponses(all);
+      void submit(all);
+    };
+    return (
+      <div className="min-h-screen">
+        <PageHeader title={title} backHref={backHref} closeMode />
+        <main className="mx-auto max-w-md px-4 py-10">
+          <EmptyState
+            title="Відповіді чекають на перевірку"
+            text="Минулого разу перевірити їх не вдалося. Вони збережені на цьому пристрої."
+            action={
+              <div className="flex flex-col gap-2">
+                <Button block onClick={check}>Перевірити відповіді</Button>
+                <Button block variant="tertiary" onClick={start}>Пройти тест спочатку</Button>
+              </div>
+            }
+          />
+        </main>
+      </div>
+    );
+  }
 
   if (phase === 'intro') {
     return (
@@ -192,6 +233,9 @@ export default function AssessmentPlayer(props: {
     return (
       <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
         <ErrorState title="Не вдалося перевірити тест" text={error ?? undefined} onRetry={() => void submit(responses)} />
+        <Button block variant="tertiary" href={backHref}>
+          До перевірок
+        </Button>
       </div>
     );
   }

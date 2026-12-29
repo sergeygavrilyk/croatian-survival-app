@@ -1,5 +1,6 @@
 /**
- * Друга копія прогресу на телефоні (ARCHITECTURE §76): черга невідправленого, місце в уроці й чернетка листа.
+ * Друга копія прогресу на телефоні (ARCHITECTURE §76): черга невідправленого, місце в уроці, чернетка листа,
+ * закінчена, але не перевірена перевірка рівня.
  *
  * Навіщо: localStorage потрапляє на диск із затримкою. Застосунок аварійно зупинився (збій, нестача пам'яті, розрядився
  * телефон) — остання зміна губиться. IndexedDB записує одразу. Тому кожен запис має копію там, а під час відкриття
@@ -11,6 +12,7 @@
 import type { KeyValueStorage } from './offline-copy.ts';
 import { PLACE_PREFIX } from './lesson-place.ts';
 import { DRAFT_PREFIX } from './letter-draft.ts';
+import { UNSENT_PREFIX } from './assessment-unsent.ts';
 import { capOps, isUuidValue, parseOps, QUEUE_PREFIX, stringifyOps } from './offline-queue.ts';
 
 export interface BackupRecord {
@@ -24,9 +26,9 @@ export interface BackupStore {
   write(key: string, record: BackupRecord): Promise<void>;
 }
 
-/** Чи має ключ другу копію: лише черга, місця в уроках і чернетки листів, кожні — окремо для користувача. */
+/** Чи має ключ другу копію: лише черга, місця в уроках, чернетки листів і невідправлені перевірки, кожні — окремо для користувача. */
 export function isBackedUp(key: string): boolean {
-  return [QUEUE_PREFIX, PLACE_PREFIX, DRAFT_PREFIX].some((prefix) => key.startsWith(prefix) && isUuidValue(key.slice(prefix.length)));
+  return [QUEUE_PREFIX, PLACE_PREFIX, DRAFT_PREFIX, UNSENT_PREFIX].some((prefix) => key.startsWith(prefix) && isUuidValue(key.slice(prefix.length)));
 }
 
 function mergeQueue(userId: string, raw: string | null, copy: string | null): string | null {

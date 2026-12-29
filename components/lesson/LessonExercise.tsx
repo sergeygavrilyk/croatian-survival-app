@@ -1,6 +1,6 @@
 'use client';
 
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck, Play, WifiOff } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Hr from '@/components/ui/Hr';
@@ -22,7 +22,8 @@ import { FIX_ERROR_TYPE, parseFixTask } from '@/lib/fix-error';
 import { LETTER_TYPE, parseLetterTask } from '@/lib/letter';
 import type { LetterAttempt } from './LetterExercise';
 import type { LessonSpeechAttempt, SpeakingResult } from './SpeakingExercise';
-import { reportError } from '@/lib/sentry-lazy';
+import { lazyOr } from '@/components/lazy-or';
+import ScreenUnavailable, { Unavailable } from './ScreenUnavailable';
 
 // Великі екрани вправ — окремими файлами (межа ваги сторінки, lib/js-budget.ts); preloadExerciseScreens бере їх наперед
 const screens = {
@@ -34,15 +35,7 @@ const screens = {
   writing: () => import('./WritingExercise'),
 };
 
-/** Файл не завантажився — замість нього `Fallback`: вправу можна пропустити, а не втратити урок на сторінці помилки. */
-function lazyOr<P>(load: () => Promise<{ default: ComponentType<P> }>, Fallback: ComponentType<P>) {
-  return lazy(() =>
-    load().catch((error: unknown) => {
-      reportError(error);
-      return { default: Fallback };
-    }),
-  );
-}
+// Файл не завантажився — вправу можна пропустити, а не втратити урок на сторінці помилки
 const FixErrorExercise = lazyOr(screens.fix, ScreenUnavailable);
 const LetterExercise = lazyOr(screens.letter, ScreenUnavailable);
 const ListeningDialogueExercise = lazyOr(screens.listening, ScreenUnavailable);
@@ -480,27 +473,6 @@ function TilesExercise({
       )}
     </div>
   );
-}
-
-// ---------------------------------------------------------------- екран вправи не завантажився
-function Unavailable({ onSkip }: { onSkip: () => void }) {
-  const [skipped, setSkipped] = useState(false);
-  return (
-    <div className="flex flex-col gap-3">
-      <p role="alert" className="rounded-card border border-warning-line bg-warning-soft p-4 text-body text-warning-ink">
-        Не вдалося відкрити вправу. Її можна пропустити — це не помилка.
-      </p>
-      {!skipped && (
-        <Button block onClick={() => { setSkipped(true); onSkip(); }}>
-          Пропустити
-        </Button>
-      )}
-    </div>
-  );
-}
-
-function ScreenUnavailable({ onNext }: { onNext: (outcome: PracticeOutcome) => void }) {
-  return <Unavailable onSkip={() => onNext('skipped')} />;
 }
 
 function SpeakingUnavailable({ onAnswer }: { onAnswer: (r: SpeakingResult) => void }) {
