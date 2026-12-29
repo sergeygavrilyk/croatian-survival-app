@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   answerCurrent, choiceLabels, choicesFrom, DOUBLE_TAP_MS, estimateMinutes, isDoubleTap, isRetry, isUkrainian, lessonProgress, lessonStages, NO_RETRY_TYPES, orderExercises, practiceDone, practiceOrder, practiceShare, practiceStep,
-  shuffledChoices, shuffledTiles, splitQuestion, startPractice, tilesFrom,
+  exerciseHeading, explainAnswer, shuffledChoices, shuffledTiles, splitQuestion, startPractice, tilesFrom,
 } from './lesson-flow.ts';
 import { seededRandom } from './random.ts';
 
@@ -205,4 +205,46 @@ test('плитки перемішано: ключі різні, готової �
   }
   assert.deepEqual(shuffledTiles(['Bok!'], 'Bok!', seededRandom('одна')).map((t) => t.text), ['Bok!']); // переставити нічого
   assert.deepEqual(shuffledTiles(undefined, 'Bok!', seededRandom('порожньо')), []);
+});
+
+test('урок: смуга рухається й між порціями слів', () => {
+  const size = { words: 24, wordScreens: 8, turns: [6], rules: 0, exercises: 17 };
+  const practice = startPractice(['a']);
+  const values = Array.from({ length: 8 }, (_, scene) => lessonProgress(size, { stage: 'words', scene, practice }));
+  assert.deepEqual([...values].sort((a, b) => a - b), values);
+  assert.equal(new Set(values).size, 8);
+  assert.ok(values[7] < lessonProgress(size, { stage: 'dialogue', scene: 0, practice }));
+});
+
+test('заголовок вправи: що зробити і саме слово — без повторів', () => {
+  const h = (type: string, q: string) => exerciseHeading(type, 'НАЗВА', q);
+  assert.deepEqual(h('multiple_choice', 'Що означає «nema na čemu»?'), { prompt: 'Що означає?', main: 'nema na čemu' });
+  assert.deepEqual(h('multiple_choice', 'Як хорватською «учителька»?'), { prompt: 'Як хорватською?', main: 'учителька' });
+  assert.deepEqual(h('type_answer', 'Напишіть хорватською: «погано»'), { prompt: 'Напишіть хорватською', main: 'погано' });
+  assert.deepEqual(h('sentence_builder', 'Складіть: «Добре, дякую. А ти?»'), { prompt: 'НАЗВА', main: 'Добре, дякую. А ти?' });
+  assert.deepEqual(h('fill_in_the_blank', 'Ja ___ student.'), { prompt: 'НАЗВА', main: 'Ja ___ student.' });
+  assert.deepEqual(h('listening', 'Прослухайте і складіть фразу'), { prompt: 'НАЗВА', main: null });
+  // питання з лапками посередині чи без них — цілим
+  assert.deepEqual(h('multiple_choice', 'Хто на картині?'), { prompt: 'НАЗВА', main: 'Хто на картині?' });
+  assert.deepEqual(h('multiple_choice', '«Bok» чи «Dobar dan»?'), { prompt: 'НАЗВА', main: '«Bok» чи «Dobar dan»?' });
+});
+
+test('відгук: правильна пара — завжди перша, помилковий варіант пояснюємо словом уроку', () => {
+  const words = [
+    { hr_text: 'nema na čemu', ua_translation: 'нема за що' },
+    { hr_text: 'žao mi je', ua_translation: 'мені шкода' },
+    { hr_text: 'dobro', ua_translation: 'добре' },
+    { hr_text: 'loše', ua_translation: 'погано' },
+  ];
+  const mc = { exercise_type: 'multiple_choice', question_text: 'Що означає «nema na čemu»?', correct_answer: 'нема за що' };
+  assert.deepEqual(explainAnswer(mc, 'мені шкода', words), { right: 'nema na čemu', pair: 'нема за що', mistake: { from: 'мені шкода', to: 'žao mi je' } });
+  assert.equal(explainAnswer(mc, 'нема за що', words).mistake, null);
+  assert.equal(explainAnswer(mc, 'чогось немає в уроці', words).mistake, null);
+  const type = { exercise_type: 'type_answer', question_text: 'Напишіть хорватською: «погано»', correct_answer: 'loše' };
+  assert.deepEqual(explainAnswer(type, ' Dobro ', words), { right: 'loše', pair: 'погано', mistake: { from: 'dobro', to: 'добре' } });
+  assert.deepEqual(explainAnswer(type, null, words), { right: 'loše', pair: 'погано', mistake: null });
+  const fill = { exercise_type: 'fill_in_the_blank', question_text: 'Ja ___ student.', correct_answer: 'sam' };
+  assert.deepEqual(explainAnswer(fill, 'si', words), { right: 'Ja sam student.', pair: null, mistake: null });
+  const tiles = { exercise_type: 'sentence_builder', question_text: 'Складіть: «Добре.»', correct_answer: 'Dobro.' };
+  assert.deepEqual(explainAnswer(tiles, null, words), { right: 'Dobro.', pair: null, mistake: null });
 });

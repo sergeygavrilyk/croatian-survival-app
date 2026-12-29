@@ -11,6 +11,7 @@ import { SpeechError, type ListeningSession, type SpeechErrorCode } from '@/lib/
 import { BUSY_HELP, DEAF_HELP, LIMIT_HELP, MIC_PHASE_TEXT, type MicPhase } from '@/lib/speech-session';
 import { evaluateSpeech, type SpeechEvaluation, type SpeechVerdict } from '@/lib/speaking';
 import type { PracticeOutcome } from '@/lib/lesson-flow';
+import ActionBar from './ActionBar';
 import { cn } from '@/lib/ui';
 
 /** Спроба «Скажіть уголос» — LessonPlayer зберігає її в speaking_attempts (до 2026-10-21 не зберігалася). */
@@ -185,13 +186,15 @@ export default function SpeakingExercise({
       )}
 
       {!done && (
-        <Button
-          variant="tertiary"
-          block
-          onClick={() => skip(error ?? (evaluation ? evaluation.verdict : 'skipped'))}
-        >
-          {evaluation || error ? 'Пропустити й іти далі' : 'Не можу говорити зараз'}
-        </Button>
+        <ActionBar>
+          <Button
+            variant="tertiary"
+            block
+            onClick={() => skip(error ?? (evaluation ? evaluation.verdict : 'skipped'))}
+          >
+            {evaluation || error ? 'Пропустити й іти далі' : 'Не можу говорити зараз'}
+          </Button>
+        </ActionBar>
       )}
       <p className="text-caption text-ink-subtle">Аудіо не записуємо: розпізнає браузер, ми бачимо лише текст.</p>
     </Card>

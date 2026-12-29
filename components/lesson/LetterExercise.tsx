@@ -8,6 +8,7 @@ import Hr from '@/components/ui/Hr';
 import MixedText from '@/components/ui/MixedText';
 import { pluralUk } from '@/lib/format';
 import type { PracticeOutcome } from '@/lib/lesson-flow';
+import ActionBar, { KEYBOARD_HIDDEN } from './ActionBar';
 import { checkLetter, checkStep, letterSentences, letterWords, roomForStep, type LetterTask, type StepCheck } from '@/lib/letter';
 import type { DiacriticHint } from '@/lib/writing';
 import { track } from '@/lib/analytics-client';
@@ -237,27 +238,27 @@ function Step({
         </Card>
       )}
 
-      <div className="flex flex-col gap-2">
+      {!check?.correct && hasHint && !hint && !check && (
+        <Button block variant="secondary" onClick={() => { setHint(true); onHelp(); }}>
+          <Lightbulb className="size-4" aria-hidden="true" /> Підказка
+        </Button>
+      )}
+      {check && !check.correct && !example && (
+        <Button block variant="secondary" onClick={() => { setExample(true); onHelp(); }}>
+          <Eye className="size-4" aria-hidden="true" /> Показати приклад
+        </Button>
+      )}
+      <ActionBar>
         {check?.correct ? (
           <Button block autoFocus onClick={onNext}>{lastLabel}</Button>
         ) : (
           <>
-            {hasHint && !hint && !check && (
-              <Button block variant="secondary" onClick={() => { setHint(true); onHelp(); }}>
-                <Lightbulb className="size-4" aria-hidden="true" /> Підказка
-              </Button>
-            )}
-            {check && !example && (
-              <Button block variant="secondary" onClick={() => { setExample(true); onHelp(); }}>
-                <Eye className="size-4" aria-hidden="true" /> Показати приклад
-              </Button>
-            )}
+            {!example && <Button block variant="tertiary" className={KEYBOARD_HIDDEN} onClick={onSkip}>Пропустити лист</Button>}
+            {check && example && <Button block variant="tertiary" className={KEYBOARD_HIDDEN} onClick={onNext}>Лишити як є — далі</Button>}
             <Button block onClick={submit}>{check ? 'Перевірити ще раз' : 'Перевірити'}</Button>
-            {check && example && <Button block variant="tertiary" onClick={onNext}>Лишити як є — далі</Button>}
           </>
         )}
-        {!check?.correct && !example && <Button block variant="tertiary" onClick={onSkip}>Пропустити лист</Button>}
-      </div>
+      </ActionBar>
     </div>
   );
 }
@@ -311,10 +312,10 @@ function Finished({ task, parts, onEdit, onDone }: { task: LetterTask; parts: re
       <Diacritics list={check.diacritics.slice(0, 5)} />
       <p className="text-caption text-ink-subtle">Застосунок перевіряє, чи є головне, і літери č, ć, š, ž, đ. Усю граматику він не перевіряє.</p>
 
-      <div className="flex flex-col gap-2">
-        <Button variant="secondary" block onClick={() => setCompare((c) => !c)}>{compare ? 'Сховати зразок' : 'Порівняти зі зразком'}</Button>
+      <Button variant="secondary" block onClick={() => setCompare((c) => !c)}>{compare ? 'Сховати зразок' : 'Порівняти зі зразком'}</Button>
+      <ActionBar>
         <Button block onClick={() => { player.stop(); onDone(); }}>Далі</Button>
-      </div>
+      </ActionBar>
     </div>
   );
 }

@@ -45,6 +45,13 @@ test('місце в уроці: слова й діалог до початку �
   assert.equal(roundTrip(place({ stage: 'dialogue', scene: 1 }))?.scene, 1);
 });
 
+test('місце в уроці: порція слів, на якій зупинилися', () => {
+  const portions = { ...lesson, wordScreens: 8 };
+  assert.equal(roundTrip(place({ stage: 'words', scene: 7 }), portions)?.scene, 7);
+  assert.equal(roundTrip(place({ stage: 'words', scene: 8 }), portions), null);
+  assert.equal(roundTrip(place({ stage: 'words', scene: 1 })), null); // урок без порцій — один екран слів
+});
+
 test('урок змінився — починаємо зі вступу', () => {
   assert.equal(roundTrip(place(), { ...lesson, exerciseIds: ['a', 'b'] }), null);
   assert.equal(roundTrip(place(), { ...lesson, exerciseIds: ['a', 'b', 'd'] }), null);

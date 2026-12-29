@@ -22,6 +22,7 @@ import {
   type WritingTask,
 } from '@/lib/writing';
 import type { PracticeOutcome } from '@/lib/lesson-flow';
+import ActionBar, { KEYBOARD_HIDDEN } from './ActionBar';
 import { cn } from '@/lib/ui';
 
 /** Спроба письма / переказу — LessonPlayer зберігає її (writing_attempts / mediation_attempts, лише текст). */
@@ -303,14 +304,13 @@ export default function WritingExercise({
       )}
 
       {finished ? (
-        <Button block autoFocus onClick={() => onNext(solved ? 'correct' : 'wrong', solved && revealed + wordsShown > 0 ? 'hint' : undefined)}>
-          Далі
-        </Button>
+        <ActionBar>
+          <Button block autoFocus onClick={() => onNext(solved ? 'correct' : 'wrong', solved && revealed + wordsShown > 0 ? 'hint' : undefined)}>
+            Далі
+          </Button>
+        </ActionBar>
       ) : (
         <div className="flex flex-col gap-2">
-          <Button block onClick={submit}>
-            Перевірити
-          </Button>
           {voiceSupported && (
             <Button block variant="secondary" onClick={dictate} aria-pressed={listening}>
               {listening ? <Square className="size-4" aria-hidden="true" /> : <Mic className="size-4" aria-hidden="true" />}
@@ -322,9 +322,14 @@ export default function WritingExercise({
               <Eye className="size-4" aria-hidden="true" /> Показати зразок
             </Button>
           )}
-          <Button block variant="tertiary" onClick={skip}>
-            Пропустити
-          </Button>
+          <ActionBar>
+            <Button block variant="tertiary" className={KEYBOARD_HIDDEN} onClick={skip}>
+              Пропустити
+            </Button>
+            <Button block onClick={submit}>
+              Перевірити
+            </Button>
+          </ActionBar>
         </div>
       )}
     </div>

@@ -2,6 +2,9 @@ import { expect, test, type BrowserContext, type Locator, type Page, type Reques
 import { HAS_USER, NO_USER_REASON, TEST_LESSON_ID } from './env';
 import { overTarget, readTiming, throttle, timingTable, writeStepSummary, type PageTiming } from './perf';
 
+/** Слова уроку: A0 — порціями («Нові слова»), решта рівнів і повний список — «Слова уроку» */
+const WORDS_HEADING = { name: /^(Слова уроку|Нові слова)$/ };
+
 /**
  * Сценарії з тестовим акаунтом: у власника — `npm run e2e`, у CI — робота `e2e-user` на кожному PR (з 2026-11-14).
  * Пишуть у робочу базу лише прогрес тестового акаунта (lesson_progress, reading_progress, повторення, події, client_ops).
@@ -174,7 +177,7 @@ test('урок на планшеті й комп’ютері: шапка й в�
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto(`/lesson/${TEST_LESSON_ID}`);
   await page.getByRole('button', { name: /^(Почати урок|Почати спочатку)$/ }).click();
-  await walkThroughLesson(page, page.getByText(/^🏋️ Вправа 1 з \d+$/));
+  await walkThroughLesson(page, page.getByText(/^Вправа 1 з \d+$/));
   // Смуга — за часом етапів: на першій вправі позаду близько половини уроку, а не 80 %
   const lessonBar = page.getByRole('progressbar', { name: 'Прогрес уроку' });
   const atStart = Number(await lessonBar.getAttribute('aria-valuenow'));
@@ -200,7 +203,7 @@ test('урок на планшеті й комп’ютері: шапка й в�
   await page.keyboard.press('Enter');
   await expect(options.getByRole('button').first()).toBeEnabled(); // наступна вправа
   // Лічильник і смуга рухаються й після неправильної відповіді
-  await expect(page.getByText(/^🏋️ Вправа 2 з \d+$/)).toBeVisible();
+  await expect(page.getByText(/^Вправа 2 з \d+$/)).toBeVisible();
   expect(Number(await lessonBar.getAttribute('aria-valuenow'))).toBeGreaterThan(atStart);
 });
 
@@ -491,8 +494,8 @@ test('урок: подвійний дотик на «Почати урок» л�
   const startBox = (await start.boundingBox())!;
   await start.dblclick();
 
-  await expect(page.getByRole('heading', { name: 'Слова уроку' })).toBeVisible();
-  const next = page.getByRole('button', { name: 'Далі', exact: true });
+  await expect(page.getByRole('heading', WORDS_HEADING)).toBeVisible();
+  const next = page.getByRole('button', { name: 'Перевірити себе', exact: true });
   const back = page.getByRole('button', { name: 'Назад', exact: true });
   const nextBox = (await next.boundingBox())!;
   const backBox = (await back.boundingBox())!;
@@ -502,7 +505,57 @@ test('урок: подвійний дотик на «Почати урок» л�
   await page.waitForTimeout(400); // довше за DOUBLE_TAP_MS — це вже новий дотик
   await back.click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Слова уроку' })).toHaveCount(0);
+  await expect(page.getByRole('heading', WORDS_HEADING)).toHaveCount(0);
+});
+
+test('слова A0 порціями: до 7 слів → 4 запитання; кнопка на місці, «Показати всі», «Продовжити» — на тій самій порції', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(`/lesson/${TEST_LESSON_ID}`);
+  await page.getByRole('button', { name: /^(Почати урок|Почати спочатку)$/ }).click();
+  await expect(page.getByRole('heading', { name: 'Нові слова' })).toBeVisible();
+  const rows = page.locator('main ol > li');
+  const shown = await rows.count();
+  expect(shown).toBeGreaterThan(2);
+  expect(shown).toBeLessThanOrEqual(7);
+  await expect(page.getByRole('banner').getByText(new RegExp(`^Слова 1–${shown} з \\d+$`))).toBeVisible();
+
+  // «Показати всі»: увесь список без запитань, «Назад» — до порції
+  const all = page.getByRole('button', { name: /^Показати всі \d+$/ });
+  const total = Number((await all.textContent())!.match(/\d+/)![0]);
+  await all.click();
+  await expect(page.getByRole('heading', { name: 'Слова уроку' })).toBeVisible();
+  await expect(rows).toHaveCount(total);
+  await page.waitForTimeout(400); // довше за DOUBLE_TAP_MS
+  await page.getByRole('button', { name: 'Назад', exact: true }).click();
+  await expect(rows).toHaveCount(shown);
+
+  const check = page.getByRole('button', { name: 'Перевірити себе', exact: true });
+  const place = (await check.boundingBox())!;
+  await page.waitForTimeout(400);
+  await check.click();
+  const choices = page.getByRole('group', { name: 'Варіанти відповіді' }).getByRole('button');
+  for (let i = 1; i <= 4; i++) {
+    await expect(page.getByRole('banner').getByText(`Слова · ${i} з 4`)).toBeVisible();
+    await expect(choices).toHaveCount(4);
+    await page.waitForTimeout(400);
+    await choices.first().click();
+    // Результат — під варіантами, правильна пара — зеленим; кнопка — там, де була «Перевірити себе»
+    const result = page.getByRole('main').getByRole('status');
+    await expect(result).toBeInViewport({ ratio: 1 });
+    await expect(result.getByText(/ — /).first()).toBeVisible();
+    const next = page.getByRole('button', { name: 'Далі', exact: true });
+    expect(Math.abs((await next.boundingBox())!.y - place.y), 'кнопка не стрибає').toBeLessThanOrEqual(2);
+    expect((await result.boundingBox())!.y + (await result.boundingBox())!.height).toBeLessThanOrEqual((await next.boundingBox())!.y);
+    await next.click();
+  }
+  const second = page.getByRole('banner').getByText(new RegExp(`^Слова ${shown + 1}–\\d+ з ${total}$`));
+  await expect(second).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+
+  await page.reload();
+  await expect(page.getByText('Ви зупинилися тут: слова')).toBeVisible();
+  await page.getByRole('button', { name: 'Продовжити', exact: true }).click();
+  await expect(second).toBeVisible();
 });
 
 test('вкладки на телефоні 360 px: сторінка не ширша за екран, нижню панель видно всю', async ({ page }) => {
@@ -633,7 +686,7 @@ test('комп’ютер: дві колонки — «Сьогодні», «У�
 
   await page.goto(`/lesson/${TEST_LESSON_ID}`);
   await page.getByRole('button', { name: /^(Почати урок|Почати спочатку)$/ }).click();
-  await expect(page.getByRole('heading', { name: 'Слова уроку' })).toBeVisible();
+  await expect(page.getByRole('heading', WORDS_HEADING)).toBeVisible();
   const words = page.locator('main ol > li'); // у слові є ще й список міток
   await sameRow(words.nth(0), words.nth(1), 'слова уроку — у два стовпчики');
 
@@ -768,7 +821,7 @@ test('урок з історією: текст із малюнком → «Хт�
   await page.goto('/lesson/c53cefd4-64e0-57f1-a507-9fd2189b760f'); // A2.15 «Історія створення ЄС»
   await page.getByRole('button', { name: /^(Почати урок|Почати спочатку)$/ }).click();
   const tabs = page.getByRole('list', { name: 'Етапи уроку' });
-  await expect(tabs.or(page.getByRole('heading', { name: 'Слова уроку' }))).toBeVisible();
+  await expect(tabs.or(page.getByRole('heading', WORDS_HEADING))).toBeVisible();
   test.skip(!(await tabs.isVisible()), 'історії ще немає в базі: пакет M37 чекає на запуск');
 
   await expect(tabs.locator('[aria-current="step"]')).toHaveText('Історія');
@@ -792,7 +845,7 @@ test('урок з історією: текст із малюнком → «Хт�
   await expect(page.getByRole('heading', { name: 'Хто є хто' })).toBeVisible();
   await page.waitForTimeout(400); // другий дотик одразу після кроку вважається випадковим
   await page.getByRole('button', { name: 'До слів уроку' }).click();
-  await expect(page.getByRole('heading', { name: 'Слова уроку' })).toBeVisible();
+  await expect(page.getByRole('heading', WORDS_HEADING)).toBeVisible();
   await page.waitForTimeout(400);
   await page.getByRole('button', { name: 'Назад', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Хто є хто' })).toBeVisible();
@@ -803,7 +856,7 @@ test('урок з історією: фото завантажуються раз
   await page.goto('/lesson/c71597ab-1dac-5b9d-a304-b389f93a420a'); // A2.11 «Клапа, тамбурица й спадщина ЮНЕСКО»
   await page.getByRole('button', { name: /^(Почати урок|Почати спочатку)$/ }).click();
   const tabs = page.getByRole('list', { name: 'Етапи уроку' });
-  await expect(tabs.or(page.getByRole('heading', { name: 'Слова уроку' }))).toBeVisible();
+  await expect(tabs.or(page.getByRole('heading', WORDS_HEADING))).toBeVisible();
   test.skip(!(await tabs.isVisible()), 'історії ще немає в базі: пакет 20270102 чекає на запуск');
 
   const photos = page.locator('main figure img');
@@ -833,7 +886,7 @@ test('місце в уроці: закрили посеред вправ — «�
 
   await page.goto(lessonUrl);
   await page.getByRole('button', { name: 'Почати спочатку' }).click();
-  await expect(page.getByRole('heading', { name: 'Слова уроку' })).toBeVisible();
+  await expect(page.getByRole('heading', WORDS_HEADING)).toBeVisible();
   await walkThroughLesson(page, page.getByText(/Вправа \d+ з \d+/));
   await expect(page.getByText(/Вправа 1 з \d+/)).toBeVisible();
 });
@@ -854,9 +907,9 @@ test('«Прослухайте і складіть фразу» без мере�
     await expect(page.getByRole('button', { name: 'Прослухати фразу' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Не знаю — показати', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Пропустити', exact: true }).click();
-    // одразу наступна вправа, без «Ця вправа повториться наприкінці» — пропуск не помилка
+    // одразу наступна вправа, без «Ще раз запитаємо наприкінці» — пропуск не помилка
     await expect(counter).not.toHaveText(before ?? '');
-    await expect(page.getByText('Ця вправа повториться наприкінці.')).toHaveCount(0);
+    await expect(page.getByText('Ще раз запитаємо наприкінці.')).toHaveCount(0);
   } finally {
     await context.setOffline(false);
   }
@@ -1729,7 +1782,7 @@ async function queuedKinds(page: Page): Promise<string[]> {
 async function walkThroughLesson(page: Page, until?: Locator) {
   const done = page.getByRole('heading', { name: 'Урок пройдено!' });
   const exact = (name: string) => page.getByRole('button', { name, exact: true });
-  const stageNext = [exact('Далі'), exact('Наступний діалог'), exact('До вправ')];
+  const stageNext = [exact('Далі'), exact('Перевірити себе'), exact('Наступний діалог'), exact('До вправ')];
   const giveUp = exact('Не знаю — показати');
   const skipSpeech = page.getByRole('button', {
     name: /^(Не можу говорити зараз|Пропустити й іти далі|Пропустити|Не можу слухати зараз — пропустити)$/,
@@ -2150,7 +2203,10 @@ test('діалоги без інтернету (§76): в уроках — ус�
 /** Від вступу уроку через слова до першого діалогу. */
 async function openLessonDialogue(page: Page) {
   await page.getByRole('button', { name: /^(Почати урок|Почати спочатку)$/ }).click();
-  await expect(page.getByRole('heading', { name: 'Слова уроку' })).toBeVisible();
+  await expect(page.getByRole('heading', WORDS_HEADING)).toBeVisible();
+  // A0 — слова порціями: повний список веде одразу далі, без запитань
+  const showAll = page.getByRole('button', { name: /^Показати всі \d+$/ });
+  if (await showAll.isVisible()) await showAll.click();
   await stepTo(page, 'Далі', page.getByText(/^Діалог 1 з \d+$/));
 }
 

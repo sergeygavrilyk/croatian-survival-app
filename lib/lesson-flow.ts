@@ -153,6 +153,8 @@ export interface LessonSize {
   /** Слів в історії уроку; немає історії — 0 чи без поля */
   story?: number;
   words: number;
+  /** Екранів на етапі «Слова»: порції й запитання до них (lib/word-portions.ts); одним списком — 1 чи без поля */
+  wordScreens?: number;
   /** Реплік у кожному діалозі */
   turns: readonly number[];
   /** Правил граматики */
@@ -182,7 +184,9 @@ export function lessonProgress(size: LessonSize, at: { stage: LessonStage; scene
       ? sum(size.turns.slice(0, at.scene)) * MINUTES.turn
       : at.stage === 'practice'
         ? parts[index][1] * practiceShare(at.practice)
-        : 0;
+        : at.stage === 'words'
+          ? parts[index][1] * (at.scene / Math.max(size.wordScreens ?? 1, 1))
+          : 0;
   return Math.round(((before + inside) / sum(parts.map(([, minutes]) => minutes))) * 100);
 }
 
@@ -248,6 +252,74 @@ export function splitQuestion(text: string): { prompt: string; hr: string } | nu
   const hr = quoted.trim();
   if (isUkrainian(hr) || /[«»]/.test(head) || !isUkrainian(head)) return null;
   return { prompt: `${head.replace(/[\s:—–-]+$/, '')}${mark || ':'}`, hr };
+}
+
+export interface ExerciseHeading {
+  /** Що зробити: «Що означає?», «Напишіть хорватською» */
+  prompt: string;
+  /** Саме слово чи речення; null — завдання без тексту (аудіювання) */
+  main: string | null;
+}
+
+/**
+ * Заголовок вправи — два рядки: що зробити й саме слово чи речення, без повторів
+ * («Напишіть хорватською: «погано»» → «Напишіть хорватською» і «погано»). `title` — назва виду вправи.
+ */
+export function exerciseHeading(type: string, title: string, question: string): ExerciseHeading {
+  if (type === 'listening') return { prompt: title, main: null };
+  const m = question.trim().match(/^([^«»]*?)\s*«([^«»]+)»\s*([?!.:]?)$/);
+  if (!m || !m[1] || !isUkrainian(m[1])) return { prompt: title, main: question };
+  if (type === 'sentence_builder') return { prompt: title, main: m[2].trim() };
+  if (type !== 'multiple_choice' && type !== 'type_answer') return { prompt: title, main: question };
+  return { prompt: `${m[1].replace(/[\s:—–-]+$/, '')}${m[3] === '?' || m[3] === '!' ? m[3] : ''}`, main: m[2].trim() };
+}
+
+/** Слово уроку з перекладом — щоб пояснити помилку. */
+export interface GlossaryWord {
+  hr_text: string;
+  ua_translation: string;
+}
+
+export interface ExplainedAnswer {
+  /** Правильна відповідь хорватською (або та, що є, коли хорватського немає) */
+  right: string;
+  /** Її пара іншою мовою: «nema na čemu» — «нема за що» */
+  pair: string | null;
+  /** Що насправді означає вибране чи написане: { from: 'мені шкода', to: 'žao mi je' } */
+  mistake: { from: string; to: string } | null;
+}
+
+const shortMeaning = (ua: string): string => choiceLabels([ua])[0];
+const sameText = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * Відгук під відповіддю: правильна пара слів, а після помилки — що означає вибране, коли це слово є в уроці.
+ * Речення з пропуском показуємо цілим.
+ */
+export function explainAnswer(
+  exercise: { exercise_type: string; question_text: string; correct_answer: string },
+  given: string | null,
+  glossary: readonly GlossaryWord[],
+): ExplainedAnswer {
+  const { exercise_type: type, question_text: question, correct_answer: answer } = exercise;
+  const { main } = exerciseHeading(type, '', question);
+  let right = answer;
+  let pair: string | null = null;
+  if (type === 'fill_in_the_blank') {
+    if (/_{2,}/.test(question)) right = question.replace(/_{2,}/, answer);
+  } else if ((type === 'multiple_choice' || type === 'type_answer') && main && main !== question && isUkrainian(main) !== isUkrainian(answer)) {
+    right = isUkrainian(answer) ? main : answer;
+    pair = shortMeaning(isUkrainian(answer) ? answer : main);
+  }
+  let mistake: ExplainedAnswer['mistake'] = null;
+  if (pair && given && !sameText(given, answer)) {
+    const ua = isUkrainian(given);
+    const word = glossary.find((w) => sameText(ua ? w.ua_translation : w.hr_text, given));
+    if (word && !sameText(word.hr_text, right)) {
+      mistake = ua ? { from: shortMeaning(given), to: word.hr_text } : { from: word.hr_text, to: shortMeaning(word.ua_translation) };
+    }
+  }
+  return { right, pair, mistake };
 }
 
 /** Стільки мс після переходу на новий крок другий дотик по тому самому місцю вважаємо випадковим. */

@@ -8,6 +8,7 @@ import Hr from '@/components/ui/Hr';
 import { useOnline } from '@/components/useOnline';
 import { pluralUk } from '@/lib/format';
 import type { PracticeOutcome } from '@/lib/lesson-flow';
+import ActionBar, { KEYBOARD_HIDDEN } from './ActionBar';
 import {
   allAnswered, durationLabel, estimateSeconds, markedLine, PAUSE_MS, playsLeft, scoreListening,
   type ListeningAnswer, type ListeningKind, type ListeningQuestion, type ListeningScore, type ListeningTask,
@@ -142,12 +143,12 @@ export default function LongListeningExercise({
           ))}
         </Card>
         <p className="text-caption text-ink-subtle">Підсвічено місця, де були відповіді. Натисніть речення, щоб почути його ще раз.</p>
-        <div className="flex flex-col gap-2">
-          <Button variant="secondary" block onClick={() => setTranslated((t) => !t)}>
-            {translated ? 'Сховати переклад' : 'Показати переклад'}
-          </Button>
+        <Button variant="secondary" block onClick={() => setTranslated((t) => !t)}>
+          {translated ? 'Сховати переклад' : 'Показати переклад'}
+        </Button>
+        <ActionBar>
           <Button block onClick={() => finish(score.outcome)}>Далі</Button>
-        </div>
+        </ActionBar>
       </div>
     );
   }
@@ -224,12 +225,12 @@ export default function LongListeningExercise({
             </ol>
           </section>
           <p className="text-label font-normal text-ink-muted">Текст відкриється після відповідей.</p>
-          <div className="flex flex-col gap-2">
+          <ActionBar>
+            <Button block variant="tertiary" onClick={() => finish('skipped')}>Не можу слухати зараз — пропустити</Button>
             <Button block onClick={listen}>
               <Play className="size-4" aria-hidden="true" /> Слухати
             </Button>
-            <Button block variant="tertiary" onClick={() => finish('skipped')}>Не можу слухати зараз — пропустити</Button>
-          </div>
+          </ActionBar>
         </>
       ) : (
         <>
@@ -240,13 +241,13 @@ export default function LongListeningExercise({
               </li>
             ))}
           </ol>
-          <div className="flex flex-col gap-2">
-            {unanswered > 0 && <p className="text-center text-label font-normal text-ink-muted" aria-live="polite">{questionsLeft(unanswered)}</p>}
-            <Button block onClick={check} disabled={unanswered > 0}>Перевірити</Button>
-            <Button block variant="tertiary" onClick={() => finish('skipped')}>
+          {unanswered > 0 && <p className="text-center text-label font-normal text-ink-muted" aria-live="polite">{questionsLeft(unanswered)}</p>}
+          <ActionBar>
+            <Button block variant="tertiary" className={KEYBOARD_HIDDEN} onClick={() => finish('skipped')}>
               {cantListen ? 'Пропустити' : 'Не можу слухати зараз — пропустити'}
             </Button>
-          </div>
+            <Button block onClick={check} disabled={unanswered > 0}>Перевірити</Button>
+          </ActionBar>
         </>
       )}
     </div>
