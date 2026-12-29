@@ -829,7 +829,8 @@ test('слова A1 і A2 теж порціями: до 7 слів, далі з�
       await stepTo(page, 'Далі: хто є хто', page.getByRole('heading', { name: 'Хто є хто' }));
       await stepTo(page, 'До слів уроку', words);
     }
-    const shown = await page.locator('main ol > li').count();
+    // вкладки «Етапи уроку» в уроці з історією — теж ol, їх не рахуємо
+    const shown = await page.locator('main ol:not([aria-label]) > li').count();
     expect(shown).toBeGreaterThan(2);
     expect(shown).toBeLessThanOrEqual(7);
     await stepTo(page, 'Перевірити себе', page.getByRole('banner').getByText('Слова · 1 з 4'));
