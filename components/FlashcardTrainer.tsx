@@ -105,18 +105,18 @@ function SwipeCard({ card, isFlipped, onFlip, onSwipe }: SwipeCardProps) {
       onTap={onFlip}
       className="relative flex min-h-[20rem] w-full max-w-sm cursor-grab touch-pan-y select-none flex-col rounded-hero border border-line p-6 shadow-sm [grid-area:1/1] md:max-w-none lg:min-h-[19rem]"
     >
-      {/* Позначки свайпу (з'являються під час потягування) */}
+      {/* Позначки свайпу (з'являються під час потягування); дотик проходить крізь них до прапорця */}
       <motion.span
         style={{ opacity: opacityRight }}
         aria-hidden="true"
-        className="absolute top-6 left-6 z-10 -rotate-12 rounded-control border-2 border-success bg-surface px-3 py-1 font-heading text-h3 uppercase text-success-ink"
+        className="pointer-events-none absolute top-6 left-6 z-10 -rotate-12 rounded-control border-2 border-success bg-surface px-3 py-1 font-heading text-h3 uppercase text-success-ink"
       >
         Знаю
       </motion.span>
       <motion.span
         style={{ opacity: opacityLeft }}
         aria-hidden="true"
-        className="absolute top-6 right-6 z-10 rotate-12 rounded-control border-2 border-ink-subtle bg-surface px-3 py-1 font-heading text-h3 uppercase text-ink-muted"
+        className="pointer-events-none absolute top-6 right-6 z-10 rotate-12 rounded-control border-2 border-ink-subtle bg-surface px-3 py-1 font-heading text-h3 uppercase text-ink-muted"
       >
         Ще вчу
       </motion.span>

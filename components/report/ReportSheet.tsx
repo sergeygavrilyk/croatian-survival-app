@@ -34,6 +34,7 @@ export default function ReportSheet({ about, onClose }: { about: ReportAbout; on
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
+    e.stopPropagation(); // форма вправи під панеллю цього не чує
     if (!reason || !ready || state === 'sending') return;
     setState('sending');
     const picked = items[Number(item)];

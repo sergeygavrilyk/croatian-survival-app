@@ -1780,6 +1780,18 @@ test.describe('тренажер на комп’ютері', () => {
 
     // Поки попередня картка відлітає, їх на мить дві — тому рахуємо, а не лише дивимось
     const reveal = page.getByRole('button', { name: 'Показати переклад' });
+
+    // Прапорець на картці: панель відкривається, а картка під нею не перегортається й не відповідає на клавіші
+    await page.getByRole('button', { name: 'Повідомити про помилку' }).click();
+    const report = page.getByRole('dialog', { name: 'Повідомити про помилку' });
+    await report.getByRole('textbox').fill('a');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Escape');
+    await expect(report).toHaveCount(0);
+    await expect(position).toBeVisible();
+    await expect(reveal).toHaveCount(1);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur()); // фокус повернувся на прапорець: пробіл натиснув би його
+
     await page.keyboard.press('Space');
     await expect(reveal).toHaveCount(0);
     await page.keyboard.press('ArrowRight');
