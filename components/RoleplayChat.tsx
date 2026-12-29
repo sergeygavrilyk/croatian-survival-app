@@ -16,6 +16,7 @@ import ProgressBar from '@/components/ui/ProgressBar';
 import Disclosure from '@/components/ui/Disclosure';
 import SessionDone from '@/components/ui/SessionDone';
 import StatTile from '@/components/ui/StatTile';
+import TopicIcon from '@/components/ui/TopicIcon';
 import { isLevelAtMost, levelStyle } from '@/lib/levels';
 import { roleplayCheer, roleplayTiles } from '@/lib/celebration';
 import { speechInput, micHelpHere } from '@/utils/speech-input';
@@ -217,7 +218,7 @@ export default function RoleplayChat({
                 aria-hidden="true"
                 className={cn('flex size-14 shrink-0 items-center justify-center rounded-card text-3xl leading-none', lv.soft)}
               >
-                {situation.emoji}
+                <TopicIcon icon={situation.emoji} />
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -380,7 +381,7 @@ export default function RoleplayChat({
             <div key={m.id} className="flex flex-col items-start animate-fade-in-up">
               <span className="mb-1 flex items-center gap-1.5 px-1 text-caption text-ink-subtle">
                 <span aria-hidden="true" className={cn('flex size-6 items-center justify-center rounded-full text-sm leading-none', lv.soft)}>
-                  {situation.emoji}
+                  <TopicIcon icon={situation.emoji} className="size-[1.15em]" />
                 </span>
                 <Hr className="capitalize">{scenario.aiRoleHr}</Hr> · AI
               </span>

@@ -70,7 +70,7 @@ export default function AssessmentListView({
                 status.finalPassed ? 'bg-surface' : lv.soft,
               )}
             >
-              {status.finalPassed ? '🏅' : '📝'}
+              <TopicIcon level={level} icon={status.finalPassed ? '🏅' : '📝'} />
             </span>
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-2">
