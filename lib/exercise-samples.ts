@@ -105,8 +105,20 @@ export const EXERCISE_SAMPLES: readonly SampleExercise[] = [
           starters: ['Draga Ana,', 'Bok, Ana!'],
           hints: ['kako si', 'dugo ti nisam pisala', 'dugo ti nisam pisao'],
           points: [
-            { ua: 'привітання', keys: [['drag'], ['bok='], ['zdravo='], ['pozdrav']], tip_ua: 'Почніть так: «Draga Ana»' },
-            { ua: 'запитання, як справи', keys: [['kako', 'si='], ['kako', 'ste='], ['sto ima='], ['sta ima=']], tip_ua: 'Додайте «kako si?»' },
+            {
+              ua: 'привітання',
+              keys: [['drag'], ['bok='], ['zdravo='], ['pozdrav'], ['hej='], ['cao=']],
+              tip_ua: 'Почніть так: «Draga Ana»',
+              advice: {
+                keys: [['dobar dan='], ['dobro jutro='], ['dobra vecer=']],
+                ua: 'Подрузі частіше пишуть «Draga Ana» або «Bok».',
+              },
+            },
+            {
+              ua: 'запитання, як справи',
+              keys: [['kako', 'si='], ['kako', 'ste='], ['kako ide='], ['kako ti ide='], ['kako je kod'], ['sto ima='], ['sta ima='], ['sto je nov'], ['ima li', 'nov'], ['sto radis='], ['jesi li dobro='], ['jesi dobro='], ['nadam se', 'dobro=']],
+              tip_ua: 'Додайте «kako si?»',
+            },
           ],
           example: 'Draga Ana, kako si? Dugo ti nisam pisala.',
         },
@@ -117,8 +129,16 @@ export const EXERCISE_SAMPLES: readonly SampleExercise[] = [
           starters: ['Prošli vikend bila sam…', 'Prošli vikend bio sam…'],
           hints: ['s prijateljicom', 's obitelji', 'na moru'],
           points: [
-            { ua: 'де ви були', keys: [['bila='], ['bio='], ['bili='], ['bile='], ['isla='], ['isao='], ['isli='], ['otis'], ['putoval'], ['putova']], tip_ua: 'Скажіть у минулому часі: «bila sam u…» або «bio sam u…»' },
-            { ua: 'з ким', keys: [['s='], ['sa='], ['sam sam='], ['sama=']], tip_ua: 'Додайте «s prijateljicom» або «sam», «sama»' },
+            {
+              ua: 'де ви були',
+              keys: [['bila='], ['bio='], ['bili='], ['bile='], ['isla='], ['isao='], ['isli='], ['isle='], ['otis'], ['putoval'], ['putova'], ['posjeti'], ['ostal'], ['ostao='], ['prove'], ['stigl'], ['stigao='], ['vozil'], ['setal'], ['setao='], ['odmaral'], ['odmarao=']],
+              tip_ua: 'Скажіть у минулому часі: «bila sam u…» або «bio sam u…»',
+            },
+            {
+              ua: 'з ким',
+              keys: [['s='], ['sa='], ['sam sam='], ['sama='], ['sami='], ['same='], ['i ja='], ['ja i='], ['zajedno='], ['u drustvu='], ['cijela obitelj=']],
+              tip_ua: 'Додайте «s prijateljicom» або «sam», «sama»',
+            },
           ],
           example: 'Prošli vikend bila sam u Ninu s prijateljicom.',
         },
@@ -128,7 +148,13 @@ export const EXERCISE_SAMPLES: readonly SampleExercise[] = [
           note_ua: '1–2 речення в минулому часі',
           starters: ['Šetale smo…', 'Kupali smo se…', 'Jeli smo…'],
           hints: ['stari grad', 'pješčana plaža'],
-          points: [{ ua: 'що ви робили', keys: [['smo='], ['sam='], ['su=']], tip_ua: 'Скажіть у минулому часі: «šetali smo», «jela sam»' }],
+          points: [
+            {
+              ua: 'що ви робили',
+              keys: [['smo='], ['sam='], ['su='], ['nismo='], ['nisam='], ['nisu=']],
+              tip_ua: 'Скажіть у минулому часі: «šetali smo», «jela sam»',
+            },
+          ],
           example: 'Šetale smo po starom gradu i kupale se na pješčanoj plaži.',
         },
         {
@@ -137,8 +163,16 @@ export const EXERCISE_SAMPLES: readonly SampleExercise[] = [
           starters: ['Najviše mi se svidjelo…', 'Najviše mi se svidio…', 'Najviše mi se svidjela…'],
           hints: ['jer', 'more', 'toplo i mirno'],
           points: [
-            { ua: 'що сподобалося', keys: [['svid'], ['dopa'], ['najljeps'], ['najbolj']], tip_ua: 'Почніть так: «Najviše mi se svidjelo»' },
-            { ua: 'причина', keys: [['jer='], ['zato sto='], ['zbog=']], tip_ua: 'Додайте слово «jer» (бо)' },
+            {
+              ua: 'що сподобалося',
+              keys: [['svid'], ['dopa'], ['najljeps'], ['najbolj'], ['najdraz'], ['najvise='], ['uziva'], ['odusev'], ['volim='], ['volimo='], ['bilo=', 'lijep'], ['super='], ['odlicn'], ['prekrasn'], ['predivn'], ['savrsen']],
+              tip_ua: 'Почніть так: «Najviše mi se svidjelo»',
+            },
+            {
+              ua: 'причина',
+              keys: [['jer='], ['zato='], ['zbog='], ['buduci da=']],
+              tip_ua: 'Додайте слово «jer» (бо)',
+            },
           ],
           example: 'Najviše mi se svidjelo more jer je bilo toplo i mirno.',
         },
@@ -148,8 +182,16 @@ export const EXERCISE_SAMPLES: readonly SampleExercise[] = [
           starters: ['Dođi k nama…', 'Puno pozdrava,'],
           hints: ['na ljeto', 'vidimo se'],
           points: [
-            { ua: 'запрошення', keys: [['dodi='], ['dodite='], ['pozivam'], ['posjeti']], tip_ua: 'Додайте «Dođi k nama»' },
-            { ua: 'прощання', keys: [['pozdrav'], ['vidimo se='], ['ljubim'], ['grlim'], ['do skor']], tip_ua: 'Додайте «Puno pozdrava» і своє ім’я' },
+            {
+              ua: 'запрошення',
+              keys: [['dodi='], ['dodite='], ['dodes='], ['doci='], ['dolazis='], ['pozivam'], ['pozva'], ['posjeti'], ['navrati'], ['svrati'], ['pridruzi'], ['cekam te='], ['cekamo te=']],
+              tip_ua: 'Додайте «Dođi k nama»',
+            },
+            {
+              ua: 'прощання',
+              keys: [['pozdrav'], ['vidimo se='], ['cujemo se='], ['ljubim'], ['grlim'], ['zagrljaj'], ['pusa='], ['puse='], ['do skor'], ['dovidenja='], ['bok='], ['cao='], ['tvoja='], ['tvoj='], ['javi se=']],
+              tip_ua: 'Додайте «Puno pozdrava» і своє ім’я',
+            },
           ],
           example: 'Dođi k nama na ljeto! Puno pozdrava, Olena',
         },
