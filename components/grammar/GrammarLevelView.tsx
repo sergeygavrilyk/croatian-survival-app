@@ -19,7 +19,7 @@ import {
 } from '@/lib/grammar';
 import { levelTabs } from '@/lib/level-tabs';
 import { levelStyle, moduleIcon, type LevelStyle } from '@/lib/levels';
-import { moduleCardTitles } from '@/lib/reading';
+import { moduleCardTitles } from '@/lib/module-titles';
 import { cn } from '@/lib/ui';
 
 type View = 'modules' | 'abc';
