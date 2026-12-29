@@ -69,7 +69,7 @@ export interface LessonExerciseRow {
   question_text: string;
   correct_answer: string;
   options: unknown;
-  /** Завдання письма / переказу (exercises.task, M19); для інших типів — null або немає */
+  /** Завдання письма, переказу, «Складіть»… (exercises.task); для решти типів — null або немає */
   task?: unknown;
   /** Слово вправи (exercises.lexeme_id) — щоб не питати «Напишіть» слово «лише впізнавати» (lib/recognition.ts) */
   lexeme_id?: string | null;

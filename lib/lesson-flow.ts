@@ -9,6 +9,7 @@
  * бачила зразок / текст запису, lib/writing.ts, lib/letter.ts, lib/listening.ts).
  */
 
+import { normalizeSentence } from './mistakes.ts';
 import { shuffled } from './random.ts';
 
 export type LessonStage = 'intro' | 'story' | 'words' | 'dialogue' | 'grammar' | 'practice' | 'summary';
@@ -215,13 +216,19 @@ export function shuffledChoices(options: unknown, random: () => number): string[
   return shuffled(choicesFrom(options), random);
 }
 
-/** Плитки в новому порядку, але ніколи не готовою відповіддю (якщо переставити взагалі можливо). */
-export function shuffledTiles(options: unknown, answer: string, random: () => number): Array<{ key: string; text: string }> {
+/** Плитки в новому порядку, але ніколи не готовою відповіддю — жодною з правильних (якщо переставити взагалі можливо). */
+export function shuffledTiles(options: unknown, answer: string | readonly string[], random: () => number): Array<{ key: string; text: string }> {
   const tiles = tilesFrom(options);
-  const solved = (list: typeof tiles) => list.map((t) => t.text).join(' ') === answer.trim().replace(/\s+/g, ' ');
+  const text = (list: typeof tiles) => list.map((t) => t.text).join(' ');
+  const answers = [answer].flat();
+  const same = new Set(answers.map(normalizeSentence));
+  const solved = (list: typeof tiles) => same.has(normalizeSentence(text(list)));
+  const written = (list: typeof tiles) => answers.some((a) => text(list) === a.trim().replace(/\s+/g, ' '));
   let out = shuffled(tiles, random);
   for (let i = 0; i < 10 && solved(out); i++) out = shuffled(tiles, random);
-  return solved(out) ? [...out.slice(1), ...out.slice(0, 1)] : out;
+  const tries = [out, [...out.slice(1), ...out.slice(0, 1)]];
+  // Однакові слова («da, da, da») інакше не переставиш — тоді хоч не з тими самими розділовими знаками
+  return tries.find((t) => !solved(t)) ?? tries.find((t) => !written(t)) ?? out;
 }
 
 /**

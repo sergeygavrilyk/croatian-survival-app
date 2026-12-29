@@ -155,6 +155,10 @@ test('урок від початку до святкового екрана: п�
   await expect(page.getByText('Зберігаємо прогрес…')).toBeHidden({ timeout: 30_000 });
   await expect(page.getByText('Не вдалося зберегти прогрес')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'До уроків' })).toHaveAttribute('href', /^\/lessons/);
+  // Головна дія — інший урок, а не цей самий; «До уроків» лишається поруч
+  const next = page.getByRole('link', { name: 'Наступний урок' });
+  await expect(next).toHaveAttribute('href', /^\/lesson\/[0-9a-f-]{36}$/);
+  await expect(next).not.toHaveAttribute('href', `/lesson/${TEST_LESSON_ID}`);
 
   // «Що ви тренували»: п'ять видів вправ; говоріння й письмо walkThroughLesson пропускає — «пропущено», а не «0 з 2»
   const trained = page.getByRole('region', { name: 'Що ви тренували в уроці' });
@@ -170,6 +174,7 @@ test('урок від початку до святкового екрана: п�
   await page.setViewportSize({ width: 360, height: 740 });
   expect((await trained.boundingBox())!.y).toBeGreaterThan((await title.boundingBox())!.y);
   await expect(page.getByRole('link', { name: 'До уроків' })).toBeInViewport();
+  await expect(next).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 

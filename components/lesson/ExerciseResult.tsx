@@ -21,13 +21,25 @@ const Mixed = ({ children }: { children: string }) => (isUkrainian(children) ? <
  * Результат одразу під відповіддю людини: правильна пара зеленим, під нею — що означає вибране (якщо помилилися).
  * Головне слово — завжди правильне, щоб запам'яталася саме ця пара.
  */
-export default function ExerciseResult({ kind, answer, repeats }: { kind: FeedbackKind; answer: ExplainedAnswer; repeats: boolean }) {
+export default function ExerciseResult({
+  kind,
+  answer,
+  order,
+  repeats,
+}: {
+  kind: FeedbackKind;
+  answer: ExplainedAnswer;
+  /** Інший правильний порядок слів, який склала людина: показуємо його, а головний — рядком нижче */
+  order?: string;
+  repeats: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   // На малому екрані результат міг опинитися під закріпленою кнопкою
   useEffect(() => {
     void ref.current?.scrollIntoView({ block: 'nearest' }); // нові версії Chrome повертають Promise — ефект його повертати не має
   }, []);
-  const { right, pair, mistake } = answer;
+  const { pair, mistake } = answer;
+  const right = order ?? answer.right;
   const title = kind === 'wrong' ? <span className="sr-only">{TITLE.wrong}</span> : TITLE[kind];
   const Icon = kind === 'typo' ? CircleAlert : kind === 'gave_up' ? Lightbulb : null;
 
@@ -45,6 +57,11 @@ export default function ExerciseResult({ kind, answer, repeats }: { kind: Feedba
             {pair && <> — {pair}</>}
           </span>
         </p>
+        {order && (
+          <p className="mt-0.5 text-body break-words text-ink-muted">
+            Можна й так: <Hr>{answer.right}</Hr>
+          </p>
+        )}
         {mistake && (
           <p className="mt-0.5 text-body break-words text-ink-muted">
             {isUkrainian(mistake.from) ? <>«{mistake.from}» — це <Hr>{mistake.to}</Hr></> : <><Hr>{mistake.from}</Hr> — це «{mistake.to}»</>}
