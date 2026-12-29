@@ -1,6 +1,6 @@
 -- =====================================================================
--- Тести M40: «Повідомити про помилку» (content_reports) — хто що може, ліміт, автотести
--- Запускати ПІСЛЯ supabase/migrations/20261230100000_m40_content_reports.sql.
+-- Тести M40, M41: «Повідомити про помилку» (content_reports) — хто що може, ліміт, автотести
+-- Запускати ПІСЛЯ supabase/migrations/20261230110000_m41_content_reports_test_cleanup.sql.
 -- БЕЗПЕЧНО для робочої бази: одна транзакція, у кінці ROLLBACK. Успіх: «ALL TESTS PASSED».
 -- =====================================================================
 begin;
@@ -67,6 +67,20 @@ select pg_temp.ok((select count(*) from public.content_reports where user_id = '
 update public.content_reports set status = 'done', resolved_at = now() where id = '00000000-0000-4000-8000-000000004001';
 select pg_temp.ok((select status from public.content_reports where id = '00000000-0000-4000-8000-000000004001') = 'done', 'адміністратор закриває повідомлення');
 reset role;
+
+-- M41: старі повідомлення автотестів прибираються з новим; повідомлення людей і свіжі — ні
+update public.content_reports set created_at = now() - interval '31 days' where user_id = '00000000-0000-4000-8000-0000000040a1';
+update public.content_reports set created_at = now() - interval '29 days' where user_id = '00000000-0000-4000-8000-0000000040d4';
+update public.content_reports set created_at = now() - interval '31 days'
+  where id in (select id from public.content_reports where user_id = '00000000-0000-4000-8000-0000000040d4' limit 5);
+insert into public.content_reports (user_id, target, reason) values ('00000000-0000-4000-8000-0000000040b2', 'app', 'other');
+select pg_temp.ok((select count(*) from public.content_reports where user_id = '00000000-0000-4000-8000-0000000040d4') = 25, 'повідомлення людини нічого не прибирає');
+set local role authenticated;
+select pg_temp.as_user('00000000-0000-4000-8000-0000000040d4');
+insert into public.content_reports (user_id, target, reason) values ('00000000-0000-4000-8000-0000000040d4', 'app', 'other');
+reset role;
+select pg_temp.ok((select count(*) from public.content_reports where user_id = '00000000-0000-4000-8000-0000000040d4') = 21, 'старші за 30 днів автотести прибрано, 20 свіжіших і нове — на місці');
+select pg_temp.ok((select count(*) from public.content_reports where user_id = '00000000-0000-4000-8000-0000000040a1') = 20, 'старі повідомлення людей — на місці');
 
 delete from auth.users where id = '00000000-0000-4000-8000-0000000040a1';
 select pg_temp.ok(not exists (select 1 from public.content_reports where user_id = '00000000-0000-4000-8000-0000000040a1'), 'разом з акаунтом зникають і повідомлення');
