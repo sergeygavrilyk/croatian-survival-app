@@ -2,7 +2,7 @@ import { expect, test, type BrowserContext, type Locator, type Page, type Reques
 import { HAS_USER, NO_USER_REASON, TEST_LESSON_ID } from './env';
 import { overTarget, readTiming, throttle, timingTable, writeStepSummary, type PageTiming } from './perf';
 
-/** Слова уроку: A0 — порціями («Нові слова»), решта рівнів і повний список — «Слова уроку» */
+/** Слова уроку: A0–A2 — порціями («Нові слова»), вищі рівні й повний список — «Слова уроку» */
 const WORDS_HEADING = { name: /^(Слова уроку|Нові слова)$/ };
 
 /**
@@ -814,6 +814,28 @@ test('«Типові помилки»: список з поясненнями �
   await page.getByRole('button', { name: 'Назад' }).click();
   await expect(page).toHaveURL(/\/mistakes\/typical\?category=gender$/);
   await expect(page.getByRole('button', { name: /^Рід/, pressed: true })).toBeVisible();
+});
+
+test('слова A1 і A2 теж порціями: до 7 слів, далі запитання з 4 варіантами', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  // A1, урок 89 «Краї Хорватії»; A2.15 «Історія створення ЄС» — перед словами ще історія
+  for (const id of ['8633c234-d638-57f1-ad92-1c78be43fb07', 'c53cefd4-64e0-57f1-a507-9fd2189b760f']) {
+    await page.goto(`/lesson/${id}`);
+    await page.getByRole('button', { name: /^(Почати урок|Почати спочатку)$/ }).click();
+    const words = page.getByRole('heading', { name: 'Нові слова' });
+    const story = page.getByRole('button', { name: 'Далі: хто є хто' });
+    await expect(words.or(story)).toBeVisible();
+    if (await story.isVisible()) {
+      await stepTo(page, 'Далі: хто є хто', page.getByRole('heading', { name: 'Хто є хто' }));
+      await stepTo(page, 'До слів уроку', words);
+    }
+    const shown = await page.locator('main ol > li').count();
+    expect(shown).toBeGreaterThan(2);
+    expect(shown).toBeLessThanOrEqual(7);
+    await stepTo(page, 'Перевірити себе', page.getByRole('banner').getByText('Слова · 1 з 4'));
+    await expect(page.getByRole('group', { name: 'Варіанти відповіді' }).getByRole('button')).toHaveCount(4);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'не ширше за екран').toBeLessThanOrEqual(0);
+  }
 });
 
 test('урок з історією: текст із малюнком → «Хто є хто» → слова; «Назад» і «Продовжити» повертають туди ж', async ({ page }) => {
@@ -2219,7 +2241,7 @@ test('діалоги без інтернету (§76): в уроках — ус�
 async function openLessonDialogue(page: Page) {
   await page.getByRole('button', { name: /^(Почати урок|Почати спочатку)$/ }).click();
   await expect(page.getByRole('heading', WORDS_HEADING)).toBeVisible();
-  // A0 — слова порціями: повний список веде одразу далі, без запитань
+  // A0–A2 — слова порціями: повний список веде одразу далі, без запитань
   const showAll = page.getByRole('button', { name: /^Показати всі \d+$/ });
   if (await showAll.isVisible()) await showAll.click();
   await stepTo(page, 'Далі', page.getByText(/^Діалог 1 з \d+$/));

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { seededRandom } from './random.ts';
 import {
-  isPortionCheck, lessonPortions, PORTION_QUESTIONS, PORTION_SIZE, portionOf, portionQuestions, similarMeaning, splitPortions, wordScreens,
+  isPortionCheck, lessonPortions, PORTION_QUESTIONS, PORTION_SIZE, portionOf, portionQuestions, similarMeaning, splitPortions, SYNONYM_GROUPS, wordScreens,
   type PortionHistory,
 } from './word-portions.ts';
 
@@ -29,10 +29,10 @@ test('порції: до 7 слів, майже однакові, порядок
   }
 });
 
-test('порції — лише A0 і лише коли слів більше, ніж уміщує один екран', () => {
-  assert.equal(lessonPortions('A0', WORDS).length, 3);
+test('порції — A0, A1, A2 і лише коли слів більше, ніж уміщує один екран', () => {
+  for (const level of ['A0', 'A1', 'A2']) assert.equal(lessonPortions(level, WORDS).length, 3);
   assert.deepEqual(lessonPortions('A0', WORDS.slice(0, 7)), []);
-  for (const level of ['A1', 'A2', 'B1', null, undefined]) assert.deepEqual(lessonPortions(level, WORDS), []);
+  for (const level of ['B1', null, undefined]) assert.deepEqual(lessonPortions(level, WORDS), []);
   assert.equal(wordScreens([]), 1);
   assert.equal(wordScreens([1, 2, 3]), 6);
   assert.deepEqual([0, 1, 2, 5].map((s) => [portionOf(s), isPortionCheck(s)]), [[0, false], [0, true], [1, false], [2, true]]);
@@ -86,7 +86,19 @@ test('схожі переклади: спільний корінь, однако
   assert.ok(same("ім'я", 'ім’я'));
   assert.ok(!same('кава', 'чай'));
   assert.ok(!same('привіт (розмовне слово)', 'слово'), 'пояснення в дужках не рахуємо');
+  for (const [a, b] of [
+    ['помити', 'мити / прати'], ['спекти; засмажити', 'пекти; запікати'], ['запакувати', 'розпакувати'], ['хтось', 'хто-небудь'], ['будь-що', 'щось'],
+    ['обшукати', 'шукати'], ['колія', 'рейки'], ['попередній', 'колишній'], ['лікування', 'терапія'], ['характер', 'вдача, натура'], ['за умови, що', 'у разі, якщо'],
+  ]) assert.ok(same(a, b), `${a} — ${b}`);
+  for (const [a, b] of [['хтось', 'ніхто'], ['куди', 'звідси'], ['дозволено', 'заборонено'], ['перевага', 'недолік; нестача'], ['увімкнути', 'зарядити; наповнити']])
+    assert.ok(!same(a, b), `${a} — ${b}`);
   assert.ok(!same('чинний; дійсний', 'недійсний'), 'протилежне — не схоже');
+});
+
+test('групи синонімів: корінь — до 5 літер і лише в одній групі, інакше він не спрацює', () => {
+  const all = SYNONYM_GROUPS.flatMap((g) => g.split(' '));
+  assert.deepEqual(all.filter((r) => !/^\p{Ll}{3,5}$/u.test(r)), []);
+  assert.deepEqual(all.filter((r, i) => all.indexOf(r) !== i), []);
 });
 
 test('слово без перекладу чи без варіантів не питаємо', () => {

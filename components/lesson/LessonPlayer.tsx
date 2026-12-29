@@ -147,7 +147,7 @@ export default function LessonPlayer({
     () => dialogues.length > 0 && hasLessonReturn(browserStorage(), lesson.id, nowMs()),
     () => false,
   );
-  // Слова порціями (A0): список → 4 запитання → наступна порція; `scene` — номер екрана (lib/word-portions.ts)
+  // Слова порціями (A0–A2): список → 4 запитання → наступна порція; `scene` — номер екрана (lib/word-portions.ts)
   const portions = useMemo(() => lessonPortions(lesson.level_code, words), [lesson.level_code, words]);
   const inExercises = useMemo(() => new Set(exercises.flatMap((e) => (e.lexeme_id ? [e.lexeme_id] : []))), [exercises]);
   const [allWords, setAllWords] = useState(false); // «Показати всі»: без порцій і запитань
