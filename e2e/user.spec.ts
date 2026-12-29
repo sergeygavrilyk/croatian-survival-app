@@ -368,6 +368,26 @@ test('довге слухання «Повільніше»: на iPhone звуч
   await expect(page.getByRole('heading', { level: 1, name: 'Зразки вправ' })).toBeVisible();
 });
 
+test('лист по кроках: сторінку закрито посередині — лист повертається на тому самому кроці; закінчено — чернетки немає', async ({ page }) => {
+  await openSample(page, 4);
+  const answer = page.getByRole('textbox');
+  await answer.fill('Draga Ana, kako si?');
+  await page.getByRole('button', { name: 'Перевірити', exact: true }).click();
+  await page.getByRole('button', { name: 'Наступний крок' }).click();
+  await answer.fill('Prošli vikend');
+
+  await openSample(page, 4); // нова сторінка одразу після останньої літери
+  await expect(page.getByText('Ми зберегли ваш лист. Можна продовжувати.')).toBeVisible();
+  await expect(page.getByText('Крок 2 з 5')).toBeVisible();
+  await expect(answer).toHaveValue('Prošli vikend');
+  await expect(page.getByText('Draga Ana, kako si?')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Пропустити лист' }).click();
+  await openSample(page, 4);
+  await expect(page.getByText('Крок 1 з 5')).toBeVisible();
+  await expect(answer).toHaveValue('');
+});
+
 test('лист по кроках: чого бракує, приклад, готовий лист, правка кроку', async ({ page }) => {
   await openSample(page, 4);
   const answer = page.getByRole('textbox');

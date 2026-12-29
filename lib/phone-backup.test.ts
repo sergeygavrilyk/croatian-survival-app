@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isBackedUp, reconcile, type BackupRecord } from './phone-backup.ts';
 import { placeKey } from './lesson-place.ts';
+import { clearLetterDraft, draftKey, readLetterDraft, saveLetterDraft } from './letter-draft.ts';
 import { newOp, newOpId, parseOps, QUEUE_MAX_OPS, queueKey, stringifyOps, type OfflineOp } from './offline-queue.ts';
 
 const USER = '11111111-1111-4111-8111-111111111111';
@@ -36,9 +37,10 @@ const op = (kind: OfflineOp['kind'], minute: number, user = USER) =>
 const ids = (raw: string | null, user = USER) => parseOps(raw, user).ops.map((o) => o.op_id);
 const at = (time: number, stage = 'practice') => ({ stage, at: time });
 
-test('копію мають лише черга й місця в уроках', () => {
+test('копію мають лише черга, місця в уроках і чернетки листів', () => {
   assert.equal(isBackedUp(QUEUE), true);
   assert.equal(isBackedUp(PLACES), true);
+  assert.equal(isBackedUp(draftKey(USER)), true);
   assert.equal(isBackedUp(`cs_queue_expired_${USER}`), false);
   assert.equal(isBackedUp(`cs_offline_lesson_${USER}`), false);
   assert.equal(isBackedUp('cs_queue_'), false);
@@ -128,4 +130,22 @@ test('пошкоджена копія — localStorage не чіпаємо', asy
   await reconcile(storage, copies({ [QUEUE]: { raw: '{', savedAt: NOW - 1 }, [PLACES]: { raw: '[1', savedAt: NOW - 1 } }), NOW);
   assert.equal(storage.getItem(QUEUE), queue);
   assert.equal(storage.getItem(PLACES), places);
+});
+
+test('чернетка листа: зникла з localStorage — повертається з копії; лист уже збережено — ні', async () => {
+  const key = draftKey(USER);
+  const draft = { parts: ['Draga Ana,', '', ''], step: 1, reached: 1, helped: false };
+  const before = phone();
+  saveLetterDraft(before, USER, 'e1', draft, NOW - 1000);
+  const raw = before.getItem(key);
+
+  const lost = phone();
+  assert.deepEqual(await reconcile(lost, copies({ [key]: { raw, savedAt: NOW - 1000 } }), NOW), [key]);
+  assert.deepEqual(readLetterDraft(lost.getItem(key), 'e1', 3, NOW), draft);
+
+  const done = phone({ [key]: raw! });
+  await reconcile(done, copies({ [key]: { raw: null, savedAt: NOW - 500 } }), NOW);
+  assert.equal(done.getItem(key), null);
+  clearLetterDraft(before, USER, 'e1', NOW);
+  assert.equal(before.getItem(key), null);
 });
