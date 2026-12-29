@@ -26,7 +26,8 @@ import { finishSpeakingSession, recordSpeakingAttempt, startSpeakingSession } fr
 import { recordWritingAttempt } from '@/app/actions/writing';
 import { isWritingType } from '@/lib/writing';
 import { exerciseReady } from '@/lib/exercise-ready';
-import { LETTER_TYPE, letterText } from '@/lib/letter';
+import { LETTER_TYPE } from '@/lib/letter';
+import { saveLetter } from '@/lib/letter-save-client';
 import type { ListeningDetails } from './ListeningDialogueExercise';
 import { evaluateSpeech, isUnderstood } from '@/lib/speaking';
 import { situationInfo } from '@/lib/situations';
@@ -55,7 +56,12 @@ import { reportError } from '@/lib/sentry-lazy';
 
 // Історія є лише в частині уроків — її код окремим файлом (межа ваги сторінки, lib/js-budget.ts); без мережі — з кешу застосунку
 const StoryStep = lazy(() => import('./StoryStep'));
-const StoryPictureCard = lazy(() => import('@/components/story/StoryPictureCard'));
+const StoryPictureCard = lazy(() =>
+  import('@/components/story/StoryPictureCard').catch((error: unknown) => {
+    reportError(error);
+    return { default: PictureUnavailable }; // вправа працює й без фото
+  }),
+);
 
 // «Відіграти роль» відкривають кнопкою — теж окремим файлом, разом із розпізнаванням мовлення. Не завантажився — назад до діалогу
 const loadRoleplay = () => import('@/components/features/RoleplaySimulator');
@@ -583,7 +589,7 @@ export default function LessonPlayer({
           }
           onLetterAttempt={
             current.exercise_type === LETTER_TYPE
-              ? (a) => recordWritingAttempt({ exerciseId: current.id, lessonId: lesson.id, text: letterText(a.parts), steps: a.parts, outcome: a.outcome, inputMode: 'typed' })
+              ? (a) => saveLetter({ exerciseId: current.id, lessonId: lesson.id, steps: a.parts, outcome: a.outcome })
               : undefined
           }
         />
@@ -802,6 +808,10 @@ function DialogueStep({
       <StepButtons label={index + 1 < total ? 'Наступний діалог' : 'Далі'} onNext={onNext} onBack={onBack} />
     </>,
   );
+}
+
+function PictureUnavailable() {
+  return <p role="status" className="text-center text-label font-normal text-ink-muted">Фото не завантажилось.</p>;
 }
 
 function RoleplayUnavailable({ onExit }: { onExit: () => void }) {

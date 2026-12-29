@@ -51,10 +51,10 @@ export function notifyQueueChanged(detail: QueueChangedDetail): void {
   }
 }
 
-function put(kind: OfflineOpKind, payload: Record<string, unknown>, at?: Date): boolean {
+function put(kind: OfflineOpKind, payload: Record<string, unknown>, at?: Date, opId?: string): boolean {
   const userId = currentUserId();
   if (!userId) return false;
-  const res = enqueueOp(browserStorage(), newOp(kind, userId, payload, at));
+  const res = enqueueOp(browserStorage(), newOp(kind, userId, payload, at, opId));
   if (!res.ok) return false;
   notifyQueueChanged({ reason: 'queued' });
   return true;
@@ -70,9 +70,10 @@ export function queueEvent(name: EventName, props: EventProps): boolean {
  * Плюс подія offline_queued (теж через чергу — мережі ж немає).
  * `at` — мить відповіді, до спроби зберегти: сервер міг записати дію, а відповідь загубилась у дорозі. Тоді дія з черги
  * старша за записану, і сервер не застосує її вдруге (keepNewer).
+ * `opId` — номер, з яким дію вже намагалися зберегти онлайн (лист).
  */
-export function queueProgress(kind: Exclude<OfflineOpKind, 'event'>, payload: Record<string, unknown>, at?: Date): boolean {
-  const ok = put(kind, payload, at);
+export function queueProgress(kind: Exclude<OfflineOpKind, 'event'>, payload: Record<string, unknown>, at?: Date, opId?: string): boolean {
+  const ok = put(kind, payload, at, opId);
   if (ok) queueEvent('offline_queued', { kind });
   return ok;
 }

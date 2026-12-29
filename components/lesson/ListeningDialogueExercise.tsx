@@ -34,7 +34,7 @@ export default function ListeningDialogueExercise({
   onNext,
 }: {
   task: ListeningTask;
-  onNext: (outcome: PracticeOutcome, details: ListeningDetails) => void;
+  onNext: (outcome: PracticeOutcome, details?: ListeningDetails) => void;
 }) {
   const [plays, setPlays] = useState(0);
   const [slow, setSlow] = useState(false);

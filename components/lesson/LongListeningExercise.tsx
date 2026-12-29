@@ -43,7 +43,7 @@ export default function LongListeningExercise({
 }: {
   task: ListeningTask;
   title: string;
-  onNext: (outcome: PracticeOutcome, details: ListeningDetails) => void;
+  onNext: (outcome: PracticeOutcome, details?: ListeningDetails) => void;
 }) {
   const lines = useMemo(() => task.script.map((l) => l.hr), [task.script]);
   const player = useScriptPlayer(lines);

@@ -40,7 +40,7 @@ export default function LetterExercise({
   task: LetterTask;
   title: string;
   onNext: (outcome: PracticeOutcome, verdict?: string) => void;
-  /** Зберегти лист; true — текст у базі, чернетка більше не потрібна. Немає — лист нікуди не зберігаємо (зразки вправ) */
+  /** Зберегти лист; true — текст у базі або в черзі, чернетка більше не потрібна. Немає — лист нікуди не зберігаємо (зразки вправ) */
   onAttempt?: (attempt: LetterAttempt) => Promise<boolean>;
 }) {
   const total = task.steps.length;
@@ -72,7 +72,7 @@ export default function LetterExercise({
     window.scrollTo({ top: 0 });
   };
 
-  /** Чернетку прибираємо, лише коли текст у базі: немає мережі чи збій — лист повернеться, коли вправу відкриють знову */
+  /** Чернетку прибираємо, лише коли текст у базі або в черзі на відправлення (lib/letter-save-client.ts) */
   const send = (outcome: PracticeOutcome) => {
     const clearDraft = closeDraft();
     if (!onAttempt || parts.every((p) => !p.trim())) clearDraft();

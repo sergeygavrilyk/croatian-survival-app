@@ -7,6 +7,7 @@ import { buildAnalyticsRow } from '@/lib/analytics';
 import { isWordCategory } from '@/lib/lexeme-labels';
 import { readingCompletedProps } from '@/lib/reading';
 import { writeDictionaryWord, writeMistakeRating, writeReadingCompleted, writeReadingWord } from '@/lib/progress-write-supabase';
+import { writeWritingAttempt } from '@/lib/writing-repo-supabase';
 import { syncOps, syncSummary, type ApplyOutcome, type SyncResult, type ValidOp } from '@/lib/offline-sync';
 import { droppedByRestart, isMissingInDb } from '@/lib/restart';
 import { withRequestMeta } from '@/lib/server-context';
@@ -56,7 +57,7 @@ export async function syncOfflineOps(ops: unknown): Promise<{ ok: true; results:
       return error ? null : data;
     })());
 
-  const apply = async (op: ValidOp, at: Date): Promise<ApplyOutcome> => {
+  const apply = async (op: ValidOp, at: Date, opId: string): Promise<ApplyOutcome> => {
     if (op.kind !== 'event') {
       const level = 'level' in op ? op.level : undefined;
       if (droppedByRestart({ kind: op.kind, level }, at, await lastRestart())) return { status: 'rejected', reason: 'before_restart' };
@@ -118,6 +119,12 @@ export async function syncOfflineOps(ops: unknown): Promise<{ ok: true; results:
           }, at);
         }
         return { status: 'ok' };
+      }
+      case 'letter_written': {
+        const { exerciseId, lessonId, steps, outcome } = op;
+        const res = await writeWritingAttempt(supabase, userId, { exerciseId, lessonId, steps, outcome, text: '', inputMode: 'typed', attemptId: opId }, at);
+        if (res.ok) return { status: 'ok' };
+        return res.permanent ? { status: 'rejected', reason: res.error } : { status: 'retry', reason: res.error };
       }
       case 'event': {
         // збій запису події — кидає, і подія лишається в черзі (retry)

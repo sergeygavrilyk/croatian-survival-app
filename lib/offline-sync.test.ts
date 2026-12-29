@@ -165,3 +165,20 @@ test('оцінки тренажера й «Помилок» (етап 2): по �
     ['картка:0', 'помилка', 'картка:1'],
   );
 });
+
+test('лист: зміст перевірено, номер дії йде в рядок, у журнал client_ops — ні', async () => {
+  const payload = { exercise_id: TEXT, lesson_id: LESSON, steps: ['Draga Ana,', ''], outcome: 'wrong' };
+  assert.deepEqual(parseOpPayload('letter_written', payload), {
+    kind: 'letter_written', exerciseId: TEXT, lessonId: LESSON, steps: ['Draga Ana,', ''], outcome: 'wrong',
+  });
+  for (const bad of [{ exercise_id: 'x' }, { steps: [] }, { steps: ['', ' '] }, { steps: [1] }, { steps: 'лист' }, { outcome: 'great' }]) {
+    assert.equal(parseOpPayload('letter_written', { ...payload, ...bad }), null, JSON.stringify(bad));
+  }
+
+  const ids: string[] = [];
+  const { d, journal } = deps({ async apply(_op, _at, opId) { ids.push(opId); return { status: 'ok' }; } });
+  const letter = op('letter_written', payload);
+  assert.deepEqual(await syncOps([letter], d), [{ op_id: letter.op_id, status: 'ok' }]);
+  assert.deepEqual(ids, [letter.op_id]);
+  assert.equal(journal.size, 0);
+});

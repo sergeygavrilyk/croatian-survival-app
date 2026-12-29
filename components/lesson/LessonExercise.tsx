@@ -1,6 +1,6 @@
 'use client';
 
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { CircleAlert, CircleCheck, Play, WifiOff } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Hr from '@/components/ui/Hr';
@@ -33,18 +33,22 @@ const screens = {
   speaking: () => import('./SpeakingExercise'),
   writing: () => import('./WritingExercise'),
 };
-const FixErrorExercise = lazy(screens.fix);
-const LetterExercise = lazy(screens.letter);
-const ListeningDialogueExercise = lazy(screens.listening);
-const LongListeningExercise = lazy(screens.longListening);
-// Файл не завантажився — вправу можна пропустити, а не втратити урок на сторінці помилки
-const SpeakingExercise = lazy(() =>
-  screens.speaking().catch((error: unknown) => {
-    reportError(error);
-    return { default: SpeakingUnavailable };
-  }),
-);
-const WritingExercise = lazy(screens.writing);
+
+/** Файл не завантажився — замість нього `Fallback`: вправу можна пропустити, а не втратити урок на сторінці помилки. */
+function lazyOr<P>(load: () => Promise<{ default: ComponentType<P> }>, Fallback: ComponentType<P>) {
+  return lazy(() =>
+    load().catch((error: unknown) => {
+      reportError(error);
+      return { default: Fallback };
+    }),
+  );
+}
+const FixErrorExercise = lazyOr(screens.fix, ScreenUnavailable);
+const LetterExercise = lazyOr(screens.letter, ScreenUnavailable);
+const ListeningDialogueExercise = lazyOr(screens.listening, ScreenUnavailable);
+const LongListeningExercise = lazyOr(screens.longListening, ScreenUnavailable);
+const SpeakingExercise = lazyOr(screens.speaking, SpeakingUnavailable);
+const WritingExercise = lazyOr(screens.writing, ScreenUnavailable);
 
 /**
  * Завантажити екрани вправ уроку одразу, як урок відкрито: до вправи людина доходить за кілька хвилин, а за цей час
@@ -130,7 +134,7 @@ export default function LessonExercise({
   onSpeechAttempt?: (attempt: LessonSpeechAttempt) => void;
   /** Зберегти спробу письма / переказу (лише текст) */
   onWritingAttempt?: (attempt: WritingAttempt) => void;
-  /** Зберегти лист по кроках (лише текст); true — збережено, чернетку на пристрої можна прибрати */
+  /** Зберегти лист по кроках (лише текст); true — збережено чи в черзі, чернетку на пристрої можна прибрати */
   onLetterAttempt?: (attempt: LetterAttempt) => Promise<boolean>;
 }) {
   const [result, setResult] = useState<Result | null>(null);
@@ -478,8 +482,8 @@ function TilesExercise({
   );
 }
 
-// ---------------------------------------------------------------- скажіть уголос — SpeakingExercise.tsx
-function SpeakingUnavailable({ onAnswer }: { onAnswer: (r: SpeakingResult) => void }) {
+// ---------------------------------------------------------------- екран вправи не завантажився
+function Unavailable({ onSkip }: { onSkip: () => void }) {
   const [skipped, setSkipped] = useState(false);
   return (
     <div className="flex flex-col gap-3">
@@ -487,10 +491,18 @@ function SpeakingUnavailable({ onAnswer }: { onAnswer: (r: SpeakingResult) => vo
         Не вдалося відкрити вправу. Її можна пропустити — це не помилка.
       </p>
       {!skipped && (
-        <Button block onClick={() => { setSkipped(true); onAnswer({ outcome: 'skipped', verdict: 'not_loaded' }); }}>
+        <Button block onClick={() => { setSkipped(true); onSkip(); }}>
           Пропустити
         </Button>
       )}
     </div>
   );
+}
+
+function ScreenUnavailable({ onNext }: { onNext: (outcome: PracticeOutcome) => void }) {
+  return <Unavailable onSkip={() => onNext('skipped')} />;
+}
+
+function SpeakingUnavailable({ onAnswer }: { onAnswer: (r: SpeakingResult) => void }) {
+  return <Unavailable onSkip={() => onAnswer({ outcome: 'skipped', verdict: 'not_loaded' })} />;
 }
