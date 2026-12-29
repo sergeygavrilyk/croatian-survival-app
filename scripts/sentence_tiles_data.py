@@ -509,16 +509,16 @@ def clean_tiles(sentence: str) -> list[str]:
     return out
 
 
-def sentence_task(sentence: str) -> dict:
-    """exercises.task вправи «Складіть» (lib/sentence.ts): і для нових уроків."""
-    return {'tiles': clean_tiles(sentence), 'orders': ORDERS.get(sentence, [])}
+def sentence_task(sentence: str, orders: list[str] | None = None) -> dict:
+    """exercises.task вправи «Складіть» (lib/sentence.ts). Порядки — з ORDERS; урок B1 дає їх сам, у своїх даних (orders)."""
+    return {'tiles': clean_tiles(sentence), 'orders': ORDERS.get(sentence, []) if orders is None else orders}
 
 
-def check_orders() -> list[str]:
+def check_orders(table: dict[str, list[str]] = ORDERS) -> list[str]:
     """Помилки даних: інші слова, повтор, забагато порядків, немає великої літери чи знака в кінці."""
     flat = lambda s: re.sub(r'[^\w]+', ' ', s.lower()).split()  # як normalizeSentence у lib/mistakes.ts
     problems = []
-    for main, orders in ORDERS.items():
+    for main, orders in table.items():
         if not 1 <= len(orders) <= 6:
             problems.append(f'«{main}»: порядків має бути 1–6')
         seen = [flat(main)]

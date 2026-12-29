@@ -114,6 +114,34 @@ def token_matches(tok: str, word: str) -> bool:
     return len(stem(tok)) >= 4 and word.startswith(stem(tok))
 
 
+# Закінчення для same_word(): леми й форм (normalize)
+_LEMMA_END = set('a o e i ti ci ati iti jeti eti ovati ivati avati an en ak nuti j lj ao io'.split()) | {''}
+_FORM_END = set('''
+a e i o u m s h ma mo te am as at im is it em es et om og oj ih ima ama eg uj ujem ujes uje ujemo ujete uju ajem aje aju
+la lo li le ao io eo ala alo ali ale ila ilo ili ile ela elo eli ele jela jelo jeli jele imo ite amo ate emo ete jem jes je jemo jete ju
+iji ija ije iju na no ni ne nu nog nom noj nih nim ovi ova ove ovima evi eva eve evima c ce ca ci cu cima ka ke ku ki kom gla glo gli gle gao
+zem zes ze zemo zu t n en ena eno eni ene an ana ano ani ane jen jena jeno jeni nuo nula nulo nuli nem nemo'''.split()) | {''}
+
+
+def same_word(tok: str, word: str) -> bool:
+    """Точніше за token_matches: спільна основа, а далі — лише закінчення. Для великого словника (B1: слова всіх уроків A0–A2),
+    де груба основа «впізнає» майже кожне нове слово (naći → nadoknada, podići → podmornica)."""
+    if tok == word or word in IRREGULAR and any(tok.startswith(x) and len(tok) - len(x) <= 4 for x in IRREGULAR[word]):
+        return True
+    if tok.startswith('naj') and len(tok) > 6 and same_word(tok[3:], word):
+        return True
+    if len(word) <= 3 or len(tok) <= 3:
+        return False
+    m = _FLEETING.match(word)
+    for w in (word, m.group(1) + m.group(2)) if m else (word,):       # potreban → potrebn(i), srpanj → srpnj(a)
+        k = 0
+        while k < min(len(tok), len(w)) and tok[k] == w[k]:
+            k += 1
+        if any(tok[i:] in _FORM_END and w[i:] in _LEMMA_END for i in range(k, 2, -1)):
+            return True
+    return False
+
+
 def load_snapshot(path: Path = SNAPSHOT) -> dict:
     """{lesson_id: {'seq': n, 'level': 'A1', 'words': [[лема, форма, …], …]}}"""
     return json.loads(path.read_text(encoding='utf-8'))
@@ -122,9 +150,10 @@ def load_snapshot(path: Path = SNAPSHOT) -> dict:
 class LessonWords:
     """Слова уроку й усі слова курсу до нього (для «знайоме»)."""
 
-    def __init__(self, snapshot: dict, lesson_id: str):
+    def __init__(self, snapshot: dict, lesson_id: str, same=token_matches):
         if lesson_id not in snapshot:
             raise KeyError(lesson_id)
+        self.same = same                                                              # B1 — same_word
         me = snapshot[lesson_id]
         self.lesson = [[tokens(v) for v in entry] for entry in me['words']]           # лема й форми — окремо
         self.known = {t for les in snapshot.values() if les['seq'] <= me['seq']
@@ -136,7 +165,7 @@ class LessonWords:
         for variants in self.lesson:
             for lt in variants:
                 lc = content(lt)
-                if lc and hc and all(any(token_matches(h, w) for h in hc) for w in lc):
+                if lc and hc and all(any(self.same(h, w) for h in hc) for w in lc):
                     return True
                 if not lc and lt and ' '.join(lt) in ' '.join(toks):                    # лема лише зі службових: kamo, iz
                     return True
@@ -144,7 +173,7 @@ class LessonWords:
 
     def unknown(self, hint: str) -> list[str]:
         skip = names(hint)
-        return [t for t in content(tokens(hint)) if t not in skip and not any(token_matches(t, w) for w in self.known)]
+        return [t for t in content(tokens(hint)) if t not in skip and not any(self.same(t, w) for w in self.known)]
 
 
 def classify(hint: str, lw: LessonWords) -> tuple[str, list[str]]:
@@ -218,6 +247,11 @@ def _selftest():
     e, n = check_hints('T', 'письмо', ['vratit ću', 'nažalost'], lw, {'nažalost': 'слово з діалогу уроку'})
     assert e == [] and n == [], (e, n)
     assert check_hints('T', 'переказ', [], lw) == ([], [])                  # підказок немає — не помилка
+    for tok, word in (('kucama', 'kuca'), ('pisem', 'pisati'), ('kupujem', 'kupovati'), ('potrebni', 'potreban'), ('srpnja', 'srpanj'),
+                      ('pomogli', 'pomoci'), ('najteze', 'teze'), ('nademo', 'naci'), ('prijateljima', 'prijatelj')):
+        assert same_word(tok, word), (tok, word)
+    for tok, word in (('nadoknada', 'naci'), ('podmornica', 'podici'), ('svemir', 'sve'), ('ledenjak', 'led'), ('predrasuda', 'predati')):
+        assert not same_word(tok, word), (tok, word)
     print('selftest OK')
 
 

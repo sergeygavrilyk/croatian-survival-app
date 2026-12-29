@@ -162,6 +162,10 @@ class CourseA2(Course):
         t = re.sub(r'\([^)]*\)', ' ', self.display_ua(word))
         return {x for x in fold_ua(t).replace(';', ' ').replace(',', ' ').split() if x not in self.STOP_A2}
 
+    def can_ask(self, key, kind: str, word: str) -> bool:
+        """Чи можна питати слово вправою цього виду (meaning / choose_hr / type); рівень може заборонити."""
+        return True
+
     def vocab_exercises(self, key) -> list[dict]:
         import random
         rng = random.Random(f'{self.seed_prefix}:{key}')
@@ -169,9 +173,9 @@ class CourseA2(Course):
         rng.shuffle(order)
         taken: set[str] = set()
 
-        def pick(cond):
+        def pick(kind, cond):
             for w in order:
-                if w.lower() not in taken and w.lower() not in self.no_vocab and cond(w):
+                if w.lower() not in taken and w.lower() not in self.no_vocab and cond(w) and self.can_ask(key, kind, w):
                     taken.add(w.lower())
                     return w
             return None
@@ -182,9 +186,9 @@ class CourseA2(Course):
                 + [('meaning', lambda w: True)] * n_meaning)
         picked = []
         for kind, cond in plan:
-            w = pick(cond)
+            w = pick(kind, cond)
             if w is None and kind != 'meaning':
-                kind, w = 'meaning', pick(lambda w: True)
+                kind, w = 'meaning', pick('meaning', lambda w: True)
             if w is None:
                 self.errors.append(f'{self.name(key)}: не вистачає слів для вправи {kind}')
                 continue
@@ -227,13 +231,19 @@ class CourseA2(Course):
         sentence = L['listen']
         out.append(dict(type='listening', question='Прослухайте і складіть фразу', answer=sentence,
                         options=shuffled(sentence.split(' '), f'l{key}:{sentence}'), skill='listening'))
-        t = listening_task(L)
-        out.append(dict(type='listening_dialogue', question=LISTEN_Q[t['kind']], answer=listening_answer(t)[:500], options=None,
-                        skill='listening', task=t))
+        out.append(self.listening_exercise(key))
         for ua, hr in L['speak']:
             out.append(dict(type='speaking', question=ua, answer=hr, options=None, skill='speaking'))
         self._ex_cache[key] = out
         return out
+
+    def listening_exercise(self, key) -> dict:
+        t = listening_task(self.lessons[key])
+        return dict(type='listening_dialogue', question=LISTEN_Q[t['kind']], answer=listening_answer(t)[:500], options=None,
+                    skill='listening', task=t)
+
+    def listening_errors(self, key) -> list[str]:
+        return check_listening(listening_task(self.lessons[key]), key[0], self.SHORT_FROM, self.level)
 
     def validate_lesson(self, key):
         L = self.lessons[key]
@@ -293,7 +303,7 @@ class CourseA2(Course):
         for ua, hr in L['speak']:
             self.check_ua(ua, w + '.speak')
             self.check_hr(hr, w + '.speak')
-        self.errors += [f'{w}.listening: {e}' for e in check_listening(listening_task(L), key[0], self.SHORT_FROM, self.level)]
+        self.errors += [f'{w}.listening: {e}' for e in self.listening_errors(key)]
 
 
 def listening_task(L: dict) -> dict:
