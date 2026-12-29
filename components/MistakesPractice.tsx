@@ -29,6 +29,8 @@ export interface MistakeItem {
   id: string;
   original: string;
   corrected: string;
+  /** Слова правильної відповіді для плиток, без підказок; у збережених раніше сторінках немає */
+  tiles?: string[];
   explanation: string | null;
   /** Звідки помилка: roleplay — рольова гра, exercise — вправа «Типові помилки» */
   source?: string | null;
@@ -43,7 +45,7 @@ type Result = SentenceVerdict | 'gave_up';
 
 /** Плитки перемішуються з seed сторінки — однаково на сервері й у браузері (інакше помилка React #418). */
 function buildTiles(item: MistakeItem, seed: string): Tile[] {
-  const words = [...answerTiles(item.corrected), ...distractorTiles(item.original, item.corrected)];
+  const words = [...(item.tiles ?? answerTiles(item.corrected)), ...distractorTiles(item.original, item.corrected)];
   return shuffleTiles(words.map((text, i) => ({ key: `${i}:${text}`, text })), seededRandom(`${seed}:${item.id}`));
 }
 

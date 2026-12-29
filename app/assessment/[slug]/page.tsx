@@ -9,9 +9,16 @@ import { getSessionUser } from '@/lib/session-user';
 import AdultLocked from '@/components/AdultLocked';
 import { readAdultContent } from '@/lib/adult-content';
 import { isVisibleTrack } from '@/lib/module-track';
+import { tileWords } from '@/lib/tile-words';
 
 export const metadata = { title: 'Перевірка знань · Croatia survival' };
 export const dynamic = 'force-dynamic';
+
+/** «Складіть»: плитки без великої літери й крапки — вони видавали перше й останнє слово. */
+function itemOptions(type: string, raw: unknown): string[] {
+  const options = Array.isArray(raw) ? raw.map(String) : [];
+  return type === 'sentence_builder' ? tileWords(options) : options;
+}
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -67,7 +74,7 @@ export default async function AssessmentPage({ params }: Params) {
       item_type: i.item_type as string,
       prompt_ua: i.prompt_ua as string,
       prompt_hr: (i.prompt_hr as string | null) ?? null,
-      options: Array.isArray(i.options) ? (i.options as unknown[]).map(String) : [],
+      options: itemOptions(i.item_type as string, i.options),
       audio_hr: (i.audio_hr as string | null) ?? null,
       passage_hr: (i.passage_hr as string | null) ?? null,
     }));
