@@ -1,6 +1,7 @@
 import { expect, test as base } from '@playwright/test';
 import { HAS_USER } from './env';
 import { slowCpu } from './perf';
+import { readBuiltJs } from '../scripts/dev/js-build';
 
 /**
  * Smoke — без входу й без бази: працює і в CI (підставні адреси Supabase), і на комп'ютері власника.
@@ -225,4 +226,30 @@ test('/api/health: база не відповідає (підставна адр
   expect(res.status()).toBe(503);
   expect(await res.json()).toEqual({ status: 'error' });
   expect(res.headers()['cache-control']).toContain('no-store');
+});
+
+test('вага сторінок: перевірка рахує саме ті файли, які завантажує браузер', async ({ browser, baseURL }) => {
+  test.skip(Boolean(process.env.E2E_BASE_URL), 'Чужий сервер — збірка в .next може бути не його');
+  const { pages } = readBuiltJs('.next');
+  // «Вхід» — проста сторінка; у «Піснях» спільний Link лежить у файлі сусідньої сторінки «Ситуації»
+  for (const path of ['/login', '/situations/songs']) {
+    const counted = pages.find((p) => p.page === path)!;
+    const context = await browser.newContext({ baseURL, serviceWorkers: 'block' });
+    const page = await context.newPage();
+    // Наступні сторінки застосунок готує наперед — їхній код не цієї сторінки
+    await page.route((url) => url.searchParams.has('_rsc'), (route) => route.abort());
+    const loaded = new Set<string>();
+    page.on('request', (request) => {
+      const file = decodeURIComponent(request.url()).match(/\/_next\/(static\/chunks\/[^?]+\.js)/)?.[1];
+      if (file && request.resourceType() === 'script') loaded.add(file);
+    });
+    await page.goto(path, { waitUntil: 'load' });
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+    const hint = 'формат збірки Next.js міг змінитися — lib/js-budget.ts';
+    await expect.poll(() => counted.first.filter((f) => !loaded.has(f)), `${path}: пораховано, але не завантажено; ${hint}`).toEqual([]);
+    const known = new Set([...counted.first, ...counted.later]);
+    expect([...loaded].filter((f) => !known.has(f)), `${path}: завантажено, але не пораховано; ${hint}`).toEqual([]);
+    await context.close();
+  }
 });
