@@ -970,11 +970,14 @@ test('словник: слова немає — далматинець з луп
   await expect(page.getByRole('button', { name: 'Прослухати', exact: true })).toBeVisible();
 });
 
-test('теми A0 — малюнками, а не емодзі; усі файли завантажено', async ({ page }) => {
-  await page.goto('/lessons?level=A0');
-  const art = page.locator('main img[src^="/topics/"]');
-  await expect(art).toHaveCount(14); // модулі A0.1–A0.14
-  await expect.poll(() => art.evaluateAll((all) => all.every((img) => (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
+test('теми A0–A2 — малюнками, а не емодзі; усі файли завантажено', async ({ page }) => {
+  // модулі рівня (A0.12–A0.14 і A2.15 — поза рівнем) і кубок фінальної перевірки
+  for (const [level, count] of [['A0', 15], ['A1', 14], ['A2', 16]] as const) {
+    await page.goto(`/lessons?level=${level}`);
+    const art = page.locator('main img[src^="/topics/"]');
+    await expect(art, level).toHaveCount(count);
+    await expect.poll(() => art.evaluateAll((all) => all.every((img) => (img as HTMLImageElement).naturalWidth > 0)), level).toBe(true);
+  }
 });
 
 test('словник: позначка категорії на картці й фільтр «Категорія»', async ({ page }) => {
