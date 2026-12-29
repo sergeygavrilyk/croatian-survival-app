@@ -9,7 +9,7 @@
  *   - зміст не пройшов перевірку → `rejected`; збій бази → `retry` (телефон спробує пізніше).
  * Дії застосовуються по черзі, у тому порядку, як людина вчилася (за часом дії).
  */
-import { isOfflineOpKind, isUuidValue, QUEUE_MAX_AGE_MS, SYNC_BATCH_SIZE, type OfflineOpKind } from './offline-queue.ts';
+import { isJournaledKind, isOfflineOpKind, isUuidValue, QUEUE_MAX_AGE_MS, SYNC_BATCH_SIZE, type JournaledOpKind, type OfflineOpKind } from './offline-queue.ts';
 import { isEventName, type EventName, type EventProps } from './analytics.ts';
 
 export type SyncStatus = 'ok' | 'duplicate' | 'rejected' | 'retry' | 'foreign';
@@ -54,7 +54,9 @@ export type ValidOp =
   /** Оцінка картки тренажера («Знаю» / «Не знаю», «Написати») — етап 2 */
   | { kind: 'srs_rating'; target: 'lexeme'; lexemeId: string; rating: 0 | 1; responseTimeMs?: number }
   /** Відповідь у «Помилках» («Виправте помилку») — етап 2 */
-  | { kind: 'srs_rating'; target: 'mistake'; errorId: string; correct: boolean; durationMs?: number };
+  | { kind: 'srs_rating'; target: 'mistake'; errorId: string; correct: boolean; durationMs?: number }
+  /** Готовий «Лист по кроках»: номер дії стає id рядка writing_attempts */
+  | { kind: 'letter_written'; exerciseId: string; lessonId: string | null; steps: string[]; outcome: 'correct' | 'wrong' | 'skipped' };
 
 const optText = (v: unknown, max: number): string | undefined =>
   typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined;
@@ -111,6 +113,13 @@ export function parseOpPayload(kind: OfflineOpKind, payload: unknown): ValidOp |
       }
       return null;
     }
+    case 'letter_written': {
+      const { exercise_id: exerciseId, lesson_id: lessonId, steps, outcome } = p;
+      if (!isUuidValue(exerciseId) || (outcome !== 'correct' && outcome !== 'wrong' && outcome !== 'skipped')) return null;
+      // довжину тексту й кількість кроків обрізає запис (lib/writing-repo-supabase.ts), як і онлайн
+      if (!Array.isArray(steps) || !steps.every((s) => typeof s === 'string') || !steps.some((s) => s.trim())) return null;
+      return { kind, exerciseId, lessonId: isUuidValue(lessonId) ? lessonId : null, steps, outcome };
+    }
     default:
       return null;
   }
@@ -123,10 +132,10 @@ export interface SyncDeps {
   now: Date;
   /** Які з цих номерів сервер уже приймав (журнал client_ops) */
   knownOpIds(opIds: string[]): Promise<Set<string>>;
-  /** Застосувати дію з часом `at` (та сама логіка, що й онлайн) */
-  apply(op: ValidOp, at: Date): Promise<ApplyOutcome>;
+  /** Застосувати дію з часом `at` (та сама логіка, що й онлайн); `opId` — id рядка для дій без журналу */
+  apply(op: ValidOp, at: Date, opId: string): Promise<ApplyOutcome>;
   /** Записати номер прийнятої дії (журнал client_ops); збій запису не скасовує дію */
-  record(opId: string, kind: OfflineOpKind, at: Date): Promise<void>;
+  record(opId: string, kind: JournaledOpKind, at: Date): Promise<void>;
   log?: (message: string, error: unknown) => void;
 }
 
@@ -199,14 +208,14 @@ export async function syncOps(input: unknown, deps: SyncDeps): Promise<SyncResul
     }
     let outcome: ApplyOutcome;
     try {
-      outcome = await deps.apply(p.op, p.at);
+      outcome = await deps.apply(p.op, p.at, p.opId);
     } catch (error) {
       log(`syncOps: збій дії ${p.kind}:`, error);
       outcome = { status: 'retry', reason: 'apply' };
     }
     if (outcome.status === 'ok') {
       try {
-        await deps.record(p.opId, p.kind, p.at);
+        if (isJournaledKind(p.kind)) await deps.record(p.opId, p.kind, p.at);
       } catch (error) {
         log('syncOps: не вдалося записати номер дії в client_ops:', error);
       }

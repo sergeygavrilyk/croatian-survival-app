@@ -13,9 +13,15 @@
 import type { KeyValueStorage } from './offline-copy.ts';
 import { phoneSaved } from './phone-signal.ts';
 
-/** Види дій. Мають збігатися з CHECK у міграції M28 (public.client_ops). `srs_rating` — етап 2. */
+/** Види дій із журналом номерів. Мають збігатися з CHECK у міграції M28 (public.client_ops). `srs_rating` — етап 2. */
 export const OFFLINE_OP_KINDS = ['lesson_completed', 'reading_completed', 'word_saved', 'event', 'srs_rating'] as const;
-export type OfflineOpKind = (typeof OFFLINE_OP_KINDS)[number];
+export type JournaledOpKind = (typeof OFFLINE_OP_KINDS)[number];
+/**
+ * Дії, які додають у базу власний рядок з id = op_id: повтор відсіває сам рядок, тож у журнал client_ops вони не йдуть.
+ * `letter_written` — «Лист по кроках» → writing_attempts (lib/letter-save-client.ts).
+ */
+export const ROW_OP_KINDS = ['letter_written'] as const;
+export type OfflineOpKind = JournaledOpKind | (typeof ROW_OP_KINDS)[number];
 
 /** Скільки дій тримаємо (рішення 2026-11-16: ≤ 200). Коли більше — першими відкидаємо найстаріші події. */
 export const QUEUE_MAX_OPS = 200;
@@ -53,6 +59,11 @@ export function isUuidValue(value: unknown): value is string {
 }
 
 export function isOfflineOpKind(value: unknown): value is OfflineOpKind {
+  return isJournaledKind(value) || (typeof value === 'string' && (ROW_OP_KINDS as readonly string[]).includes(value));
+}
+
+/** Чи записує сервер номер цієї дії в client_ops. */
+export function isJournaledKind(value: unknown): value is JournaledOpKind {
   return typeof value === 'string' && (OFFLINE_OP_KINDS as readonly string[]).includes(value);
 }
 

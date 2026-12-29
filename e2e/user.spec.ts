@@ -312,6 +312,28 @@ test('«Виправте помилку»: не те слово — підказ
   await expect(page.getByText('Виправте помилку: зараховано')).toBeVisible();
 });
 
+test('файл вправи не завантажився — вправу можна пропустити, сторінка не падає', async ({ browser, page: signedIn }) => {
+  // без service worker: він узяв би файл зі збереженого
+  const context = await browser.newContext({ storageState: await signedIn.context().storageState(), serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    let blocked = 0;
+    await page.route('**/_next/static/chunks/**', async (route) => {
+      const response = await route.fetch();
+      if (!(await response.text()).includes('Речення з помилкою')) return route.fulfill({ response });
+      blocked += 1;
+      return route.abort();
+    });
+    await openSample(page, 0);
+    await expect(page.getByText('Не вдалося відкрити вправу. Її можна пропустити — це не помилка.')).toBeVisible();
+    expect(blocked).toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Пропустити', exact: true }).click();
+    await expect(page.getByText('Виправте помилку: пропущено')).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
 test('довге слухання: спершу запитання, відповіді своїми словами, потім текст і переклад', async ({ page }) => {
   // звук — коротка тиша: перевіряємо екран, а не озвучення (і не витрачаємо денний ліміт)
   await page.route('**/api/tts?**', (route) => route.fulfill({ contentType: 'audio/wav', body: silence() }));

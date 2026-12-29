@@ -42,7 +42,6 @@ const ACTIONS_WITH_QUERIES = [
   'app/actions/roleplay.ts',
   'app/actions/speaking.ts',
   'app/actions/translate.ts',
-  'app/actions/writing.ts',
 ];
 
 const QUERY = /(?<!\bArray)\s*\.(from|rpc)\(\s*['"`]/;
