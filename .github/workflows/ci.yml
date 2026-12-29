@@ -255,11 +255,12 @@ jobs:
     if: github.event_name != 'push' || contains(github.event.head_commit.message, '/dependabot/') || github.event.head_commit.author.name == 'dependabot[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    # Один тестовий акаунт — запуски по черзі, не паралельно. PR від Dependabot тест із входом не запускають, тож у спільну
-    # чергу не стають: у ній чекає лише один запуск, решту GitHub скасовує (так 2026-12-07 заблокувались #70 і #71)
+    # Один тестовий акаунт — запуски по черзі, не паралельно. queue: max — чекають усі (до 100): без нього чекає лише один,
+    # а попередній GitHub скасовує (так 2026-12-29 двічі з #206). PR від Dependabot тест із входом не запускають, тож у чергу не стають
     concurrency:
       group: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && format('e2e-dependabot-{0}', github.ref) || 'e2e-test-account' }}
       cancel-in-progress: false
+      queue: max
     env:
       # Справжні адреси Supabase (перекривають підставні вище): NEXT_PUBLIC_* вшиваються в збірку
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
