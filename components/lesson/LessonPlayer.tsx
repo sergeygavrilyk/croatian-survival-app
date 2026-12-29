@@ -41,6 +41,8 @@ import {
 } from '@/lib/lesson-flow';
 import { countUk, pluralUk } from '@/lib/format';
 import { trainedInLesson, type TrainedRow } from '@/lib/lesson-result';
+import ReportButton from '@/components/report/ReportButton';
+import { aboutExercise, lineItems, wordLabel, type ReportAbout } from '@/lib/report-about';
 import { answerStreakNote, lessonCelebration } from '@/lib/celebration';
 import { levelStyle, moduleIcon, moduleLabel, type LevelStyle } from '@/lib/levels';
 import type { CompleteLessonResult } from '@/lib/learning';
@@ -183,6 +185,7 @@ export default function LessonPlayer({
     if (chosenStage === null || chosenStage === 'intro') return;
     saveLessonPlace(browserStorage(), currentUserId(), lesson.id, { stage: chosenStage, scene, practice, streak }, nowMs());
   }, [chosenStage, scene, practice, streak, lesson.id]);
+  const givenRef = useRef<string | null>(null); // що людина відповіла в цій вправі — для повідомлення про помилку
   const [round, setRound] = useState(0); // щоб скинути стан вправи, коли та сама повертається
   const exerciseStartRef = useRef(0); // ставимо на початку вправ (ефект нижче) і після кожної вправи
   useEffect(() => {
@@ -198,7 +201,11 @@ export default function LessonPlayer({
     understood: new Set<string>(),
     finished: false,
   });
+  const rememberGiven = (given: string) => {
+    givenRef.current = given;
+  };
   const recordSpeech = (exerciseId: string, attempt: LessonSpeechAttempt) => {
+    if (attempt.transcripts[0]) rememberGiven(attempt.transcripts[0]);
     const s = speechRef.current;
     if (!s.session) {
       s.startedAt = nowMs();
@@ -327,6 +334,21 @@ export default function LessonPlayer({
         ? `Слова ${portionFrom + 1}–${portionFrom + portion.length} з ${words.length}`
         : null;
 
+  /** «Повідомити про помилку»: про що — за тим, що зараз на екрані */
+  const reportAbout = (): ReportAbout => {
+    const about = { lessonId: lesson.id, context: { title: lesson.title_ua } };
+    const given = givenRef.current;
+    const question = wordCheck ? wordCheck.questions[wordCheck.at] : stage === 'practice' ? byId.get(practice.queue[0]) : undefined;
+    if (question) return aboutExercise(question, given, lesson.title_ua, lesson.id);
+    if (stage === 'words') return { ...about, target: 'word', items: (portion ?? words).map((w) => ({ id: w.id, label: wordLabel(w.hr_text, w.ua_translation) })) };
+    if (stage === 'dialogue') {
+      const d = dialogues[Math.min(scene, dialogues.length - 1)];
+      return { ...about, target: 'dialogue', id: d.id, items: lineItems(d.lines) };
+    }
+    if (stage === 'grammar') return { ...about, target: 'grammar', items: grammar.flatMap((t) => t.rules.map((r) => ({ id: r.id, label: r.title_ua }))) };
+    return { ...about, target: 'text', id: stage === 'story' ? story?.id : null };
+  };
+
   const header = (width: keyof typeof STEP_WIDTH) => (
     <header className="sticky top-0 z-10 border-b border-line bg-canvas pt-[env(safe-area-inset-top)]">
       <div className={cn('mx-auto flex items-center gap-2 px-2 py-2', STEP_WIDTH[width])}>
@@ -334,13 +356,14 @@ export default function LessonPlayer({
           <X className="size-5" aria-hidden="true" />
         </IconButton>
         <ProgressBar value={progressValue} label="Прогрес уроку" className="flex-1" barClassName={lv.bar} />
-        <span className={cn('min-w-24 shrink-0 pr-2 text-right text-caption md:pr-0', whereNow && 'font-semibold', lv.ink)}>
+        <span className={cn('min-w-24 shrink-0 text-right text-caption', whereNow && 'font-semibold', lv.ink)}>
           {whereNow ?? (
             <>
               <span aria-hidden="true">{STAGE_EMOJI[stage]}</span> {STAGE_LABEL[stage]}
             </>
           )}
         </span>
+        <ReportButton about={reportAbout} className="-ml-1 md:-mr-3" />
       </div>
     </header>
   );
@@ -459,6 +482,7 @@ export default function LessonPlayer({
   if (stage === 'words' && wordCheck && question) {
     const onAnswered = (outcome: PracticeOutcome) => {
       if (isDoubleTap(steppedAtRef.current, nowMs())) return;
+      givenRef.current = null;
       const { lexeme_id: id } = question;
       track('exercise_completed', {
         lesson_id: lesson.id,
@@ -480,7 +504,7 @@ export default function LessonPlayer({
     };
     return shell(
       <ActionSlot value={actionSlot}>
-        <LessonExercise key={question.id} exercise={question} retry={false} repeats={false} glossary={words} onNext={onAnswered} />
+        <LessonExercise key={question.id} exercise={question} retry={false} repeats={false} glossary={words} lessonId={lesson.id} onNext={onAnswered} onGiven={rememberGiven} />
       </ActionSlot>,
       'actions',
     );
@@ -616,6 +640,7 @@ export default function LessonPlayer({
         ...(details ?? {}),
       });
       exerciseStartRef.current = nowMs();
+      givenRef.current = null;
       setStreak((n) => (outcome === 'correct' ? n + 1 : 0));
       const after = answerCurrent(practice, outcome, !NO_RETRY_TYPES.has(current.exercise_type));
       setPractice(after);
@@ -645,11 +670,16 @@ export default function LessonPlayer({
               </p>
             )
           }
+          lessonId={lesson.id}
           onNext={onNext}
+          onGiven={rememberGiven}
           onSpeechAttempt={current.exercise_type === 'speaking' ? (attempt) => recordSpeech(current.id, attempt) : undefined}
           onWritingAttempt={
             isWritingType(current.exercise_type)
-              ? (a) => void saveWriting({ exerciseId: current.id, lessonId: lesson.id, text: a.text, outcome: a.outcome, inputMode: a.inputMode })
+              ? (a) => {
+                  rememberGiven(a.text);
+                  void saveWriting({ exerciseId: current.id, lessonId: lesson.id, text: a.text, outcome: a.outcome, inputMode: a.inputMode });
+                }
               : undefined
           }
           onLetterAttempt={

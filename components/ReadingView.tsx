@@ -11,6 +11,7 @@ import GlossaryText from '@/components/reading/GlossaryText';
 import StoryPeople from '@/components/story/StoryPeople';
 import StoryPictureCard from '@/components/story/StoryPictureCard';
 import SessionDone from '@/components/ui/SessionDone';
+import ReportButton from '@/components/report/ReportButton';
 import { levelStyle } from '@/lib/levels';
 import { track } from '@/lib/analytics-client';
 import {
@@ -113,7 +114,22 @@ export default function ReadingView({
 
   return (
     <>
-      <PageHeader title={text.title_ua} backHref={listHref} closeMode wide />
+      <PageHeader
+        title={text.title_ua}
+        backHref={listHref}
+        closeMode
+        wide
+        action={
+          <ReportButton
+            about={{
+              target: 'text',
+              id: text.id,
+              context: { title: text.title_ua },
+              items: text.questions.map((q, i) => ({ label: q.question_ua, context: { answer: q.answer, given: answers[i] ?? undefined } })),
+            }}
+          />
+        }
+      />
       {/* Комп'ютер (від 1120 px): текст ліворуч лишається на місці (довгий — гортається сам), запитання — праворуч */}
       <main
         className={cn(

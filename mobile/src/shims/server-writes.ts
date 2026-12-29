@@ -4,3 +4,6 @@ function serverOnly(): never {
 }
 
 export { serverOnly as serverWriter, serverOnly as readGradingItems };
+
+/** Лист адміністраторові надсилає лише сервер сайту; саме повідомлення в базі, тож у /admin/reports його видно. */
+export function alertNewReport(): void {}

@@ -14,6 +14,7 @@ import { MASCOT_SCENES } from '@/lib/mascot';
 import FeedbackBanner from '@/components/ui/FeedbackBanner';
 import ProgressBar from '@/components/ui/ProgressBar';
 import SessionDone from '@/components/ui/SessionDone';
+import ReportButton from '@/components/report/ReportButton';
 import { rateMistake } from '@/app/actions/mistakes';
 import { track } from '@/lib/analytics-client';
 import {
@@ -218,6 +219,10 @@ export default function MistakesPractice({
       <div className="flex items-center gap-3">
         <ProgressBar value={index} max={items.length} label="Прогрес повторення помилок" className="flex-1" />
         <span className="font-heading text-label tabular-nums text-ink-muted">{index + 1} / {items.length}</span>
+        <ReportButton
+          about={{ target: 'mistake', id: item.id, context: { shown: item.original, answer: item.corrected, given: result === null ? undefined : answer } }}
+          className="-mr-3"
+        />
       </div>
 
       <Card className="flex flex-col gap-3">

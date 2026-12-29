@@ -19,7 +19,9 @@ import SessionDone from '@/components/ui/SessionDone';
 import TopicIcon from '@/components/ui/TopicIcon';
 import SpeakingPractice from '@/components/SpeakingPractice';
 import { DialoguePane, DialogueTitles, dialogueRowId, type SituationDialogue } from '@/components/SituationDialogues';
+import ReportButton from '@/components/report/ReportButton';
 import { track } from '@/lib/analytics-client';
+import { wordLabel } from '@/lib/report-about';
 import type { DialogueTurn } from '@/lib/dialogue-lines';
 import { countUk } from '@/lib/format';
 import { levelStyle } from '@/lib/levels';
@@ -170,7 +172,23 @@ export default function SituationView({
     // Позначка копії «лише фрази» (§76): після оновлення застосунку її оновлюємо так само, без діалогів (lib/offline-refresh.ts)
     <div className="min-h-screen pb-28 lg:pb-10" data-offline-copy={dialoguesOnline > 0 ? OFFLINE_COPY_PHRASES : undefined}>
       {opened && <PageHeader title={opened.title_ua || opened.title_hr || 'Діалог'} wrapTitle onBack={closeDialogue} className="wide:hidden" />}
-      <PageHeader title={situation.label} backHref="/situations" wide className={opened ? 'hidden wide:block' : undefined}>
+      <PageHeader
+        title={situation.label}
+        backHref="/situations"
+        wide
+        className={opened ? 'hidden wide:block' : undefined}
+        action={
+          activeTab === 'phrases' && (
+            <ReportButton
+              about={() => ({
+                target: 'phrase',
+                context: { title: situation.label },
+                items: visiblePhrases.map((p) => ({ id: p.id, label: wordLabel(p.text_hr, p.ukrainian_translation) })),
+              })}
+            />
+          )
+        }
+      >
         <div role="tablist" aria-label="Розділи ситуації" className="grid grid-cols-2 gap-1 rounded-control bg-surface-muted p-1">
           {tabs.map((t) => (
             <button

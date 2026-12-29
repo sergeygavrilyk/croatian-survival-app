@@ -14,6 +14,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import AssessmentIntroView from '@/components/AssessmentIntroView';
 import { AREA_ICONS } from '@/components/assessment-icons';
 import { submitAssessment, type AssessmentResultView } from '@/app/actions/assessment';
+import ReportButton from '@/components/report/ReportButton';
 import { track } from '@/lib/analytics-client';
 import { AREA_LABELS, type Area, type ItemResponse } from '@/lib/assessment';
 import type { AssessmentIntro } from '@/lib/assessment-intro';
@@ -272,9 +273,16 @@ export default function AssessmentPlayer(props: {
 
   const item = items[index];
   const Icon = AREA_ICONS[item.area];
+  // Завдання «на слух»: що там сказано, у повідомленні не показуємо
+  const asked = item.skill === 'listening' ? item.prompt_ua : [item.prompt_ua, item.prompt_hr].filter(Boolean).join(' ');
   return (
     <div className="min-h-screen pb-10">
-      <PageHeader title={title} backHref={backHref} closeMode>
+      <PageHeader
+        title={title}
+        backHref={backHref}
+        closeMode
+        action={<ReportButton about={{ target: 'assessment', id: item.id, context: { title, shown: asked } }} />}
+      >
         <div className="flex items-center gap-3">
           <ProgressBar value={index} max={items.length} label="Прогрес тесту" className="flex-1" barClassName={lv.bar} />
           <span className={cn('text-caption tabular-nums', lv.ink)}>

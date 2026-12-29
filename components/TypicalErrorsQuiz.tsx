@@ -9,6 +9,7 @@ import FeedbackBanner from '@/components/ui/FeedbackBanner';
 import ProgressBar from '@/components/ui/ProgressBar';
 import SessionDone from '@/components/ui/SessionDone';
 import TypicalErrorExplanation from '@/components/TypicalErrorExplanation';
+import ReportButton from '@/components/report/ReportButton';
 import { answerTypicalError } from '@/app/actions/interference';
 import { track } from '@/lib/analytics-client';
 import {
@@ -153,6 +154,10 @@ export default function TypicalErrorsQuiz({
         <span className="font-heading text-label tabular-nums text-ink-muted">
           {index + 1} з {session.length}
         </span>
+        <ReportButton
+          about={{ target: 'exercise', id: item.id, context: { title: 'Типові помилки', shown: options.map((o) => o.text).join(' / '), answer: item.correct_text } }}
+          className="-mr-3"
+        />
       </div>
 
       <div>

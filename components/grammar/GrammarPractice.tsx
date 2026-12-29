@@ -7,6 +7,8 @@ import ProgressBar from '@/components/ui/ProgressBar';
 import SessionDone from '@/components/ui/SessionDone';
 import { track } from '@/lib/analytics-client';
 import { answerCurrent, isRetry, practiceShare, practiceStep, startPractice, type PracticeOutcome } from '@/lib/lesson-flow';
+import ReportButton from '@/components/report/ReportButton';
+import { aboutExercise } from '@/lib/report-about';
 import { levelStyle } from '@/lib/levels';
 import type { PracticeExercise } from '@/lib/grammar';
 import { cn } from '@/lib/ui';
@@ -41,6 +43,7 @@ export default function GrammarPractice({
   const [round, setRound] = useState(0);
   const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
   const startRef = useRef(0);
+  const givenRef = useRef<string | null>(null); // відповідь у цій вправі — для повідомлення про помилку
   const sessionStartRef = useRef(0);
 
   useEffect(() => {
@@ -62,6 +65,9 @@ export default function GrammarPractice({
 
   const retry = isRetry(practice);
   const step = practiceStep(practice);
+  const rememberGiven = (given: string) => {
+    givenRef.current = given;
+  };
   const onNext = (outcome: PracticeOutcome, verdict?: string) => {
     const now = Date.now();
     track('exercise_completed', {
@@ -77,6 +83,7 @@ export default function GrammarPractice({
       ...(verdict ? { verdict } : {}),
     });
     startRef.current = now;
+    givenRef.current = null;
     const after = answerCurrent(practice, outcome);
     setPractice(after);
     setRound((r) => r + 1);
@@ -101,9 +108,10 @@ export default function GrammarPractice({
           {step.retry ? 'Повтор' : 'Вправа'} {step.number} з {step.of}
         </p>
         <ProgressBar value={Math.round(practiceShare(practice) * 100)} label="Пройдено вправ" barClassName={lv.bar} className="flex-1" />
+        <ReportButton about={() => aboutExercise(current, givenRef.current)} className="-mr-3" />
       </div>
       <ActionSlot value={actionSlot}>
-        <LessonExercise key={`${current.id}:${round}`} exercise={current} retry={retry} onNext={onNext} />
+        <LessonExercise key={`${current.id}:${round}`} exercise={current} retry={retry} onNext={onNext} onGiven={rememberGiven} />
       </ActionSlot>
       <ActionFooter fixed slotRef={setActionSlot} className="max-w-2xl px-5" />
     </div>

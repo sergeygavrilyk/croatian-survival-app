@@ -27,6 +27,8 @@ import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
 import Hr from '@/components/ui/Hr';
 import IconButton from '@/components/ui/IconButton';
+import ReportButton from '@/components/report/ReportButton';
+import { wordLabel } from '@/lib/report-about';
 import LevelBadge from '@/components/ui/LevelBadge';
 import MascotScene from '@/components/ui/MascotScene';
 import Skeleton from '@/components/ui/Skeleton';
@@ -648,7 +650,7 @@ function WordSheet({ onClose, children }: { onClose: () => void; children: React
         role="dialog"
         aria-modal="true"
         aria-labelledby={WORD_TITLE_ID}
-        className="relative w-full max-w-2xl rounded-t-hero border border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-md animate-fade-in-up"
+        className="relative max-h-[85dvh] w-full max-w-2xl overflow-y-auto rounded-t-hero border border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-md animate-fade-in-up"
       >
         {children}
       </div>
@@ -751,6 +753,12 @@ function WordCard({
           </>
         )}
       </div>
+      <ReportButton
+        key={word.id}
+        about={{ target: 'word', id: word.id, context: { shown: wordLabel(word.lemma, word.translation) } }}
+        text="Повідомити про помилку"
+        className="mt-2 -ml-3 text-ink-muted"
+      />
     </>
   );
 }

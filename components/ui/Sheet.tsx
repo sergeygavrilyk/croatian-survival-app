@@ -4,13 +4,24 @@ import { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import IconButton from './IconButton';
 
-const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
 /**
  * Панель знизу для вибору (рівень у тренажері, фільтри словника): затемнення, назва, «×».
  * Закривають «×», Escape і дотик повз панель. Фокус — у панелі, після закриття повертається туди, де був (§98).
  */
-export default function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+export default function Sheet({
+  title,
+  onClose,
+  bottom = 0,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  /** Скільки пікселів знизу закрила клавіатура (utils/use-keyboard-inset.ts) — панель стоїть над нею */
+  bottom?: number;
+  children: React.ReactNode;
+}) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -40,7 +51,7 @@ export default function Sheet({ title, onClose, children }: { title: string; onC
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center" style={bottom > 0 ? { bottom } : undefined}>
       <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-ink/40" />
       <div
         ref={panelRef}
@@ -48,7 +59,7 @@ export default function Sheet({ title, onClose, children }: { title: string; onC
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative flex max-h-[85dvh] w-full max-w-2xl animate-fade-in-up flex-col gap-4 overflow-y-auto rounded-t-hero bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-md outline-none"
+        className="relative flex max-h-[min(85dvh,100%)] w-full max-w-2xl animate-fade-in-up flex-col gap-4 overflow-y-auto rounded-t-hero bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-md outline-none"
       >
         <div className="flex items-center justify-between gap-3">
           <h2 id={titleId} className="font-heading text-h2">

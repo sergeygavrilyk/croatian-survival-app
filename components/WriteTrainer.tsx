@@ -6,6 +6,8 @@ import { speakCroatian } from '@/utils/speech';
 import { checkTypedAnswer, maskExample, type AnswerCheck } from '@/lib/answer';
 import type { WordTheme } from '@/lib/word-theme';
 import { cn } from '@/lib/ui';
+import ReportButton from '@/components/report/ReportButton';
+import { wordLabel } from '@/lib/report-about';
 import AudioButton from '@/components/ui/AudioButton';
 import Button, { buttonClasses } from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
@@ -122,7 +124,21 @@ export default function WriteTrainer({ cards, onAnswer, onStep, onFinishSession,
             <p className="text-label text-ink-muted">Як це хорватською?</p>
             {card.theme && <p className="truncate text-caption text-ink-subtle">{card.theme.title}</p>}
           </div>
-          {card.level && <LevelBadge level={card.level} />}
+          {/* Найвужчий екран: поруч із прапорцем позначка не вміщується; рівень видно за кольором плитки */}
+          {card.level && (
+            <span className="shrink-0 max-[22rem]:hidden">
+              <LevelBadge level={card.level} />
+            </span>
+          )}
+          <ReportButton
+            about={{
+              target: 'word',
+              id: card.id,
+              // До відповіді саме слово не показуємо: інакше панель підказала б його
+              context: { shown: result ? wordLabel(card.hr_text, card.ua_translation) : card.ua_translation, answer: card.hr_text, given: value || undefined },
+            }}
+            className="-mr-2"
+          />
         </div>
 
         <div className="text-center">

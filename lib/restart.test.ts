@@ -50,6 +50,7 @@ test('офлайн-черга: дії до «Почати з початку» н
   assert.equal(droppedByRestart({ kind: 'srs_rating' }, before, all), true);
   assert.equal(droppedByRestart({ kind: 'lesson_completed', level: 'A0' }, after, all), false);
   assert.equal(droppedByRestart({ kind: 'event' }, before, all), false);
+  assert.equal(droppedByRestart({ kind: 'content_report' }, before, all), false);
   assert.equal(droppedByRestart({ kind: 'lesson_completed', level: 'A1' }, before, a1), true);
   assert.equal(droppedByRestart({ kind: 'lesson_completed', level: 'A0' }, before, a1), false);
   assert.equal(droppedByRestart({ kind: 'word_saved' }, before, a1), false);

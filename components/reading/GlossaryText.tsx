@@ -8,6 +8,8 @@ import Card from '@/components/ui/Card';
 import Hr from '@/components/ui/Hr';
 import IconButton from '@/components/ui/IconButton';
 import WordLabels from '@/components/ui/WordLabels';
+import ReportButton from '@/components/report/ReportButton';
+import { wordLabel } from '@/lib/report-about';
 import { DEFAULT_LABELS } from '@/lib/lexeme-labels';
 import { glossaryIndex, paragraphs, tokenize, type GlossaryEntry } from '@/lib/reading';
 import { cn } from '@/lib/ui';
@@ -107,7 +109,7 @@ export default function GlossaryText({
         <div
           role="dialog"
           aria-label={`Слово «${selected.form}»`}
-          className={cn('fixed inset-x-0 bottom-0 z-40 mx-auto max-w-2xl rounded-t-hero border border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-md animate-fade-in-up wide:sticky wide:max-w-none wide:rounded-card wide:pb-5', sheetClassName)}
+          className={cn('fixed inset-x-0 bottom-0 z-40 mx-auto max-h-[85dvh] max-w-2xl overflow-y-auto rounded-t-hero border border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-md animate-fade-in-up wide:sticky wide:max-w-none wide:rounded-card wide:pb-5', sheetClassName)}
         >
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
@@ -142,6 +144,12 @@ export default function GlossaryText({
             </div>
           )}
           {wordAction?.(selected)}
+          <ReportButton
+            key={selected.form}
+            about={{ target: 'word', context: { title: `«${selected.form}» у тексті: ${lines[0]}`, shown: wordLabel(selected.lemma, selected.ua) } }}
+            text="Повідомити про помилку"
+            className="mt-2 -ml-3 text-ink-muted"
+          />
         </div>
       )}
     </>

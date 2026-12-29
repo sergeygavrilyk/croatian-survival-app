@@ -183,6 +183,19 @@ test('лист: зміст перевірено, номер дії йде в р�
   assert.equal(journal.size, 0);
 });
 
+test('повідомлення про помилку: зміст перевірено, номер дії йде в рядок, у журнал — ні', async () => {
+  const report = { target: 'exercise', targetId: TEXT, lessonId: LESSON, reason: 'also_correct', comment: null, context: { given: 'boli me zub' }, appVersion: 'abc' };
+  assert.deepEqual(parseOpPayload('content_report', { report }), { kind: 'content_report', report });
+  for (const bad of [{}, { report: null }, { report: { ...report, reason: 'spam' } }]) assert.equal(parseOpPayload('content_report', bad), null, JSON.stringify(bad));
+
+  const ids: string[] = [];
+  const { d, journal } = deps({ async apply(_op, _at, opId) { ids.push(opId); return { status: 'ok' }; } });
+  const sent = op('content_report', { report });
+  assert.deepEqual(await syncOps([sent], d), [{ op_id: sent.op_id, status: 'ok' }]);
+  assert.deepEqual(ids, [sent.op_id]);
+  assert.equal(journal.size, 0);
+});
+
 test('письмо, говоріння й «Типові помилки»: зміст перевірено; власні рядки — без журналу, «Типові помилки» — з журналом', async () => {
   const writing = { exercise_id: TEXT, lesson_id: LESSON, text: 'Bok, stižem u pet.', outcome: 'correct', input_mode: 'voice' };
   assert.deepEqual(parseOpPayload('writing_attempt', writing), {

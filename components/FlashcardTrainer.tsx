@@ -5,6 +5,8 @@ import { motion, AnimatePresence, useMotionValue, useTransform, type PanInfo } f
 import { Check, Eye, MoveHorizontal, RotateCcw } from 'lucide-react';
 import { trainerKeyAction, type TrainerKeyAction } from '@/lib/trainer-keys';
 import type { WordTheme } from '@/lib/word-theme';
+import ReportButton from '@/components/report/ReportButton';
+import { wordLabel } from '@/lib/report-about';
 import AudioButton from '@/components/ui/AudioButton';
 import Button, { buttonClasses } from '@/components/ui/Button';
 import Hr from '@/components/ui/Hr';
@@ -127,6 +129,12 @@ function SwipeCard({ card, isFlipped, onFlip, onSwipe }: SwipeCardProps) {
           {card.phonetic_note && <p className="truncate text-label font-normal text-ink-muted">{card.phonetic_note}</p>}
         </div>
         {card.level && <LevelBadge level={card.level} />}
+        <span {...stop}>
+          <ReportButton
+            about={{ target: 'word', id: card.id, context: { shown: isFlipped ? wordLabel(card.hr_text, card.ua_translation) : card.hr_text, answer: card.ua_translation } }}
+            className="-mr-2"
+          />
+        </span>
       </div>
 
       {/* Слово */}

@@ -9,6 +9,7 @@ import Hr from '@/components/ui/Hr';
 import PageHeader from '@/components/ui/PageHeader';
 import ProgressBar from '@/components/ui/ProgressBar';
 import SessionDone from '@/components/ui/SessionDone';
+import ReportButton from '@/components/report/ReportButton';
 import { track } from '@/lib/analytics-client';
 import { nowMs } from '@/lib/clock';
 import { practiceDoneKey } from '@/lib/day-plan';
@@ -101,7 +102,22 @@ export default function GoalPracticeView({ practiceKey, content }: { practiceKey
 
   return (
     <div className="min-h-screen pb-10">
-      <PageHeader title={isDialogue ? content.title : 'Фрази для вашої мети'} backHref="/" closeMode>
+      <PageHeader
+        title={isDialogue ? content.title : 'Фрази для вашої мети'}
+        backHref="/"
+        closeMode
+        action={
+          task && (
+            <ReportButton
+              about={{
+                target: isDialogue ? 'dialogue' : 'phrase',
+                id: task.id,
+                context: { title: isDialogue ? content.title : undefined, shown: task.prompt, answer: task.answer },
+              }}
+            />
+          )
+        }
+      >
         <div className="flex items-center gap-3">
           <ProgressBar value={index} max={tasks.length} label="Прогрес практики" />
           <span className="shrink-0 text-label text-ink-muted">

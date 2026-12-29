@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import * as Sentry from '@sentry/nextjs';
+import { after } from 'next/server';
 import { createAdminClient } from '@/utils/supabase/admin';
 
 /**
@@ -61,4 +62,23 @@ export async function readGradingItems<T = Record<string, unknown>>(
     .order('order_index', { ascending: true });
   if (error) console.error('assessment_items (grading):', error.message);
   return { data: (data as unknown as T[] | null) ?? null, error };
+}
+
+/**
+ * Сповістити адміністратора про нове повідомлення людини (content_reports): подія в Sentry, а він надсилає лист. Відбиток — за днем,
+ * тож лист — не більше одного на день; рівень error — бо лист іде лише про важливі події. Тексту людини не надсилаємо: він лише
+ * в базі (/admin/reports). Збій сповіщення не заважає: повідомлення вже записано.
+ */
+export function alertNewReport(target: string, reason: string): void {
+  try {
+    const day = new Date().toISOString().slice(0, 10);
+    Sentry.captureMessage(`Нове повідомлення про помилку (${day}): відкрийте /admin/reports`, {
+      level: 'error',
+      fingerprint: ['content-report', day],
+      tags: { cause: 'content_report', report_target: target, report_reason: reason },
+    });
+    after(() => Sentry.flush(2000));
+  } catch (err) {
+    console.error('alertNewReport:', err instanceof Error ? err.message : err);
+  }
 }
