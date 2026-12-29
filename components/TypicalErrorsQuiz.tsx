@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CircleCheck, CircleX } from 'lucide-react';
+import { CircleCheck, CircleX, WifiOff } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import AudioButton from '@/components/ui/AudioButton';
@@ -12,9 +12,10 @@ import TypicalErrorExplanation from '@/components/TypicalErrorExplanation';
 import { answerTypicalError } from '@/app/actions/interference';
 import { track } from '@/lib/analytics-client';
 import {
-  categoryIcon, categoryLabel, isSpoken, pickQuiz, QUIZ_SIZE, quizOptions, quizQuestion, spokenSample, typicalHref, type TypicalError,
+  canPractiseAsSentence, categoryIcon, categoryLabel, isSpoken, pickQuiz, QUIZ_SIZE, quizOptions, quizQuestion, spokenSample, typicalHref, type TypicalError,
 } from '@/lib/interference';
 import { nowMs } from '@/lib/clock';
+import { isBrowserOffline, queuedQuietly, queueProgress } from '@/lib/offline-client';
 import { seededRandom } from '@/lib/random';
 import { cn } from '@/lib/ui';
 
@@ -39,7 +40,7 @@ export default function TypicalErrorsQuiz({
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState<boolean | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
-  const [saved, setSaved] = useState<'saved' | 'failed' | null>(null);
+  const [saved, setSaved] = useState<'saved' | 'queued' | 'failed' | null>(null);
   const [savedNow, setSavedNow] = useState<Set<string>>(() => new Set(savedIds));
   const shownAtRef = useRef(0);
   const sessionStartRef = useRef(0); // ставимо при першій відповіді
@@ -77,11 +78,27 @@ export default function TypicalErrorsQuiz({
     }
     setChoice(correct);
     if (correct) setCorrectCount((c) => c + 1);
-    const res = await answerTypicalError(item.id, correct, nowMs() - shownAtRef.current);
-    if (!res.ok) setSaved('failed');
-    else if (res.savedToMistakes) {
+    const durationMs = nowMs() - shownAtRef.current;
+    const at = new Date();
+    const added = () => {
       setSaved('saved');
       setSavedNow((s) => new Set(s).add(item.id));
+    };
+    // Без мережі чи коли сервер дав збій (офлайн без втрат) — у чергу на телефоні; відправиться сама
+    const queue = (silent = false) => {
+      if (!queueProgress('srs_rating', { target: 'typical', error_id: item.id, correct, duration_ms: durationMs }, at)) return false;
+      if (!correct && canPractiseAsSentence(item)) added();
+      if (!silent) setSaved('queued');
+      return true;
+    };
+    if (isBrowserOffline() && queue()) return;
+    try {
+      const res = await answerTypicalError(item.id, correct, durationMs);
+      if (!res.ok) {
+        if (!(res.retry && queue(true))) setSaved('failed');
+      } else if (res.savedToMistakes) added();
+    } catch (error) {
+      if (!queue(queuedQuietly(error))) setSaved('failed');
     }
   };
 
@@ -186,6 +203,12 @@ export default function TypicalErrorsQuiz({
           {saved === 'saved' && (
             <p className="text-label text-ink-muted" role="status">
               Додано в «Мої помилки» — повторимо пізніше.
+            </p>
+          )}
+          {saved === 'queued' && (
+            <p role="status" className="flex items-start gap-2 text-label font-normal text-warning-ink">
+              <WifiOff className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              Відповідь збережемо, щойно з’явиться інтернет.
             </p>
           )}
           {saved === 'failed' && (

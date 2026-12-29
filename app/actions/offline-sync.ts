@@ -6,7 +6,8 @@ import { completeLesson as completeLessonCore, rateCard } from '@/lib/learning';
 import { buildAnalyticsRow } from '@/lib/analytics';
 import { isWordCategory } from '@/lib/lexeme-labels';
 import { readingCompletedProps } from '@/lib/reading';
-import { writeDictionaryWord, writeMistakeRating, writeReadingCompleted, writeReadingWord } from '@/lib/progress-write-supabase';
+import { typicalAnswerProps, writeDictionaryWord, writeMistakeRating, writeReadingCompleted, writeReadingWord, writeTypicalAnswer } from '@/lib/progress-write-supabase';
+import { writeSpeakingAttempt } from '@/lib/speaking-repo-supabase';
 import { writeWritingAttempt } from '@/lib/writing-repo-supabase';
 import { syncOps, syncSummary, type ApplyOutcome, type SyncResult, type ValidOp } from '@/lib/offline-sync';
 import { droppedByRestart, isMissingInDb } from '@/lib/restart';
@@ -107,6 +108,12 @@ export async function syncOfflineOps(ops: unknown): Promise<{ ok: true; results:
           await rateCard(repo, { userId, lexemeId: op.lexemeId, rating: op.rating, responseTimeMs: op.responseTimeMs, now: at, keepNewer: true });
           return { status: 'ok' };
         }
+        if (op.target === 'typical') {
+          const res = await writeTypicalAnswer(supabase, userId, op.errorId, op.correct, at, { keepNewer: true });
+          if (!res.ok) return res.permanent ? { status: 'rejected', reason: 'not_found' } : { status: 'retry', reason: 'write' };
+          await softLog('exercise_completed', typicalAnswerProps({ category: res.category, correct: op.correct, durationMs: op.durationMs }), at);
+          return { status: 'ok' };
+        }
         const res = await writeMistakeRating(supabase, userId, op.errorId, op.correct, at, { keepNewer: true });
         if (!res.ok) return res.permanent ? { status: 'rejected', reason: 'not_found' } : { status: 'retry', reason: 'write' };
         if (res.changed) {
@@ -120,9 +127,13 @@ export async function syncOfflineOps(ops: unknown): Promise<{ ok: true; results:
         }
         return { status: 'ok' };
       }
-      case 'letter_written': {
-        const { exerciseId, lessonId, steps, outcome } = op;
-        const res = await writeWritingAttempt(supabase, userId, { exerciseId, lessonId, steps, outcome, text: '', inputMode: 'typed', attemptId: opId }, at);
+      case 'writing_attempt':
+      case 'letter_written':
+      case 'speaking_attempt': {
+        const res =
+          op.kind === 'speaking_attempt' ? await writeSpeakingAttempt(supabase, userId, { ...op, attemptId: opId }, at)
+          : op.kind === 'writing_attempt' ? await writeWritingAttempt(supabase, userId, { ...op, attemptId: opId }, at)
+          : await writeWritingAttempt(supabase, userId, { ...op, text: '', inputMode: 'typed', attemptId: opId }, at);
         if (res.ok) return { status: 'ok' };
         return res.permanent ? { status: 'rejected', reason: res.error } : { status: 'retry', reason: res.error };
       }

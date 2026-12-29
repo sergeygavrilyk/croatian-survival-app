@@ -32,7 +32,6 @@ const ACTIONS_WITH_QUERIES = [
   'app/actions/assessment.ts',
   'app/actions/chat.ts',
   'app/actions/goals.ts',
-  'app/actions/interference.ts',
   'app/actions/learning-settings.ts',
   'app/actions/mascot.ts',
   'app/actions/offline-sync.ts',
@@ -40,7 +39,6 @@ const ACTIONS_WITH_QUERIES = [
   'app/actions/onboarding.ts',
   'app/actions/restart.ts',
   'app/actions/roleplay.ts',
-  'app/actions/speaking.ts',
   'app/actions/translate.ts',
 ];
 

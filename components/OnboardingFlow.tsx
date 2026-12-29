@@ -44,6 +44,9 @@ interface PlacementOutcome {
   review: PlacementReviewItem[];
 }
 
+/** Виклик не дійшов до сервера: показуємо помилку, а не вічне «Зберігаємо» */
+const noConnection = () => ({ ok: false as const, error: 'Немає зв’язку. Перевірте інтернет і спробуйте ще раз.' });
+
 /**
  * Онбординг: мета → головна мета (коли їх кілька) → щоденна ціль → самооцінка → тест рівня (за бажанням) → результат.
  * Радісний стиль (DESIGN_SYSTEM §3.4, 2026-10-20): 👋 вітає на першому кроці, знаки цілей як у «Ситуаціях»,
@@ -101,7 +104,7 @@ export default function OnboardingFlow({
       viaPlacement,
       mascot,
       mainGoal: main,
-    });
+    }).catch(noConnection);
     if (res.ok) {
       storeMascot(window.localStorage, mascot);
       router.replace('/');
@@ -138,7 +141,7 @@ export default function OnboardingFlow({
     if (!test) return;
     setSaving(true);
     setError(null);
-    const res = await submitPlacement(test.assessmentId, all, startedAt.current);
+    const res = await submitPlacement(test.assessmentId, all, startedAt.current).catch(noConnection);
     setSaving(false);
     if (!res.ok) {
       setError(res.error);

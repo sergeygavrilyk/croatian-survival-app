@@ -8,7 +8,7 @@
  */
 import type { LessonStage, PracticeState } from './lesson-flow.ts';
 import type { KeyValueStorage } from './offline-copy.ts';
-import { phoneSaved } from './phone-signal.ts';
+import { clearRecord, clearRecords, readRecord, saveRecord } from './phone-records.ts';
 
 export interface LessonPlace {
   stage: Exclude<LessonStage, 'intro'>;
@@ -18,10 +18,6 @@ export interface LessonPlace {
   streak: number;
 }
 
-interface StoredPlace extends LessonPlace {
-  at: number;
-}
-
 export const PLACE_PREFIX = 'cs_lesson_places_';
 export const PLACE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 /** Скільки недокінчених уроків пам'ятаємо — найсвіжіші */
@@ -29,54 +25,20 @@ export const PLACE_KEEP = 20;
 
 export const placeKey = (userId: string): string => `${PLACE_PREFIX}${userId}`;
 
-function readAll(raw: string | null | undefined): Record<string, StoredPlace> {
-  try {
-    const data = JSON.parse(raw ?? 'null') as unknown;
-    return data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, StoredPlace>) : {};
-  } catch {
-    return {};
-  }
-}
+const keyOf = (userId: string | null) => (userId ? placeKey(userId) : null);
 
 /** Записати місце; старші за 14 днів і зайві (понад 20 уроків) — прибрати. */
 export function saveLessonPlace(storage: KeyValueStorage | null, userId: string | null, lessonId: string, place: LessonPlace, now: number): void {
-  if (!storage || !userId) return;
-  try {
-    const all = { ...readAll(storage.getItem(placeKey(userId))), [lessonId]: { ...place, at: now } };
-    const fresh = Object.entries(all)
-      .filter(([, p]) => typeof p?.at === 'number' && now - p.at <= PLACE_TTL_MS)
-      .sort(([, a], [, b]) => b.at - a.at)
-      .slice(0, PLACE_KEEP);
-    storage.setItem(placeKey(userId), JSON.stringify(Object.fromEntries(fresh)));
-    phoneSaved(placeKey(userId));
-  } catch {
-    // сховище заборонене чи переповнене — урок працює, лише без «Продовжити»
-  }
+  saveRecord(storage, keyOf(userId), lessonId, place, now, { ttlMs: PLACE_TTL_MS, keep: PLACE_KEEP });
 }
 
 export function clearLessonPlace(storage: KeyValueStorage | null, userId: string | null, lessonId: string): void {
-  if (!storage || !userId) return;
-  try {
-    const all = readAll(storage.getItem(placeKey(userId)));
-    if (!(lessonId in all)) return;
-    delete all[lessonId];
-    if (Object.keys(all).length) storage.setItem(placeKey(userId), JSON.stringify(all));
-    else storage.removeItem(placeKey(userId));
-    phoneSaved(placeKey(userId));
-  } catch {
-    // немає сховища — немає й місця
-  }
+  clearRecord(storage, keyOf(userId), lessonId);
 }
 
 /** «Почати з початку» в «Профілі»: забути всі недокінчені уроки користувача. */
 export function clearLessonPlaces(storage: KeyValueStorage | null, userId: string | null): void {
-  try {
-    if (!storage || !userId) return;
-    storage.removeItem(placeKey(userId));
-    phoneSaved(placeKey(userId));
-  } catch {
-    // немає сховища — немає й місць
-  }
+  clearRecords(storage, keyOf(userId));
 }
 
 const isIds = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
@@ -105,8 +67,8 @@ export function readLessonPlace(
   lesson: { stages: readonly LessonStage[]; dialogues: number; /** Екранів історії (lib/story.ts) */ storyScreens?: number; exerciseIds: readonly string[] },
   now: number,
 ): LessonPlace | null {
-  const p: Partial<StoredPlace> | undefined = readAll(raw)[lessonId];
-  if (!p || typeof p !== 'object' || typeof p.at !== 'number' || now - p.at > PLACE_TTL_MS) return null;
+  const p = readRecord<LessonPlace>(raw, lessonId, PLACE_TTL_MS, now);
+  if (!p) return null;
   const { stage, scene, practice, streak } = p;
   if (!stage || (stage as LessonStage) === 'intro' || !lesson.stages.includes(stage)) return null;
   if (typeof scene !== 'number' || !Number.isInteger(scene) || scene < 0 || scene >= Math.max(stage === 'story' ? (lesson.storyScreens ?? 1) : lesson.dialogues, 1)) return null;
@@ -118,6 +80,6 @@ export function readLessonPlace(
 
 /** Етап і час останнього місця в уроці — для «Плану на сьогодні» (без перевірки вправ). */
 export function peekLessonPlace(raw: string | null | undefined, lessonId: string, now: number): { stage: string; at: number } | null {
-  const p: Partial<StoredPlace> | undefined = readAll(raw)[lessonId];
-  return p && typeof p.stage === 'string' && typeof p.at === 'number' && now - p.at <= PLACE_TTL_MS ? { stage: p.stage, at: p.at } : null;
+  const p = readRecord<LessonPlace>(raw, lessonId, PLACE_TTL_MS, now);
+  return p && typeof p.stage === 'string' && typeof p.at === 'number' ? { stage: p.stage, at: p.at } : null;
 }

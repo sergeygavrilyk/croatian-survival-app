@@ -88,3 +88,12 @@ test('«правильно» вирішує сервер; слова без ді
   assert.equal((await writeWritingAttempt(broken.client, USER, letter({ steps: weak }), at)).ok, true);
   assert.equal(broken.tables.writing_attempts.length, 1);
 });
+
+test('повідомлення з черги: текст, спосіб уведення й номер — у writing_attempts', async () => {
+  const task = { situation_ua: 'Привітайтеся з Аною.', points: [{ ua: 'привітання', keys: [['bok']] }], models: ['Bok, Ana!'], hints: [] };
+  const db = fakeDb({ exercise: { id: EX, exercise_type: 'write_message', task } });
+  const input: WritingInput = { exerciseId: EX, lessonId: LESSON, text: ' Bok, Ana! ', outcome: 'correct', inputMode: 'voice', attemptId: ATTEMPT };
+  assert.equal((await writeWritingAttempt(db.client, USER, input, at)).ok, true);
+  const [row] = db.tables.writing_attempts;
+  assert.deepEqual([row.id, row.text, row.input_mode, row.created_at], [ATTEMPT, 'Bok, Ana!', 'voice', at.toISOString()]);
+});

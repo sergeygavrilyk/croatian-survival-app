@@ -45,6 +45,9 @@ export function resolveOpTime(
   return { ok: true, at: new Date(ms) };
 }
 
+type AnswerOutcome = 'correct' | 'wrong' | 'skipped';
+const isOutcome = (o: unknown): o is AnswerOutcome => o === 'correct' || o === 'wrong' || o === 'skipped';
+
 export type ValidOp =
   | { kind: 'lesson_completed'; lessonId: string; durationMs?: number; level?: string; sessionId?: string }
   | { kind: 'reading_completed'; textId: string; correct: number; total: number; durationMs?: number; level?: string }
@@ -55,8 +58,17 @@ export type ValidOp =
   | { kind: 'srs_rating'; target: 'lexeme'; lexemeId: string; rating: 0 | 1; responseTimeMs?: number }
   /** Відповідь у «Помилках» («Виправте помилку») — етап 2 */
   | { kind: 'srs_rating'; target: 'mistake'; errorId: string; correct: boolean; durationMs?: number }
+  /** Відповідь у «Типових помилках» */
+  | { kind: 'srs_rating'; target: 'typical'; errorId: string; correct: boolean; durationMs?: number }
+  /** «Напишіть повідомлення», «Перекажіть другу»: номер дії стає id рядка */
+  | { kind: 'writing_attempt'; exerciseId: string; lessonId: string | null; text: string; outcome: AnswerOutcome; inputMode: 'typed' | 'voice' }
+  /** Спроба «Скажіть уголос» і «Говоріння» в ситуаціях: номер дії стає id рядка speaking_attempts */
+  | {
+      kind: 'speaking_attempt'; sessionId: string | null; phraseId: string | null; targetText: string; mode: 'repeat' | 'produce';
+      transcripts: string[]; retryNumber: number; durationMs: number; provider?: string;
+    }
   /** Готовий «Лист по кроках»: номер дії стає id рядка writing_attempts */
-  | { kind: 'letter_written'; exerciseId: string; lessonId: string | null; steps: string[]; outcome: 'correct' | 'wrong' | 'skipped' };
+  | { kind: 'letter_written'; exerciseId: string; lessonId: string | null; steps: string[]; outcome: AnswerOutcome };
 
 const optText = (v: unknown, max: number): string | undefined =>
   typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined;
@@ -102,20 +114,40 @@ export function parseOpPayload(kind: OfflineOpKind, payload: unknown): ValidOp |
       return { kind, name: p.name, props };
     }
     case 'srs_rating': {
-      // target: lexeme — картка тренажера, mistake — «Помилки» (одна таблиця журналу, M28 без змін)
+      // target: lexeme — картка тренажера, mistake — «Помилки», typical — «Типові помилки» (одна таблиця журналу, M28 без змін)
       if (p.target === 'lexeme') {
         if (!isUuidValue(p.lexeme_id) || (p.rating !== 0 && p.rating !== 1)) return null;
         return { kind, target: 'lexeme', lexemeId: p.lexeme_id, rating: p.rating, responseTimeMs: optDuration(p.response_time_ms) };
       }
-      if (p.target === 'mistake') {
+      if (p.target === 'mistake' || p.target === 'typical') {
         if (!isUuidValue(p.error_id) || typeof p.correct !== 'boolean') return null;
-        return { kind, target: 'mistake', errorId: p.error_id, correct: p.correct, durationMs: optDuration(p.duration_ms) };
+        return { kind, target: p.target, errorId: p.error_id, correct: p.correct, durationMs: optDuration(p.duration_ms) };
       }
       return null;
     }
+    case 'writing_attempt': {
+      if (!isUuidValue(p.exercise_id) || !isOutcome(p.outcome) || typeof p.text !== 'string' || !p.text.trim()) return null;
+      return {
+        kind, exerciseId: p.exercise_id, lessonId: isUuidValue(p.lesson_id) ? p.lesson_id : null, text: p.text, outcome: p.outcome,
+        inputMode: p.input_mode === 'voice' ? 'voice' : 'typed',
+      };
+    }
+    case 'speaking_attempt': {
+      // межі довжин і оцінку ставить запис (lib/speaking-repo-supabase.ts), як і онлайн
+      if (typeof p.target_text !== 'string' || !p.target_text.trim() || (p.mode !== 'repeat' && p.mode !== 'produce')) return null;
+      if (!Array.isArray(p.transcripts) || !p.transcripts.every((t) => typeof t === 'string')) return null;
+      return {
+        kind, targetText: p.target_text, mode: p.mode, transcripts: p.transcripts,
+        sessionId: isUuidValue(p.session_id) ? p.session_id : null,
+        phraseId: isUuidValue(p.phrase_id) ? p.phrase_id : null,
+        retryNumber: optDuration(p.retry_number) ?? 0,
+        durationMs: optDuration(p.duration_ms) ?? 0,
+        provider: optText(p.provider, 40),
+      };
+    }
     case 'letter_written': {
       const { exercise_id: exerciseId, lesson_id: lessonId, steps, outcome } = p;
-      if (!isUuidValue(exerciseId) || (outcome !== 'correct' && outcome !== 'wrong' && outcome !== 'skipped')) return null;
+      if (!isUuidValue(exerciseId) || !isOutcome(outcome)) return null;
       // довжину тексту й кількість кроків обрізає запис (lib/writing-repo-supabase.ts), як і онлайн
       if (!Array.isArray(steps) || !steps.every((s) => typeof s === 'string') || !steps.some((s) => s.trim())) return null;
       return { kind, exerciseId, lessonId: isUuidValue(lessonId) ? lessonId : null, steps, outcome };

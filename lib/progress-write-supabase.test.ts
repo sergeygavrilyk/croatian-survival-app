@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { writeMistakeRating, writeReadingCompleted } from './progress-write-supabase.ts';
+import { writeMistakeRating, writeReadingCompleted, writeTypicalAnswer } from './progress-write-supabase.ts';
 
 const USER = 'a0000000-0000-4000-8000-0000000000a1';
 const ID = 'd0000000-0000-4000-8000-000000000001';
@@ -63,4 +63,24 @@ test('читання: той самий результат двічі — ліч
   const again = await writeReadingCompleted(db.client, USER, input, new Date(at.getTime() + 60_000));
   assert.ok(again.ok && !again.repeated);
   assert.equal(db.tables.reading_progress[0].read_count, 2);
+});
+
+test('«Типові помилки»: неправильна — у «Мої помилки» один раз; повторену пізніше відповідь із черги не скидає', async () => {
+  const typical = { id: ID, status: 'PUBLISHED', category: 'gender', title_ua: 'Рід', incorrect_text: 'moj kava', correct_text: 'moja kava', explanation_ua: 'Kava — жіночий рід.' };
+  const db = fakeDb({ linguistic_errors: [typical], user_errors: [] });
+  const right = await writeTypicalAnswer(db.client, USER, ID, true, at);
+  assert.ok(right.ok && !right.savedToMistakes);
+  assert.equal(db.writes(), 0);
+
+  const wrong = await writeTypicalAnswer(db.client, USER, ID, false, at, { keepNewer: true });
+  assert.ok(wrong.ok && wrong.savedToMistakes);
+  assert.equal((await writeTypicalAnswer(db.client, USER, ID, false, at, { keepNewer: true })).ok, true);
+  assert.equal(db.tables.user_errors.length, 1);
+
+  Object.assign(db.tables.user_errors[0], { correct_streak: 2, last_reviewed_at: new Date(at.getTime() + 60_000).toISOString() });
+  await writeTypicalAnswer(db.client, USER, ID, false, at, { keepNewer: true });
+  assert.equal(db.tables.user_errors[0].correct_streak, 2);
+
+  const gone = await writeTypicalAnswer(fakeDb({ linguistic_errors: [] }).client, USER, ID, false, at);
+  assert.ok(!gone.ok && gone.permanent);
 });

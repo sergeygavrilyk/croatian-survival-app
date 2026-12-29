@@ -8,6 +8,7 @@ import Button from '@/components/ui/Button';
 import { countUk } from '@/lib/format';
 import { clearLessonPlaces } from '@/lib/lesson-place';
 import { clearLetterDrafts } from '@/lib/letter-draft';
+import { clearAllUnsent } from '@/lib/assessment-unsent';
 import { currentUserId } from '@/lib/offline-client';
 import { browserStorage } from '@/lib/offline-copy';
 import { clearPageCaches } from '@/lib/offline-prefetch-client';
@@ -19,12 +20,13 @@ import { cn } from '@/lib/ui';
 const summary = (lessons: number, words: number) =>
   `${countUk(lessons, ['урок', 'уроки', 'уроків'])} і ${countUk(words, ['слово', 'слова', 'слів'])}`;
 
-/** Збережене на телефоні показувало б старий прогрес: сторінки, колода тренажера, недокінчені уроки й листи. */
+/** Збережене на телефоні показувало б старий прогрес: сторінки, колода тренажера, недокінчені уроки, листи й перевірки. */
 async function forgetLocalCopies(): Promise<void> {
   const userId = currentUserId();
   if (userId) browserStorage()?.removeItem(deckKey(userId));
   clearLessonPlaces(browserStorage(), userId);
   clearLetterDrafts(browserStorage(), userId);
+  clearAllUnsent(browserStorage(), userId);
   await clearPageCaches().catch(() => {});
 }
 

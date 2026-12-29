@@ -324,7 +324,7 @@ function AdultContentRow({ initial }: { initial: boolean }) {
   const save = async (next: boolean) => {
     setSaving(true);
     setNote(null);
-    const res = await setAdultContent(next);
+    const res = await setAdultContent(next).catch(() => ({ ok: false as const, error: 'Немає зв’язку. Перевірте інтернет і спробуйте ще раз.' }));
     setSaving(false);
     setConfirming(false);
     if (res.ok) {

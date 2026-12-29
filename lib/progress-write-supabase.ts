@@ -1,6 +1,6 @@
 /**
  * Запис прогресу читання, слів у повторення й відповідей у «Помилках» — спільне для онлайн-дій (app/actions/reading.ts,
- * app/actions/dictionary.ts, app/actions/mistakes.ts) і прийому офлайн-черги (app/actions/offline-sync.ts). Лише сервер;
+ * app/actions/dictionary.ts, app/actions/mistakes.ts, app/actions/interference.ts) і прийому офлайн-черги (app/actions/offline-sync.ts). Лише сервер;
  * працює від імені користувача (діють RLS). Час дії `now` — онлайн «зараз», з черги — коли людина вчилася.
  *
  * `permanent: true` — дію не застосувати ніколи (тексту чи слова немає): з черги її прибираємо;
@@ -8,6 +8,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { newWordProgress } from './word-save.ts';
+import { canPractiseAsSentence, errorTypeFor, shortExplanation } from './interference.ts';
 import { scheduleMistake } from './mistakes.ts';
 
 export type WriteResult<T = object> = ({ ok: true } & T) | { ok: false; error: string; permanent: boolean };
@@ -168,3 +169,67 @@ export async function writeMistakeRating(
   }
   return { ok: true, resolved: Boolean(next.resolvedAt), attempt: next.reviewCount, changed: true };
 }
+
+/**
+ * Відповідь у «Типових помилках». Неправильна додає помилку в «Мої помилки» (user_errors, source = 'exercise') або знову
+ * відкриває наявну. `keepNewer` (з офлайн-черги): помилку вже повторили пізніше — її розклад не чіпаємо.
+ */
+export async function writeTypicalAnswer(
+  supabase: SupabaseClient,
+  userId: string,
+  errorId: string,
+  correct: boolean,
+  now: Date,
+  { keepNewer = false }: { keepNewer?: boolean } = {},
+): Promise<WriteResult<{ savedToMistakes: boolean; category: string }>> {
+  const failed: WriteResult<never> = { ok: false, error: 'Не вдалося зберегти помилку для повторення. Перевірте інтернет.', permanent: false };
+  const { data: typical, error: typicalError } = await supabase
+    .from('linguistic_errors')
+    .select('id, category, title_ua, incorrect_text, correct_text, explanation_ua')
+    .eq('id', errorId)
+    .eq('status', 'PUBLISHED')
+    .maybeSingle();
+  if (typicalError) return failed;
+  if (!typical) return { ok: false, error: 'Помилку не знайдено.', permanent: true };
+  const category = typical.category as string;
+  if (correct || !canPractiseAsSentence({ category, correct_text: typical.correct_text as string })) return { ok: true, savedToMistakes: false, category };
+
+  const { data: existing, error: readError } = await supabase
+    .from('user_errors')
+    .select('id, last_reviewed_at')
+    .eq('user_id', userId)
+    .eq('linguistic_error_id', errorId)
+    .maybeSingle();
+  if (readError) return failed;
+  const reviewedMs = existing?.last_reviewed_at ? Date.parse(existing.last_reviewed_at as string) : NaN;
+  if (keepNewer && reviewedMs >= now.getTime()) return { ok: true, savedToMistakes: true, category };
+
+  const { error } = existing
+    ? await supabase
+        .from('user_errors')
+        .update({ resolved_at: null, correct_streak: 0, next_review_at: null })
+        .eq('id', existing.id as string)
+    : await supabase.from('user_errors').insert({
+        user_id: userId,
+        source: 'exercise',
+        original_text: typical.incorrect_text,
+        corrected_text: typical.correct_text,
+        explanation_ua: shortExplanation({ title_ua: typical.title_ua as string, explanation_ua: typical.explanation_ua as string }),
+        error_type: errorTypeFor(category),
+        linguistic_error_id: errorId,
+      });
+  if (error) {
+    console.error('writeTypicalAnswer:', error.message);
+    return failed;
+  }
+  return { ok: true, savedToMistakes: true, category };
+}
+
+/** Властивості exercise_completed для «Типових помилок» — однакові онлайн і з черги. */
+export const typicalAnswerProps = ({ category, correct, durationMs }: { category: string; correct: boolean; durationMs?: number }) => ({
+  exercise_type: 'typical_error',
+  source: 'interference',
+  skill: category,
+  success: correct,
+  duration_ms: typeof durationMs === 'number' && durationMs >= 0 ? Math.round(durationMs) : undefined,
+});

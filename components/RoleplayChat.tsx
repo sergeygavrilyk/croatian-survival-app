@@ -37,6 +37,9 @@ interface ChatMessage {
 
 type Stage = 'intro' | 'chat' | 'summary';
 
+/** Виклик не дійшов до сервера: без цього екран назавжди лишався б «зайнятим», а набрана репліка зникла б */
+const noConnection = () => ({ ok: false as const, error: 'Немає зв’язку. Перевірте інтернет і спробуйте ще раз.' });
+
 /**
  * Рольова гра з AI (VS-004, §52, §87): сценарій → AI починає → відповідь текстом або голосом →
  * AI відповідає й виправляє важливе → підсумок → помилки зберігаються для повторення.
@@ -95,7 +98,7 @@ export default function RoleplayChat({
     setBusy(true);
     setError(null);
     setRetryAction(null);
-    const res = await startRoleplay(situation.code);
+    const res = await startRoleplay(situation.code).catch(noConnection);
     setBusy(false);
     if (!res.ok) {
       setError(res.error);
@@ -120,7 +123,7 @@ export default function RoleplayChat({
     const userId = `u${Date.now()}`;
     setMessages((m) => [...m, { id: userId, role: 'user', text }]);
     setInput('');
-    const res = await sendRoleplayMessage(conversationId, text);
+    const res = await sendRoleplayMessage(conversationId, text).catch(noConnection);
     setBusy(false);
     if (!res.ok) {
       // Репліку не збережено — повертаємо текст у поле, щоб можна було надіслати ще раз
@@ -142,7 +145,7 @@ export default function RoleplayChat({
     setBusy(true);
     setError(null);
     setRetryAction(null);
-    const res = await finishRoleplay(conversationId);
+    const res = await finishRoleplay(conversationId).catch(noConnection);
     setBusy(false);
     if (!res.ok) {
       setError(res.error);

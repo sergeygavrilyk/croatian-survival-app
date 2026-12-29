@@ -12,7 +12,7 @@ import { micHelpHere, speechInput, speechPrivacyNote } from '@/utils/speech-inpu
 import { SpeechError, type ListeningSession, type SpeechErrorCode } from '@/lib/speech-provider';
 import { BUSY_HELP, DEAF_HELP, LIMIT_HELP, MIC_PHASE_TEXT, type MicPhase } from '@/lib/speech-session';
 import { annotateOriginal, evaluateSpeech, type SpeechEvaluation, type SpeechVerdict } from '@/lib/speaking';
-import { finishSpeakingSession, recordSpeakingAttempt, startSpeakingSession } from '@/app/actions/speaking';
+import { finishSpeaking, saveSpeakingAttempt, startSpeaking } from '@/lib/speaking-save-client';
 import { cn, shuffle } from '@/lib/ui';
 import { seededRandom } from '@/lib/random';
 
@@ -108,7 +108,7 @@ export default function SpeakingPractice({
     startedAt.current = Date.now();
     stats.current = { attempts: 0, understood: new Set(), firstTry: 0 };
     sessionId.current = null;
-    void startSpeakingSession({ situation, mode: m, provider: speechInput.id }).then((id) => {
+    void startSpeaking({ situation, mode: m, provider: speechInput.id }).then((id) => {
       sessionId.current = id;
     });
   };
@@ -135,8 +135,8 @@ export default function SpeakingPractice({
         if (!stats.current.understood.has(current.id) && retry === 0) stats.current.firstTry += 1;
         stats.current.understood.add(current.id);
       }
-      // Зберігаємо у фоні; сервер перераховує оцінку сам
-      void recordSpeakingAttempt({
+      // Зберігаємо у фоні (не вдалося — у чергу); сервер перераховує оцінку сам
+      void saveSpeakingAttempt({
         sessionId: sessionId.current,
         phraseId: current.id,
         targetText: current.text_hr,
@@ -164,7 +164,7 @@ export default function SpeakingPractice({
     setIndex(nextIndex);
     if (nextIndex >= order.length && mode) {
       setSummary({ understood: stats.current.understood.size, firstTry: stats.current.firstTry });
-      void finishSpeakingSession({
+      void finishSpeaking({
         sessionId: sessionId.current,
         situation,
         mode,

@@ -1,12 +1,14 @@
 'use client';
 
-import { lazy, Suspense, useState } from 'react';
+import { Suspense, useState } from 'react';
+import { lazyOr } from '@/components/lazy-or';
+import ScreenUnavailable from '@/components/lesson/ScreenUnavailable';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import PageHeader from '@/components/ui/PageHeader';
 import { EXERCISE_SAMPLES } from '@/lib/exercise-samples';
 
-const LessonExercise = lazy(() => import('@/components/lesson/LessonExercise'));
+const LessonExercise = lazyOr(() => import('@/components/lesson/LessonExercise'), ScreenUnavailable);
 
 const NAMES: Record<string, string> = { fix_error: '🔎 Виправте помилку', listening_dialogue: '🎧 Довге слухання', letter: '✍️ Лист по кроках' };
 const OUTCOME = { correct: 'зараховано', wrong: 'не зараховано', skipped: 'пропущено' } as const;

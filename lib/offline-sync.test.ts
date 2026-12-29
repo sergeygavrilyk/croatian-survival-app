@@ -182,3 +182,27 @@ test('лист: зміст перевірено, номер дії йде в р�
   assert.deepEqual(ids, [letter.op_id]);
   assert.equal(journal.size, 0);
 });
+
+test('письмо, говоріння й «Типові помилки»: зміст перевірено; власні рядки — без журналу, «Типові помилки» — з журналом', async () => {
+  const writing = { exercise_id: TEXT, lesson_id: LESSON, text: 'Bok, stižem u pet.', outcome: 'correct', input_mode: 'voice' };
+  assert.deepEqual(parseOpPayload('writing_attempt', writing), {
+    kind: 'writing_attempt', exerciseId: TEXT, lessonId: LESSON, text: 'Bok, stižem u pet.', outcome: 'correct', inputMode: 'voice',
+  });
+  for (const bad of [{ exercise_id: 'x' }, { text: ' ' }, { text: 5 }, { outcome: null }]) assert.equal(parseOpPayload('writing_attempt', { ...writing, ...bad }), null, JSON.stringify(bad));
+
+  const speech = { session_id: null, phrase_id: TEXT, target_text: 'Dobar dan', mode: 'produce', transcripts: ['dobar dan'], retry_number: 1, duration_ms: 900 };
+  assert.deepEqual(parseOpPayload('speaking_attempt', speech), {
+    kind: 'speaking_attempt', targetText: 'Dobar dan', mode: 'produce', transcripts: ['dobar dan'], sessionId: null, phraseId: TEXT, retryNumber: 1, durationMs: 900, provider: undefined,
+  });
+  for (const bad of [{ target_text: '' }, { mode: 'free' }, { transcripts: 'dobar' }, { transcripts: [1] }]) assert.equal(parseOpPayload('speaking_attempt', { ...speech, ...bad }), null, JSON.stringify(bad));
+
+  const typical = { target: 'typical', error_id: TEXT, correct: false, duration_ms: 3000 };
+  assert.deepEqual(parseOpPayload('srs_rating', typical), { kind: 'srs_rating', target: 'typical', errorId: TEXT, correct: false, durationMs: 3000 });
+  assert.equal(parseOpPayload('srs_rating', { ...typical, correct: 1 }), null);
+
+  const { d, journal } = deps();
+  const rating = op('srs_rating', typical);
+  const res = await syncOps([op('writing_attempt', writing), op('speaking_attempt', speech), rating], d);
+  assert.deepEqual(res.map((r) => r.status), ['ok', 'ok', 'ok']);
+  assert.deepEqual([...journal], [rating.op_id]);
+});
