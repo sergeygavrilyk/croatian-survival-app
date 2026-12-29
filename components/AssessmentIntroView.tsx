@@ -16,7 +16,7 @@ import { cn } from '@/lib/ui';
 
 /**
  * Вступ перевірки рівня (§60, макет 2026-12-15): тема й час, талісман каже, що було минулого разу, 4 навички, мета,
- * одна кнопка. Решта правил — під «Докладніше»; мету й «не офіційний сертифікат» видно завжди.
+ * одна кнопка (не докінчили — «Продовжити» й «Почати спочатку», як в уроці). Решта правил — під «Докладніше»; мету й «не офіційний сертифікат» видно завжди.
  */
 export default function AssessmentIntroView({
   cefr,
@@ -30,6 +30,7 @@ export default function AssessmentIntroView({
   intro,
   mascot,
   onStart,
+  resume,
 }: {
   cefr: string;
   icon: string;
@@ -42,6 +43,8 @@ export default function AssessmentIntroView({
   intro: AssessmentIntro;
   mascot: MascotKind | null;
   onStart: () => void;
+  /** Перевірку не докінчили: з якого завдання продовжити */
+  resume: { next: number; onResume: () => void } | null;
 }) {
   const lv = levelStyle(cefr);
   const stored = useStoredMascot();
@@ -116,13 +119,28 @@ export default function AssessmentIntroView({
         </p>
       </Card>
 
-      <Button block onClick={onStart}>
-        {intro.kind === 'first' ? 'Почати' : 'Пройти ще раз'}
-      </Button>
+      {resume ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-center text-label font-normal text-ink-muted">
+            Ви зупинилися на завданні {resume.next} з {count}
+          </p>
+          <Button block onClick={resume.onResume}>
+            Продовжити
+          </Button>
+          <Button block variant="tertiary" onClick={onStart}>
+            Почати спочатку
+          </Button>
+        </div>
+      ) : (
+        <Button block onClick={onStart}>
+          {intro.kind === 'first' ? 'Почати' : 'Пройти ще раз'}
+        </Button>
+      )}
 
       <Disclosure className="rounded-card border border-line bg-surface px-4">
         <ul className="flex list-disc flex-col gap-1 pl-5">
           <li>Правильні відповіді покажемо наприкінці.</li>
+          <li>Закрили сторінку — продовжити можна протягом доби на цьому самому пристрої.</li>
           {hasSpeaking && <li>Завдання «вголос» можна пропустити — у бал вони не підуть.</li>}
           <li>Уроки відкриті за будь-якого результату.</li>
           {AREAS.map((a) => (

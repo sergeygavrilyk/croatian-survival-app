@@ -24,7 +24,7 @@ import { speakCroatian } from '@/utils/speech';
 import { useChoiceKeys } from '@/utils/use-choice-keys';
 import { cn } from '@/lib/ui';
 import { lazyOr } from '@/components/lazy-or';
-import { clearUnsent, readUnsent, saveUnsent, unsentKey } from '@/lib/assessment-unsent';
+import { clearUnsent, readUnfinished, readUnsent, saveUnsent, unsentKey, type SavedAnswers } from '@/lib/assessment-unsent';
 import { nowMs } from '@/lib/clock';
 import { currentUserId } from '@/lib/offline-client';
 import { browserStorage, readOfflineRaw } from '@/lib/offline-copy';
@@ -107,7 +107,7 @@ export default function AssessmentPlayer(props: {
   const [error, setError] = useState<string | null>(null);
   const [run, setRun] = useState(0); // «Пройти ще раз» — нові ключі завдань
   const startedAt = useRef<string | null>(null);
-  // Закінчили минулого разу, а перевірити не вдалося: відповіді — на пристрої (lib/assessment-unsent.ts)
+  // Відповіді минулого разу на пристрої (lib/assessment-unsent.ts): не докінчили або закінчили, а перевірити не вдалося
   const unsentRaw = useSyncExternalStore(
     onPhoneStorage,
     () => {
@@ -116,10 +116,11 @@ export default function AssessmentPlayer(props: {
     },
     () => null,
   );
-  const unsent = useMemo(
-    () => (phase === 'intro' && unsentRaw ? readUnsent(unsentRaw, slug, items.map((it) => it.id), nowMs()) : null),
-    [phase, unsentRaw, slug, items],
-  );
+  const { unsent, unfinished } = useMemo(() => {
+    if (phase !== 'intro' || !unsentRaw) return { unsent: null, unfinished: null };
+    const ids = items.map((it) => it.id);
+    return { unsent: readUnsent(unsentRaw, slug, ids, nowMs()), unfinished: readUnfinished(unsentRaw, slug, ids, nowMs()) };
+  }, [phase, unsentRaw, slug, items]);
 
   const hasSpeaking = items.some((it) => it.item_type === 'speaking');
   useEffect(() => {
@@ -149,11 +150,34 @@ export default function AssessmentPlayer(props: {
     track('assessment_started', { level: cefr, assessment_kind: kind, assessment_slug: slug, count: items.length });
   };
 
+  const keep = (all: Record<string, ItemResponse>): boolean =>
+    saveUnsent(
+      browserStorage(), currentUserId(), slug,
+      { responses: Object.values(all), spentMs: startedAt.current ? nowMs() - Date.parse(startedAt.current) : 0 },
+      nowMs(),
+    );
+
+  /** Повернути збережене. Початок — так, ніби перерви не було: час перевірки рахує лише роботу */
+  const restore = (saved: SavedAnswers): Record<string, ItemResponse> => {
+    const all = Object.fromEntries(saved.responses.map((r) => [r.item_id, r]));
+    startedAt.current = new Date(nowMs() - saved.spentMs).toISOString();
+    setResponses(all);
+    return all;
+  };
+
+  const resume = (saved: SavedAnswers) => {
+    restore(saved);
+    setIndex(saved.responses.length);
+    setRun((r) => r + 1);
+    setPhase('items');
+    track('assessment_started', { level: cefr, assessment_kind: kind, assessment_slug: slug, count: items.length, source: 'resume' });
+  };
+
   const submit = async (all: Record<string, ItemResponse>) => {
     setPhase('submitting');
     setError(null);
     // До відправлення: телефон може закрити сторінку й посеред перевірки
-    const kept = saveUnsent(browserStorage(), currentUserId(), slug, Object.values(all), nowMs());
+    const kept = keep(all);
     try {
       const res = await submitAssessment(slug, Object.values(all), startedAt.current);
       if (res.ok) {
@@ -177,16 +201,13 @@ export default function AssessmentPlayer(props: {
   const answer = (r: ItemResponse) => {
     const next = { ...responses, [r.item_id]: r };
     setResponses(next);
-    if (index + 1 < items.length) setIndex(index + 1);
-    else void submit(next);
+    if (index + 1 < items.length) {
+      keep(next);
+      setIndex(index + 1);
+    } else void submit(next);
   };
 
   if (unsent) {
-    const check = () => {
-      const all = Object.fromEntries(unsent.map((r) => [r.item_id, r]));
-      setResponses(all);
-      void submit(all);
-    };
     return (
       <div className="min-h-screen">
         <PageHeader title={title} backHref={backHref} closeMode />
@@ -196,7 +217,7 @@ export default function AssessmentPlayer(props: {
             text="Минулого разу перевірити їх не вдалося. Вони збережені на цьому пристрої."
             action={
               <div className="flex flex-col gap-2">
-                <Button block onClick={check}>Перевірити відповіді</Button>
+                <Button block onClick={() => void submit(restore(unsent))}>Перевірити відповіді</Button>
                 <Button block variant="tertiary" onClick={start}>Пройти тест спочатку</Button>
               </div>
             }
@@ -222,6 +243,7 @@ export default function AssessmentPlayer(props: {
           intro={intro}
           mascot={props.mascot}
           onStart={start}
+          resume={unfinished && { next: unfinished.responses.length + 1, onResume: () => resume(unfinished) }}
         />
       </div>
     );

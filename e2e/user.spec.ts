@@ -1453,6 +1453,27 @@ test('офлайн без втрат: «Типові помилки» без і�
   await expect.poll(() => queuedKinds(page), { timeout: 60_000, message: 'черга відправлена' }).toEqual([]);
 });
 
+test('перевірка рівня: сторінку закрито посередині — «Продовжити» з того самого завдання, «Почати спочатку» стирає', async ({ page }) => {
+  await page.goto('/assessment/a1-m01');
+  await page.getByRole('button', { name: /^(Почати|Пройти ще раз)$/ }).click();
+  const skip = page.getByRole('button', { name: /^(Не знаю|Не можу говорити — пропустити)$/ });
+  await skip.click();
+  await expect(page.getByText(/^2 \/ \d+$/)).toBeVisible();
+  await skip.click();
+  await expect(page.getByText(/^3 \/ \d+$/)).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText(/^Ви зупинилися на завданні 3 з \d+$/)).toBeVisible();
+  await page.getByRole('button', { name: 'Продовжити', exact: true }).click();
+  await expect(page.getByText(/^3 \/ \d+$/)).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Почати спочатку' }).click();
+  await expect(page.getByText(/^1 \/ \d+$/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^(Почати|Пройти ще раз)$/ })).toBeVisible();
+});
+
 test('перевірка рівня без зв\'язку: відповіді на пристрої, сторінку можна закрити й повернутися', async ({ page }) => {
   test.slow();
   // До сервера нічого не доходить: спроба в історію тестового акаунта не потрапляє
