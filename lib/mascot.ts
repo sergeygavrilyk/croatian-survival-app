@@ -5,11 +5,9 @@
  * (святковий екран після уроку). Логіка без БД — тести в lib/mascot.test.ts.
  */
 
-export const MASCOT_KINDS = ['pjegica', 'sime', 'tocka'] as const;
-export type MascotKind = (typeof MASCOT_KINDS)[number];
+import { DEFAULT_MASCOT, MASCOT_STORAGE_KEY, parseMascot, type MascotKind } from './mascot-scenes.ts';
 
-/** Коли користувач ще не обрав — показуємо Pjegica. */
-export const DEFAULT_MASCOT: MascotKind = 'pjegica';
+export * from './mascot-scenes.ts';
 
 export interface MascotInfo {
   kind: MascotKind;
@@ -47,44 +45,9 @@ export const MASCOTS: Record<MascotKind, MascotInfo> = {
   },
 };
 
-/** Перші макети (2026-10-20) зберігали female / male — у браузері таке значення ще могло лишитися. */
-const LEGACY: Record<string, MascotKind> = { female: 'pjegica', male: 'sime' };
-
-/** Значення з бази чи браузера → відомий талісман або null (не обрано / невідоме). */
-export function parseMascot(value: unknown): MascotKind | null {
-  if (typeof value !== 'string') return null;
-  if ((MASCOT_KINDS as readonly string[]).includes(value)) return value as MascotKind;
-  return LEGACY[value] ?? null;
-}
-
 /** Талісман для показу: обраний або типовий. */
 export function mascotInfo(value: unknown): MascotInfo {
   return MASCOTS[parseMascot(value) ?? DEFAULT_MASCOT];
-}
-
-/** Сцени для порожніх сторінок (UI-010): малюнок `public/mascot/scenes/<сцена>-<талісман>.svg` і репліка хорватською. */
-export const MASCOT_SCENES = {
-  '404': { hr: 'Izgubili smo se!', ua: 'Ми заблукали!' },
-  'no-mistakes': { hr: 'Svaka čast!', ua: 'Молодець!' },
-  'all-done': { hr: 'Vidimo se sutra!', ua: 'До завтра!' },
-} as const;
-export type MascotSceneName = keyof typeof MASCOT_SCENES;
-
-/** Малюнок сцени з обраним (або типовим) талісманом. */
-export function sceneSrc(scene: MascotSceneName, value: unknown): string {
-  return `/mascot/scenes/${scene}-${mascotInfo(value).kind}.svg`;
-}
-
-/** Ключ копії вибору в браузері (localStorage). */
-export const MASCOT_STORAGE_KEY = 'croatia.mascot';
-
-/** Прочитати вибір у браузері; недоступне сховище (приватне вікно тощо) — null. */
-export function readStoredMascot(storage: Pick<Storage, 'getItem'> | null | undefined): MascotKind | null {
-  try {
-    return parseMascot(storage?.getItem(MASCOT_STORAGE_KEY));
-  } catch {
-    return null;
-  }
 }
 
 /** Зберегти вибір у браузері; помилки сховища не ламають екран. */

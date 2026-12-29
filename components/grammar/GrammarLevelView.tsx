@@ -11,6 +11,7 @@ import Hr from '@/components/ui/Hr';
 import PageHeader from '@/components/ui/PageHeader';
 import ProgressBar from '@/components/ui/ProgressBar';
 import SegmentedLinks from '@/components/ui/SegmentedLinks';
+import TopicIcon from '@/components/ui/TopicIcon';
 import { lessonsHref } from '@/lib/curriculum';
 import {
   grammarLevelHref, grammarReviewHref, grammarTopicHref, matchesSearch, rulesWord, topicsAlphabetical,
@@ -144,7 +145,7 @@ export default function GrammarLevelView({
                 <section key={g.id} aria-labelledby={`grammar-module-${g.id}`} className="flex flex-col gap-2">
                   <div className="flex items-center gap-3">
                     <span aria-hidden="true" className={cn('flex size-10 shrink-0 items-center justify-center rounded-control text-xl leading-none', lv.soft)}>
-                      {moduleIcon(level, g.order, g.title_hr ?? g.title_ua)}
+                      <TopicIcon level={level} icon={moduleIcon(level, g.order, g.title_hr ?? g.title_ua)} />
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className={cn('text-caption uppercase tracking-wide', lv.ink)}>{head.kicker}</p>

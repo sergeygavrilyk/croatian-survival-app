@@ -1,9 +1,10 @@
+import TopicIcon from './TopicIcon';
 import { levelStyle } from '@/lib/levels';
 import { cn } from '@/lib/ui';
 import { wordInitial, type WordTheme } from '@/lib/word-theme';
 
 /**
- * Плитка слова (DESIGN_SYSTEM §3.4): емодзі теми модуля, де слово вперше трапляється в уроках,
+ * Плитка слова (DESIGN_SYSTEM §3.4): малюнок чи емодзі теми модуля, де слово вперше трапляється в уроках,
  * на світлому фоні кольору рівня слова. Слово поза уроками — перша літера в кольорі рівня.
  */
 export default function WordTile({
@@ -32,7 +33,7 @@ export default function WordTile({
         className,
       )}
     >
-      {theme ? theme.icon : <span lang="hr">{wordInitial(lemma)}</span>}
+      {theme ? <TopicIcon level={theme.level} icon={theme.icon} /> : <span lang="hr">{wordInitial(lemma)}</span>}
     </span>
   );
 }

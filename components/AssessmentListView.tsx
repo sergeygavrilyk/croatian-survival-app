@@ -6,6 +6,7 @@ import Disclosure from '@/components/ui/Disclosure';
 import EmptyState from '@/components/ui/EmptyState';
 import LevelBadge from '@/components/ui/LevelBadge';
 import ProgressBar from '@/components/ui/ProgressBar';
+import TopicIcon from '@/components/ui/TopicIcon';
 import { assessmentIcon, levelStyle } from '@/lib/levels';
 import { DEFAULT_AREA_MIN_RATIO, DEFAULT_PASS_RATIO, percent, type LevelStatus } from '@/lib/assessment';
 import { grammarReviewHref } from '@/lib/grammar';
@@ -159,7 +160,7 @@ function TestList({ items, level }: { items: AssessmentListItem[]; level: string
                   t.passed ? 'bg-success-soft' : lv.soft,
                 )}
               >
-                {assessmentIcon(t.kind, level, t.moduleOrder)}
+                <TopicIcon level={level} icon={assessmentIcon(t.kind, level, t.moduleOrder)} />
                 {t.passed && (
                   <CircleCheck className="absolute -right-1.5 -bottom-1.5 size-5 rounded-full bg-surface text-success" aria-hidden="true" />
                 )}

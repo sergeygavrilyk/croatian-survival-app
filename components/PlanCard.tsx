@@ -6,6 +6,7 @@ import { ArrowRight, Check } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Hr from '@/components/ui/Hr';
+import TopicIcon from '@/components/ui/TopicIcon';
 import { DEFAULT_DAILY_MINUTES, lessonPart, parsePartRecord, parsePracticeDone, partKey, practiceDoneKey, wordsText, type PlanStep } from '@/lib/day-plan';
 import { GOAL_SHORT, isGoal, practiceHref } from '@/lib/goal-practice';
 import { moduleIcon } from '@/lib/levels';
@@ -135,8 +136,8 @@ export default function PlanCard({
     return [time, s.ahead && `наперед, заради мети «${goalName}»`, s.lesson.forGoal && `для мети «${goalName}»`, s.partial && 'решта завтра, місце збережеться'].filter(Boolean).join(' · ');
   };
 
-  const icon = (s: PlanStep): string | null =>
-    s.kind === 'review' ? null : s.kind === 'lesson' ? (s.ahead ? (goalInfo?.emoji ?? null) : moduleIcon(level, s.lesson.moduleOrder)) : (goalInfo?.emoji ?? null);
+  const icon = (s: PlanStep): React.ReactNode =>
+    s.kind === 'review' ? null : s.kind === 'lesson' && !s.ahead ? <TopicIcon level={level} icon={moduleIcon(level, s.lesson.moduleOrder)} /> : (goalInfo?.emoji ?? null);
 
   const action = (s: PlanStep): string =>
     s.kind === 'review' ? 'Повторити слова' : s.kind === 'practice' ? 'Почати практику' : s === openLesson && part !== 'none' ? 'Продовжити урок' : 'Почати урок';

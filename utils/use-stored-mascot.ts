@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { MASCOT_STORAGE_KEY, readStoredMascot, type MascotKind } from '@/lib/mascot';
+import { MASCOT_STORAGE_KEY, readStoredMascot, type MascotKind } from '@/lib/mascot-scenes';
 
 // Сховище заблоковано в браузері → кидає вже саме звернення до window.localStorage, тож ловимо тут: вхід і 404 мають відкритися
 const readHere = (): MascotKind | null => {

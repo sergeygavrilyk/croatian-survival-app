@@ -15,6 +15,7 @@ import AudioButton from '@/components/ui/AudioButton';
 import IconButton from '@/components/ui/IconButton';
 import ProgressBar from '@/components/ui/ProgressBar';
 import LevelBadge from '@/components/ui/LevelBadge';
+import TopicIcon from '@/components/ui/TopicIcon';
 import { lazyOr } from '@/components/lazy-or';
 import NativeAudioCard from './NativeAudioCard';
 import LessonExercise, { preloadExerciseScreens } from './LessonExercise';
@@ -326,7 +327,7 @@ export default function LessonPlayer({
             aria-hidden="true"
             className={cn('flex size-14 shrink-0 items-center justify-center rounded-card text-3xl leading-none', lv.soft)}
           >
-            {icon}
+            <TopicIcon level={lesson.level_code} icon={icon} />
           </span>
           <div className="flex min-w-0 flex-col gap-1">
             <p className="flex flex-wrap items-center gap-2 text-label text-ink-muted">
@@ -409,7 +410,7 @@ export default function LessonPlayer({
   if (stage === 'words') {
     return shell(
       <>
-        <StageHeading lv={lv} emoji={icon} title="Слова уроку" note={countUk(words.length, ['слово', 'слова', 'слів'])}>
+        <StageHeading lv={lv} emoji={<TopicIcon level={lesson.level_code} icon={icon} />} title="Слова уроку" note={countUk(words.length, ['слово', 'слова', 'слів'])}>
           Послухайте кожне слово й повторіть уголос. Після уроку вони потраплять у повторення.
         </StageHeading>
         <ol className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:gap-3">
@@ -658,7 +659,8 @@ function StageHeading({
   children,
 }: {
   lv: LevelStyle;
-  emoji: string;
+  /** Емодзі етапу або малюнок теми */
+  emoji: React.ReactNode;
   title: string;
   /** Дрібний підпис праворуч від назви, напр. «22 слова» або «Діалог 1 з 2» */
   note?: string;

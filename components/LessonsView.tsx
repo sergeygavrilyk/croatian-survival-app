@@ -20,6 +20,7 @@ import ErrorState from '@/components/ui/ErrorState';
 import Hr from '@/components/ui/Hr';
 import ProgressBar from '@/components/ui/ProgressBar';
 import SegmentedLinks from '@/components/ui/SegmentedLinks';
+import TopicIcon from '@/components/ui/TopicIcon';
 
 export interface CurriculumModule {
   id: string;
@@ -311,7 +312,7 @@ function ModuleCard({
             className={cn('relative flex size-14 shrink-0 items-center justify-center rounded-card text-3xl leading-none', lv.soft)}
             aria-hidden="true"
           >
-            {moduleIcon(mod.level_code, mod.order_index, mod.title_hr ?? mod.title_ua)}
+            <TopicIcon level={mod.level_code} icon={moduleIcon(mod.level_code, mod.order_index, mod.title_hr ?? mod.title_ua)} />
             {complete && (
               <span className="absolute -right-1.5 -bottom-1.5 flex size-6 items-center justify-center rounded-full border-2 border-surface bg-success text-white">
                 <Check className="size-3.5" strokeWidth={3} />

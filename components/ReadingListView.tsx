@@ -7,6 +7,7 @@ import Hr from '@/components/ui/Hr';
 import EmptyState from '@/components/ui/EmptyState';
 import MascotScene from '@/components/ui/MascotScene';
 import ProgressBar from '@/components/ui/ProgressBar';
+import TopicIcon from '@/components/ui/TopicIcon';
 import { countUk } from '@/lib/format';
 import { levelStyle, moduleIcon } from '@/lib/levels';
 import { MASCOT_SCENES } from '@/lib/mascot';
@@ -78,7 +79,11 @@ export default function ReadingListView({
       {groups.map((g) => (
         <section key={g.order} className="flex flex-col gap-2" aria-labelledby={`reading-module-${g.order}`}>
           <h2 id={`reading-module-${g.order}`} className="flex items-center gap-2 text-label text-ink-muted">
-            {g.order > 0 && <span aria-hidden="true">{moduleIcon(level, g.order)}</span>}
+            {g.order > 0 && (
+              <span aria-hidden="true" className="shrink-0">
+                <TopicIcon level={level} icon={moduleIcon(level, g.order)} className="size-6" />
+              </span>
+            )}
             {heading(g.order)}
           </h2>
           <TextRows texts={g.items} level={level} progress={progress} />

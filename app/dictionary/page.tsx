@@ -15,6 +15,7 @@ import {
   WORD_CATEGORIES, categoryFilter, emptyCategoryText, labelChips, readLabels, type LexemeLabels, type WordCategory,
 } from '@/lib/lexeme-labels';
 import { useWide } from '@/components/useWide';
+import { MASCOT_SCENES } from '@/lib/mascot';
 import { cn } from '@/lib/ui';
 import { WIDE_CONTAINER } from '@/lib/wide';
 import { readAdultContent } from '@/lib/adult-content';
@@ -27,6 +28,7 @@ import ErrorState from '@/components/ui/ErrorState';
 import Hr from '@/components/ui/Hr';
 import IconButton from '@/components/ui/IconButton';
 import LevelBadge from '@/components/ui/LevelBadge';
+import MascotScene from '@/components/ui/MascotScene';
 import Skeleton from '@/components/ui/Skeleton';
 import WordLabels from '@/components/ui/WordLabels';
 import WordTile from '@/components/ui/WordTile';
@@ -518,6 +520,9 @@ export default function DictionaryPage() {
           ) : (
             <EmptyState
               icon={<Search className="size-6" aria-hidden="true" />}
+              // Сцена — лише коли шукали слово: у порожній категорії репліка «Такого слова немає» була б не про те. Без мережі 🔊 мовчить
+              art={term ? <MascotScene compact scene="no-word" audio={offlineMode ? undefined : <AudioButton text={MASCOT_SCENES['no-word'].hr} />} /> : undefined}
+              className={term ? 'pt-2' : undefined}
               title="Слів не знайдено"
               text={
                 offlineMode
