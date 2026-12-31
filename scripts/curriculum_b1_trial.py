@@ -17,12 +17,13 @@ def _base(module: int, order: int) -> dict:
     L['scenes'] = [(*L['scenes'][i % 2][:2], turns[i * 2:i * 2 + 8]) for i in range(3)]
     L['vocab'] = [(*v, dict(MARKS)) for v in L['vocab']]
     L['scene_roles'] = ['neutral', 'problem', 'friends']
+    del L['situation']       # у B1 ситуація — у кожного діалогу своя
     return L
 
 
 COURSE = _base(2, 1)
 COURSE.update(
-    grammar='VIDN', zivi=['bravo'], recognition=['vokabular'],
+    grammar='VIDN', scene_situations=['education', 'education', 'small_talk'], zivi=['bravo'], recognition=['vokabular'],
     build=[('Складіть: «Я відвідую курс двічі на тиждень.»', 'Pohađam tečaj dvaput tjedno.', ['Tečaj pohađam dvaput tjedno.', 'Dvaput tjedno pohađam tečaj.']),
            ('Складіть: «Можна платити частинами?»', 'Je li moguće plaćanje u ratama?', [])],
     fix=dict(wrong='Jučer sam dva sata napisala zadaću.', right='Jučer sam dva sata pisala zadaću.',
@@ -39,7 +40,7 @@ HELP.pop('write')
 HELP['vocab'][-1] = ('kužiti', 'розуміти, доганяти', 'v', 'ipfv', 'Kužiš li što ti govorim?',
                      {'register': 'colloquial', 'regionality': 'general', 'usage_tags': [], 'standard_lemma': 'razumjeti'})
 HELP.update(
-    grammar='REK', zivi=['makar sat tjedno'], recognition=['kužiti'],
+    grammar='REK', scene_situations=['helping', 'society', 'small_talk'], zivi=['makar sat tjedno'], recognition=['kužiti'],
     build=[('Складіть: «Ми зібрали дві тонни їжі.»', 'Prikupili smo dvije tone hrane.', ['Dvije tone hrane smo prikupili.']),
            ('Складіть: «Я волонтерю в будинку для літніх людей.»', 'Volontiram u domu za starije.', ['U domu za starije volontiram.'])],
     fix=dict(wrong='Zahvalila sam volontere na pomoći.', right='Zahvalila sam volonterima na pomoći.',
