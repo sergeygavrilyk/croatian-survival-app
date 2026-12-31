@@ -757,13 +757,17 @@ test('комп’ютер: діалоги — список і діалог по�
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/situations/basics');
   await page.getByRole('tab', { name: /^Діалоги/ }).click();
+  const levels = page.getByRole('group', { name: 'Рівень діалогів' });
+  await levels.getByRole('button', { name: 'A0', exact: true }).click();
+  const starters = page.locator('button[id^="starter-"]');
   const rows = page.locator('button[id^="dialogue-"]');
   const current = page.locator('button[id^="dialogue-"][aria-current="true"]');
   const lines = page.locator('main section ol > li');
   // Нічого не вибрано — перший діалог уже поруч, адреса без змін
   await expect(lines.nth(1)).toBeVisible();
-  await expect(current).toHaveId((await rows.first().getAttribute('id'))!);
+  await expect(page.getByRole('region').getByRole('heading', { level: 2, name: (await starters.first().locator('span span').first().textContent())!, exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/situations\/basics$/);
+  await page.locator('main button[aria-expanded="false"]').first().click();
 
   const id = (await rows.nth(5).getAttribute('id'))!;
   const title = (await rows.nth(5).locator('span span').first().textContent())!;
@@ -775,11 +779,13 @@ test('комп’ютер: діалоги — список і діалог по�
   await page.getByRole('button', { name: /^Далі: / }).click();
   await expect(current).toHaveId((await rows.nth(6).getAttribute('id'))!);
 
-  // Інший рівень — перший діалог цього рівня; «Фрази» прибирають діалог з адреси
-  await page.getByRole('group', { name: 'Рівень діалогів' }).getByRole('button', { name: /^A1 · / }).click();
-  await expect(current).toHaveId((await rows.first().getAttribute('id'))!);
+  // Інший рівень — інші діалоги, перший уже поруч; «Фрази» прибирають діалог з адреси
+  await levels.getByRole('button', { name: 'A1', exact: true }).click();
+  await expect(page.locator(`[id="starter-${id.replace('dialogue-', '')}"]`)).toHaveCount(0);
+  await expect(page.locator('button[id^="starter-"][aria-current="true"]')).toHaveCount(1);
   await expect(page).toHaveURL(/\/situations\/basics$/);
-  await rows.nth(1).click();
+  await starters.nth(1).click();
+  await expect(page).toHaveURL(/\?d=/);
   await page.getByRole('tab', { name: /^Фрази/ }).click();
   await expect(page).toHaveURL(/\/situations\/basics$/);
   await expect(page.getByRole('button', { name: 'Перевір себе' })).toBeVisible();
@@ -814,7 +820,7 @@ test('iPad горизонтально: дві колонки на «Сьогод
     await beside(page.locator('button[aria-expanded="true"]').first(), page.getByRole('navigation', { name: 'Рівень' }), 'рівень поруч із модулями');
     await page.goto('/situations/basics');
     await page.getByRole('tab', { name: /^Діалоги/ }).click();
-    await beside(page.locator('button[id^="dialogue-"]').first(), page.locator('main section ol > li').first(), 'діалог поруч зі списком');
+    await beside(page.locator('button[id^="starter-"]').first(), page.locator('main section ol > li').first(), 'діалог поруч зі списком');
     await page.goto('/dictionary');
     await beside(page.getByRole('main').getByRole('listitem').first(), page.getByRole('main').getByRole('region'), 'слово поруч зі списком');
   }
@@ -822,7 +828,7 @@ test('iPad горизонтально: дві колонки на «Сьогод
   // Повернули вертикально: вибраний діалог — на весь екран, «Назад» — до списку
   await page.goto('/situations/basics');
   await page.getByRole('tab', { name: /^Діалоги/ }).click();
-  const rows = page.locator('button[id^="dialogue-"]');
+  const rows = page.locator('button[id^="starter-"]');
   await rows.nth(2).click();
   await expect(page).toHaveURL(/\?d=/);
   await page.setViewportSize({ width: 820, height: 1180 });
@@ -1240,24 +1246,52 @@ test('ситуація: діалоги фільтруються за рівне�
   expect(await nav.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toMatch(/\/|rgba/);
   await page.getByRole('tab', { name: /^Діалоги/ }).click();
   const levels = page.getByRole('group', { name: 'Рівень діалогів' });
-  await expect(levels.getByRole('button', { name: /^Усі · \d+$/, pressed: true })).toBeVisible();
+  // Один рівень вибрано завжди; у списку — лише його діалоги, і вибір лишається після «Назад»
+  await expect(levels.getByRole('button', { pressed: true })).toHaveCount(1);
+  const starters = page.locator('button[id^="starter-"]');
+  let before = '';
+  for (const level of ['A0', 'A1']) {
+    await levels.getByRole('button', { name: level, exact: true }).click();
+    await expect(levels.getByRole('button', { pressed: true })).toHaveText(level);
+    const id = (await starters.first().getAttribute('id'))!;
+    expect(id).not.toBe(before);
+    before = id;
+    await starters.first().click();
+    await expect(page.locator('main section').getByText(level, { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Назад' }).click();
+    await expect(levels.getByRole('button', { pressed: true })).toHaveText(level);
+    await expect(starters.first(), 'фокус — на тому самому рядку').toBeFocused();
+  }
+});
 
-  const a1 = levels.getByRole('button', { name: /^A1 · \d+$/ });
-  const count = Number((await a1.textContent())?.split('·')[1]?.trim());
-  await a1.click();
-  await expect(levels.getByRole('button', { name: /^A1 · \d+$/, pressed: true })).toBeVisible();
-  await expect(page.getByText(new RegExp(`^${count} діалог.* · рівень A1$`))).toBeVisible();
-
-  await levels.getByRole('button', { name: /^Усі · \d+$/ }).click();
-  await expect(page.getByText(/ · рівень A1$/)).toBeHidden();
+test('ситуація на телефоні: розмова з AI і вправи видно без прокручування, смуга не закриває останню фразу', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/situations/small_talk');
+  await expect(page.getByRole('heading', { level: 1, name: 'Дружня розмова' })).toBeVisible();
+  const talk = page.getByRole('link', { name: 'Почати розмову' });
+  const check = page.getByRole('button', { name: 'Перевір себе' });
+  await expect(talk).toBeInViewport({ ratio: 1 });
+  await expect(check).toBeInViewport({ ratio: 1 });
+  expect((await check.boundingBox())!.height, 'підпис в один рядок').toBeLessThanOrEqual(50);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const last = (await page.getByRole('main').getByRole('listitem').last().boundingBox())!;
+  expect(last.y + last.height, 'остання фраза — над смугою').toBeLessThanOrEqual((await check.boundingBox())!.y);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
 test('ситуація: діалоги — спершу назви; відкритий діалог, наступний і «Назад» до того самого рядка', async ({ page }) => {
   await page.goto('/situations/basics');
   await page.getByRole('tab', { name: /^Діалоги/ }).click();
+  await page.getByRole('group', { name: 'Рівень діалогів' }).getByRole('button', { name: 'A0', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Почніть із цих' })).toBeVisible();
+  // Теми розгортаються на місці: разом у них — усі діалоги рівня
   const rows = page.locator('button[id^="dialogue-"]');
+  await expect(rows).toHaveCount(0);
+  const closed = page.locator('main button[aria-expanded="false"]');
+  for (let left = await closed.count(); left > 0; left--) await closed.first().click();
+  await expect(closed).toHaveCount(0);
   expect(await rows.count()).toBeGreaterThan(10);
-  await expect(page.getByRole('heading', { level: 2, name: /^A0 · / })).toBeVisible();
+  await expect(page.locator('section[aria-labelledby="dialogues-topics"] > div').first()).toHaveText(`За темами${await rows.count()}`);
 
   const row = rows.nth(8);
   const id = (await row.getAttribute('id'))!.replace('dialogue-', '');
@@ -1290,7 +1324,7 @@ test('ситуація: діалоги — спершу назви; відкри
   await expect(lines).toHaveCount(answer.total);
   expect(asked).toEqual([]);
   await page.getByRole('button', { name: 'Назад' }).click();
-  await expect(rows.nth(8)).toBeVisible();
+  await expect(page.locator(`[id="dialogue-${id}"]`), 'тема цього діалогу вже розгорнута').toBeVisible();
   await expect(page).toHaveURL(/\/situations\/basics$/);
 });
 
@@ -1309,7 +1343,7 @@ test.describe('ситуація: репліки з помилкою', () => {
     });
     await page.goto('/situations/basics');
     await page.getByRole('tab', { name: /^Діалоги/ }).click();
-    await page.locator('button[id^="dialogue-"]').first().click();
+    await page.locator('button[id^="starter-"]').first().click();
     const failed = page.getByRole('heading', { name: 'Не вдалося завантажити діалог' });
     const lines = page.locator('main ol > li');
     await expect(failed, 'бракує останньої репліки').toBeVisible();
@@ -1326,8 +1360,8 @@ test.describe('ситуація: репліки з помилкою', () => {
   });
 });
 
-test('ситуація: фрази фільтруються за рівнем, «Перевір себе» — лише вибрані', async ({ page }) => {
-  await page.goto('/situations/basics');
+test('ситуація: довгий список фраз фільтрується за рівнем, «Перевір себе» — лише вибрані', async ({ page }) => {
+  await page.goto('/situations/administration');
   await expect(page.getByRole('tab', { name: /^Фрази/, selected: true })).toBeVisible();
   const levels = page.getByRole('group', { name: 'Рівень фраз' });
   await expect(levels.getByRole('button', { name: /^Усі · \d+$/, pressed: true })).toBeVisible();
@@ -2300,7 +2334,7 @@ test('діалоги без інтернету (§76): в уроках — ус�
   // У ситуації відкрили один діалог
   await page.goto('/situations/basics');
   await page.getByRole('tab', { name: /^Діалоги/ }).click();
-  const rows = page.locator('button[id^="dialogue-"]');
+  const rows = page.locator('button[id^="starter-"]');
   const openedId = (await rows.first().getAttribute('id'))!;
   await rows.first().click();
   const lines = page.locator('main ol > li');
@@ -2339,7 +2373,7 @@ test('діалоги без інтернету (§76): в уроках — ус�
     await situation.locator(`[id="${openedId}"]`).click();
     await expect(situation.locator('main ol > li')).toHaveCount(lineCount);
     await situation.getByRole('button', { name: 'Назад' }).click();
-    await situation.locator('button[id^="dialogue-"]').last().click();
+    await situation.locator('button[id^="starter-"]').last().click();
     await expect(situation.getByRole('heading', { name: 'Цей діалог відкриється з інтернетом' })).toBeVisible();
   } finally {
     await context.setOffline(false);
@@ -2437,9 +2471,9 @@ test('вступи без абзаців правил: перевірка, сп�
   await expect(page.getByRole('heading', { level: 2, name: 'Усі модулі рівня' })).toBeVisible();
 
   await page.goto('/situations/basics');
-  const roleplay = page.getByRole('link', { name: /Рольова гра/ });
+  const roleplay = page.getByRole('link', { name: 'Почати розмову' });
   await expect(roleplay).toBeVisible();
-  // Рольова гра — в одному місці, після фраз (UI-011)
+  // Рольова гра — в одному місці, над фразами (UI-016)
   await page.getByRole('tab', { name: /^Діалоги/ }).click();
   await expect(roleplay).toBeHidden();
   await page.getByRole('tab', { name: /^Фрази/ }).click();

@@ -29,7 +29,7 @@ export const SITUATIONS: readonly SituationInfo[] = [
   { code: 'work', label: 'Робота', emoji: '💼' },
   { code: 'it_work', label: 'IT-робота', emoji: '💻' },
   { code: 'travel', label: 'Подорожі', emoji: '🧳' },
-  { code: 'small_talk', label: 'Розмовні слівця', emoji: '💬' },
+  { code: 'small_talk', label: 'Дружня розмова', emoji: '💬' },
   // B1: абстрактніші теми. Доки в ситуації немає опублікованих фраз і діалогів, на екрані її не видно
   { code: 'opinions', label: 'Думки й дискусії', emoji: '🗣️' },
   { code: 'education', label: 'Навчання', emoji: '🎓' },

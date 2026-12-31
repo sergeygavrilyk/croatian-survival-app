@@ -2,12 +2,14 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
 import { isSituationCode, situationInfo } from '@/lib/situations';
-import { getScenario } from '@/lib/roleplay';
+import { MAX_USER_TURNS, getScenario } from '@/lib/roleplay';
 import { isDialogueId } from '@/lib/dialogue-lines';
 import { readDialogueTurns } from '@/lib/dialogue-lines-repo-supabase';
 import { newSeed } from '@/lib/random';
 import { PREFETCH_HEADER, isPrefetchRequest } from '@/lib/offline-prefetch';
-import SituationView, { type SituationDialogue, type SituationPhrase } from '@/components/SituationView';
+import { getSessionUser } from '@/lib/session-user';
+import { readSituationDialogues, readSituationPhrases } from '@/lib/situation-repo-supabase';
+import SituationView from '@/components/SituationView';
 
 type Params = { params: Promise<{ code: string }>; searchParams: Promise<{ d?: string | string[] }> };
 
@@ -31,29 +33,16 @@ export default async function SituationPage({ params, searchParams }: Params) {
   if (isPrefetchRequest((await headers()).get(PREFETCH_HEADER))) return phrasesOnlyPage(code);
 
   const supabase = await createClient();
-  const [phrasesRes, convRes, openedTurns] = await Promise.all([
-    supabase
-      .from('phrases')
-      .select('id, text_hr, ukrainian_translation, cefr')
-      .eq('situation', code)
-      .eq('status', 'PUBLISHED')
-      .order('cefr', { ascending: true, nullsFirst: false })
-      .order('text_hr', { ascending: true }),
-    supabase
-      .from('conversations')
-      .select('id, title_ua, title_hr, level')
-      .eq('situation', code)
-      .eq('status', 'PUBLISHED')
-      // спершу простіші (A0 → A1), а в межах рівня — за порядком уроків
-      .order('level', { ascending: true, nullsFirst: false })
-      .order('order_index', { ascending: true }),
+  const [read, list, level, openedTurns] = await Promise.all([
+    readSituationPhrases(supabase, code),
+    readSituationDialogues(supabase, code),
+    readMyLevel(supabase),
     // Необов'язково: збій — екран сам спробує ще раз через /api/dialogues
     isDialogueId(d) ? readDialogueTurns(supabase, d).then((turns) => turns && { id: d, turns }, () => null) : null,
   ]);
-
-  const loadError = Boolean(phrasesRes.error || convRes.error);
-  const phrases: SituationPhrase[] = phrasesRes.data ?? [];
-  const dialogues: SituationDialogue[] = convRes.data ?? [];
+  const { phrases } = read;
+  const { dialogues, topics } = list;
+  const loadError = read.failed || list.failed;
 
   if (!loadError && phrases.length === 0 && dialogues.length === 0) notFound();
 
@@ -63,30 +52,33 @@ export default async function SituationPage({ params, searchParams }: Params) {
       situation={situationInfo(code)}
       phrases={phrases}
       dialogues={dialogues}
+      topics={topics}
+      myLevel={level}
       openedTurns={openedTurns}
       loadError={loadError}
-      roleplay={scenario ? { goalUa: scenario.goalUa } : null}
+      roleplay={scenario ? { titleUa: scenario.titleUa, turns: MAX_USER_TURNS } : null}
       seed={newSeed()}
     />
   );
 }
 
+/** Рівень людини — з нього відкриваються діалоги. Необов'язково: збій — від найпростіших. */
+async function readMyLevel(supabase: Awaited<ReturnType<typeof createClient>>): Promise<string | null> {
+  const user = await getSessionUser(supabase).catch(() => null);
+  if (!user) return null;
+  const { data } = await supabase.from('profiles').select('current_level').eq('id', user.id).maybeSingle();
+  return data?.current_level ?? null;
+}
+
 /** Копія для офлайну: фрази ситуації і кількість діалогів (без реплік — вони важать у десятки разів більше). */
 async function phrasesOnlyPage(code: string) {
   const supabase = await createClient();
-  const [phrasesRes, convRes] = await Promise.all([
-    supabase
-      .from('phrases')
-      .select('id, text_hr, ukrainian_translation, cefr')
-      .eq('situation', code)
-      .eq('status', 'PUBLISHED')
-      .order('cefr', { ascending: true, nullsFirst: false })
-      .order('text_hr', { ascending: true }),
+  const [{ phrases, failed }, convRes] = await Promise.all([
+    readSituationPhrases(supabase, code),
     supabase.from('conversations').select('id', { count: 'exact', head: true }).eq('situation', code).eq('status', 'PUBLISHED'),
   ]);
-  const phrases: SituationPhrase[] = phrasesRes.data ?? [];
   // збій чи порожньо → 404: у кеш потрапляє лише відповідь 200 (lib/pwa-cache.ts), тож нічого зламаного не збережемо
-  if (phrasesRes.error || phrases.length === 0) notFound();
+  if (failed || phrases.length === 0) notFound();
   const scenario = getScenario(code);
   return (
     <SituationView
@@ -94,7 +86,7 @@ async function phrasesOnlyPage(code: string) {
       phrases={phrases}
       dialogues={[]}
       dialoguesOnline={convRes.error ? 0 : (convRes.count ?? 0)}
-      roleplay={scenario ? { goalUa: scenario.goalUa } : null}
+      roleplay={scenario ? { titleUa: scenario.titleUa, turns: MAX_USER_TURNS } : null}
       seed={newSeed()}
     />
   );
