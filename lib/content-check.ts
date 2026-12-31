@@ -3,6 +3,7 @@
  * пропускає, а неповну показує без підсвічування чи порядку слів; тут кожен такий випадок — помилка.
  * Викликає генератор уроків через scripts/dev/check_exercises.mts; сторінки цей файл не імпортують. Тести — content-check.test.ts.
  */
+import { CHANGE_FORM_TYPE, checkForm, parseFormTask } from './change-form.ts';
 import { exerciseReady } from './exercise-ready.ts';
 import { checkFix, FIX_ERROR_TYPE, parseFixTask } from './fix-error.ts';
 import { checkStep, LETTER_TYPE, letterText, MAX_LETTER, parseLetterTask } from './letter.ts';
@@ -62,6 +63,24 @@ function fixProblems(e: CheckedExercise): string[] {
   for (const a of task.accept) {
     if (CYRILLIC.test(a)) out.push(`accept «${a}» — кирилиця`);
     if (checkFix({ ...task, accept: [] }, a) !== 'wrong') out.push(`accept «${a}» зайвий: зараховується й так`);
+  }
+  return out;
+}
+
+function formProblems(e: CheckedExercise): string[] {
+  const task = parseFormTask(e.question_text, e.correct_answer, e.task);
+  if (!task) return ['речення з одним пропуском «___», словникова форма (інша, ніж відповідь), переклад і правило; хорватське — без кирилиці'];
+  const out: string[] = [];
+  if (!/^[„"«]?\p{Lu}.*[.!?]["”»]?$/u.test(task.sentence) || /\s{2}/.test(task.sentence)) {
+    out.push(`речення з великої літери й зі знаком у кінці, без зайвих пробілів: «${task.sentence}»`);
+  }
+  if (!/^[«„]?[Ѐ-ӿ].*[.!?][»“]?$/u.test(task.ua) || /\p{Script=Latin}/u.test(task.ua)) out.push(`переклад — ціле речення українською: «${task.ua}»`);
+  if (!CYRILLIC.test(task.rule_ua) || !/«[^«»]*\p{Script=Latin}[^«»]*»/u.test(task.rule_ua)) out.push('правило — українською, хорватське — в «лапках»');
+  if (new RegExp(`(?<!\\p{L})${task.right}(?!\\p{L})`, 'iu').test(task.rule_ua)) out.push(`правило видає відповідь «${task.right}» (його показує «Підказка»)`);
+  if (checkForm(task, task.base) !== 'wrong') out.push(`словникова форма «${task.base}» зараховується як правильна`);
+  for (const a of task.accept) {
+    if (CYRILLIC.test(a)) out.push(`accept «${a}» — кирилиця`);
+    if (checkForm({ ...task, accept: [] }, a) !== 'wrong') out.push(`accept «${a}» зайвий: зараховується й так`);
   }
   return out;
 }
@@ -163,6 +182,7 @@ function sentenceProblems(e: CheckedExercise): string[] {
 /** Що не так із вправою; порожньо — застосунок покаже й оцінить її саме так, як задумано. */
 export function exerciseProblems(e: CheckedExercise): string[] {
   if (e.exercise_type === FIX_ERROR_TYPE) return fixProblems(e);
+  if (e.exercise_type === CHANGE_FORM_TYPE) return formProblems(e);
   if (e.exercise_type === LETTER_TYPE) return letterProblems(e);
   if (e.exercise_type === LISTENING_TYPE) return listeningProblems(e);
   if (isWritingType(e.exercise_type)) return writingProblems(e);

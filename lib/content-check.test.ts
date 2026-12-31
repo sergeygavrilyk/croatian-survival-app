@@ -17,6 +17,24 @@ const FIX: CheckedExercise = {
   task: { why_ua: '«Dva sata» — скільки тривало, тому недоконаний вид: «pisala».' },
 };
 
+const FORM = {
+  exercise_type: 'change_form',
+  question_text: 'Trebam ___ za Zadar.',
+  correct_answer: 'kartu',
+  task: { base: 'karta', ua: 'Мені потрібен квиток до Задара.', rule_ua: 'Кого? що? — жіночий рід: «-a» → «-u».' },
+};
+
+test('«Змініть форму слова»: правильна вправа — без зауважень, кожна помилка в даних — видна', () => {
+  assert.deepEqual(problems(FORM), []);
+  const withTask = (extra: object) => ({ ...FORM, task: { ...FORM.task, ...extra } });
+  only({ ...FORM, question_text: 'Trebam kartu.' }, /одним пропуском/);
+  only({ ...FORM, question_text: 'Trebam ___ za Zadar' }, /знаком у кінці/);
+  only(withTask({ ua: 'квиток' }), /ціле речення/);
+  only(withTask({ rule_ua: 'Тут знахідний відмінок.' }), /«лапках»/);
+  only(withTask({ rule_ua: 'Правильно — «kartu».' }), /видає відповідь/);
+  only(withTask({ accept: ['kartu'] }), /зайвий/);
+});
+
 test('«Виправте помилку»: правильна вправа — без зауважень, кожна помилка в даних — видна', () => {
   assert.deepEqual(problems(FIX), []);
   only({ ...FIX, correct_answer: 'Jučer sam dva sata zadaću pisala.' }, /рівно одне слово/);

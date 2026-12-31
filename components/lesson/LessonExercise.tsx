@@ -23,6 +23,7 @@ import type { ListeningDetails } from './ListeningDialogueExercise';
 import { useOnline } from '@/components/useOnline';
 import { LISTENING_TYPE, parseListeningTask, withShuffledOptions } from '@/lib/listening';
 import { FIX_ERROR_TYPE, parseFixTask } from '@/lib/fix-error';
+import { CHANGE_FORM_TYPE, parseFormTask } from '@/lib/change-form';
 import { LETTER_TYPE, parseLetterTask } from '@/lib/letter';
 import type { LetterAttempt } from './LetterExercise';
 import type { LessonSpeechAttempt, SpeakingResult } from './SpeakingExercise';
@@ -31,6 +32,7 @@ import ScreenUnavailable, { Unavailable } from './ScreenUnavailable';
 
 // Великі екрани вправ — окремими файлами (межа ваги сторінки, lib/js-budget.ts); preloadExerciseScreens бере їх наперед
 const screens = {
+  form: () => import('./ChangeFormExercise'),
   fix: () => import('./FixErrorExercise'),
   letter: () => import('./LetterExercise'),
   listening: () => import('./ListeningDialogueExercise'),
@@ -40,6 +42,7 @@ const screens = {
 };
 
 // Файл не завантажився — вправу можна пропустити, а не втратити урок на сторінці помилки
+const ChangeFormExercise = lazyOr(screens.form, ScreenUnavailable);
 const FixErrorExercise = lazyOr(screens.fix, ScreenUnavailable);
 const LetterExercise = lazyOr(screens.letter, ScreenUnavailable);
 const ListeningDialogueExercise = lazyOr(screens.listening, ScreenUnavailable);
@@ -55,6 +58,7 @@ export function preloadExerciseScreens(exercises: ReadonlyArray<{ exercise_type:
   for (const e of exercises) {
     const load =
       e.exercise_type === FIX_ERROR_TYPE ? screens.fix
+      : e.exercise_type === CHANGE_FORM_TYPE ? screens.form
       : e.exercise_type === LETTER_TYPE ? screens.letter
       : isWritingType(e.exercise_type) ? screens.writing
       : e.exercise_type === 'speaking' ? screens.speaking
@@ -90,6 +94,7 @@ const TITLES: Record<string, string> = {
   fill_in_the_blank: 'Вставте слово',
   type_answer: 'Напишіть хорватською',
   sentence_builder: 'Складіть речення',
+  change_form: 'Змініть форму слова',
   fix_error: 'Виправте помилку',
   listening: 'Прослухайте і складіть фразу',
   listening_dialogue: 'Прослухайте діалог чи оголошення',
@@ -151,9 +156,13 @@ export default function LessonExercise({
     () => (type === FIX_ERROR_TYPE ? parseFixTask(exercise.question_text, exercise.correct_answer, exercise.task) : null),
     [type, exercise.question_text, exercise.correct_answer, exercise.task],
   );
+  const formTask = useMemo(
+    () => (type === CHANGE_FORM_TYPE ? parseFormTask(exercise.question_text, exercise.correct_answer, exercise.task) : null),
+    [type, exercise.question_text, exercise.correct_answer, exercise.task],
+  );
   const letterTask = useMemo(() => (type === LETTER_TYPE ? parseLetterTask(exercise.task) : null), [type, exercise.task]);
-  // вправи B1 самі показують свій заголовок
-  const ownHeading = fixTask !== null || letterTask !== null || listeningTask?.long === true;
+  // ці вправи самі показують свій заголовок
+  const ownHeading = fixTask !== null || formTask !== null || letterTask !== null || listeningTask?.long === true;
   const answer = exercise.correct_answer;
   const answerIsHr = !isUkrainian(answer);
   const title = listeningTask?.long ? 'Слухання' : (TITLES[type] ?? 'Вправа');
@@ -190,6 +199,15 @@ export default function LessonExercise({
         <Suspense fallback={<div className="h-64 rounded-card bg-surface-muted" aria-busy="true" />}>
           {writingTask && <WritingExercise task={writingTask} onNext={(o, v) => onNext(o, v)} onAttempt={onWritingAttempt} />}
           {fixTask && <FixErrorExercise task={fixTask} retry={retry} onNext={onNext} onGiven={onGiven} />}
+          {formTask && (
+            <ChangeFormExercise
+              task={formTask}
+              retry={retry}
+              about={(given) => aboutExercise(exercise, given, undefined, lessonId)}
+              onNext={onNext}
+              onGiven={onGiven}
+            />
+          )}
           {letterTask && <LetterExercise id={exercise.id} task={letterTask} title={exercise.question_text} onNext={onNext} onAttempt={onLetterAttempt} />}
           {listeningTask && !listeningTask.long && <ListeningDialogueExercise task={listeningTask} onNext={(o, d) => onNext(o, undefined, d)} />}
           {listeningTask?.long && (

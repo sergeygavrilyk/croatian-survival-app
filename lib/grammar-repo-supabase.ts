@@ -2,6 +2,8 @@
  * Запити для «Граматики рівня» (лише сервер: page.tsx — Server Components). Діють RLS користувача;
  * у застосунку — тільки PUBLISHED. Уся обробка — у lib/grammar.ts.
  */
+import { exerciseReady } from './exercise-ready.ts';
+import { GRAMMAR_EXERCISE_TYPES, topicPool } from './grammar-exercises.ts';
 import { isVisibleTrack } from './module-track.ts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { examplesFrom, type TypicalError } from './interference.ts';
@@ -181,6 +183,33 @@ export async function loadLessonExercises(
   return out;
 }
 
+/** Колонки ще немає: код вийшов раніше, ніж міграція M44 */
+const UNDEFINED_COLUMN = '42703';
+
+/**
+ * Вправи, позначені темою (exercises.grammar_topic_id), згруповано за темою. Збій не ховає тренування:
+ * тоді, як і для теми без позначок, вправи беремо з її уроків.
+ */
+export async function loadTaggedExercises(supabase: SupabaseClient, topicIds: readonly string[]): Promise<Record<string, PracticeExercise[]>> {
+  if (topicIds.length === 0) return {};
+  const { data, error } = await supabase
+    .from('exercises')
+    .select('id, exercise_type, question_text, correct_answer, options, task, grammar_topic_id')
+    .in('grammar_topic_id', [...topicIds])
+    .in('exercise_type', [...GRAMMAR_EXERCISE_TYPES])
+    .eq('status', 'PUBLISHED')
+    .order('id', { ascending: true });
+  if (error) {
+    if (error.code !== UNDEFINED_COLUMN) console.error('Помилка завантаження вправ теми:', error.message);
+    return {};
+  }
+  const out: Record<string, PracticeExercise[]> = {};
+  for (const { grammar_topic_id: topicId, ...row } of (data ?? []) as Array<PracticeExercise & { grammar_topic_id: string }>) {
+    if (exerciseReady(row)) (out[topicId] ??= []).push(row);
+  }
+  return out;
+}
+
 export interface TopicLesson {
   id: string;
   title_ua: string;
@@ -206,9 +235,9 @@ export interface TopicPageData {
   done: boolean;
 }
 
-/** Одна тема: правила, уроки з темою, типові помилки, вправи на речення з її уроків. null — теми немає / не опублікована. */
+/** Одна тема: правила, уроки з темою, типові помилки, вправи на тему (без позначених — на речення з її уроків). null — теми немає / не опублікована. */
 export async function loadGrammarTopic(supabase: SupabaseClient, topicId: string, userId: string | null): Promise<TopicPageData | null> {
-  const [topicRes, linksRes, errorsRes, completed] = await Promise.all([
+  const [topicRes, linksRes, errorsRes, completed, tagged] = await Promise.all([
     supabase
       .from('grammar_topics')
       .select(`id, cefr, title_ua, title_hr, description, rules:grammar_rules(${RULES_SELECT})`)
@@ -223,6 +252,7 @@ export async function loadGrammarTopic(supabase: SupabaseClient, topicId: string
       .eq('grammar_topic_id', topicId)
       .limit(3),
     completedLessonIds(supabase, userId),
+    loadTaggedExercises(supabase, [topicId]),
   ]);
   if (topicRes.error) throw topicRes.error;
   if (!topicRes.data) return null;
@@ -261,7 +291,8 @@ export async function loadGrammarTopic(supabase: SupabaseClient, topicId: string
     .filter((l) => l.published)
     .sort((a, b) => a.sort.reduce((acc, v, i) => acc || v - b.sort[i], 0));
 
-  const exercisesByLesson = await loadLessonExercises(supabase, lessons.map((l) => l.id));
+  const own = tagged[topicId];
+  const exercisesByLesson = own ? {} : await loadLessonExercises(supabase, lessons.map((l) => l.id));
 
   return {
     topic: {
@@ -276,7 +307,7 @@ export async function loadGrammarTopic(supabase: SupabaseClient, topicId: string
     pitfalls: errorsRes.error
       ? []
       : ((errorsRes.data ?? []) as Row[]).map((r) => ({ ...(r as unknown as TypicalError), examples: examplesFrom(r.examples) })),
-    exercises: lessons.flatMap((l) => exercisesByLesson[l.id] ?? []),
+    exercises: [...topicPool(own, lessons.flatMap((l) => exercisesByLesson[l.id] ?? []))],
     done: lessons.some((l) => l.done),
   };
 }
