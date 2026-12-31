@@ -29,6 +29,7 @@ env:
   NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
   NEXT_TELEMETRY_DISABLED: '1'
 
+# Node 24 = npm 11, як у mobile.yml і Dependabot: npm 10 не приймає lock-файл без вкладеного необов'язкового rollup
 jobs:
   app:
     name: Lint, типи, unit-тести, збірка, E2E без входу
@@ -38,7 +39,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - name: Lint
@@ -98,7 +99,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - name: Збірка
@@ -223,7 +224,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.scope.outputs.skip != 'true'
         with:
-          node-version: 22
+          node-version: 24
       # Правила генераторів контенту (Python, без бази): мітки слів, підказки письма й переказу (з 2026-11-28), уроки B1
       - name: Перевірки генераторів контенту
         if: steps.scope.outputs.skip != 'true'
@@ -306,7 +307,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.secrets.outputs.ok == 'true'
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
         if: steps.secrets.outputs.ok == 'true'

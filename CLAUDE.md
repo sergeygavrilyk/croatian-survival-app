@@ -18,6 +18,7 @@ Your ultimate goal is to lead the user from zero to independent use of Croatian 
 Next.js 16 (App Router; middleware = `proxy.ts`; звіряйся з `node_modules/next/dist/docs/`) + React 19 + TypeScript + Tailwind CSS 4 + Supabase (`@supabase/ssr`) + PWA (`@ducanh2912/next-pwa`, вимкнено в dev).
 
 ```bash
+npm ci             # npm 11 (Node 24), як у CI; на npm 10 (Node 22) — npx -y npm@11 ci. Не npm install: він може змінити lock-файл
 npm run dev        # http://localhost:3000
 npm run build      # у хмарі недоступно — перевіряє CI на кожному PR
 npm run lint && npm run typecheck
