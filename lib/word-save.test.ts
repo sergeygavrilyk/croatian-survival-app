@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isUuid, newWordProgress, wordExamples, pickByTranslation } from './word-save.ts';
+import { isUuid, newWordProgress, wordExamples, pickByTranslation, lessonWordProgress } from './word-save.ts';
 
 test('isUuid: лише id запису', () => {
   assert.equal(isUuid('04850d32-d7fe-4c4e-9041-d41cdf9e369a'), true);
@@ -45,4 +45,10 @@ test('однакова лема: слово обирає переклад зі �
   assert.equal(pickByTranslation([noun, prep], 'будинок')?.id, 'noun');
   assert.equal(pickByTranslation([{ id: 'x', ukrainian_translation: null }], 'код')?.id, 'x');
   assert.equal(pickByTranslation([], 'код'), null);
+});
+
+test('Слово з підсумку уроку: перший повтор завтра, інтервал 1 — як у слів, що додались самі', () => {
+  const tomorrow = new Date('2026-10-13T00:00:00Z');
+  const row = lessonWordProgress('u', 'l', tomorrow);
+  assert.deepEqual([row.interval_days, row.repetition_count, row.next_review_date], [1, 0, tomorrow.toISOString()]);
 });

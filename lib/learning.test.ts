@@ -15,7 +15,7 @@ const silent = () => {};
 type Failing = Partial<Record<keyof LearningRepo, boolean>>;
 
 /** Проста реалізація сховища в пам'яті + можливість «зламати» будь-який метод. */
-function memoryRepo(fail: Failing = {}, activity: string[] = [], timeZone: string | null = 'Europe/Zagreb') {
+function memoryRepo(fail: Failing = {}, activity: string[] = [], timeZone: string | null = 'Europe/Zagreb', optionalIds: string[] = []) {
   const progress = new Map<string, SrsState & { nextReviewDate: Date; lastReviewedAt?: string }>();
   const history: ReviewHistoryEntry[] = [];
   const lessons = new Map<string, string>();
@@ -30,6 +30,8 @@ function memoryRepo(fail: Failing = {}, activity: string[] = [], timeZone: strin
     async addReviewHistory(e) { guard('addReviewHistory'); history.push(e); },
     async markLessonCompleted(u, lessonId) { guard('markLessonCompleted'); lessons.set(key(u, lessonId), 'completed'); },
     async getLessonLexemeIds(lessonId) { guard('getLessonLexemeIds'); return lessonItems.get(lessonId) ?? []; },
+    async getOptionalLexemeIds() { guard('getOptionalLexemeIds'); return optionalIds; },
+    async getInReview(u, ids) { guard('getInReview'); return ids.filter((id) => progress.has(key(u, id))); },
     async addToReviewIfAbsent(u, ids, dueAt) {
       guard('addToReviewIfAbsent');
       let added = 0;
@@ -256,4 +258,23 @@ test('earlierCompletion: лишається раніша дата проходж
   assert.equal(earlierCompletion('2026-11-17T08:00:00.000Z', later), later.toISOString());
   assert.equal(earlierCompletion(null, later), later.toISOString());
   assert.equal(earlierCompletion('не дата', later), later.toISOString());
+});
+
+test('Модуль проби: самі в повторення йдуть лише слова бази; решту людина бачить на підсумку', async () => {
+  const m = memoryRepo({}, [], 'Europe/Zagreb', [HVALA]);
+  const first = await completeLesson(m.repo, { userId: USER, lessonId: LESSON, now }, silent);
+  assert.deepEqual([first.addedToReview, first.lessonWords, first.inReview], [1, 2, []]);
+  assert.ok(m.progress.has(`${USER}:${BOK}`));
+  assert.ok(!m.progress.has(`${USER}:${HVALA}`));
+  // Людина додала слово сама — наступного разу воно вже позначене, і прогрес не скинуто
+  await m.repo.addToReviewIfAbsent(USER, [HVALA], startOfTomorrow(now));
+  const again = await completeLesson(m.repo, { userId: USER, lessonId: LESSON, now }, silent);
+  assert.deepEqual([again.addedToReview, again.inReview], [0, [HVALA]]);
+});
+
+test('Не вдалося прочитати слова за вибором чи їхній стан — урок однаково пройдено', async () => {
+  const m = memoryRepo({ getOptionalLexemeIds: true }, [], 'Europe/Zagreb', [HVALA]);
+  assert.equal((await completeLesson(m.repo, { userId: USER, lessonId: LESSON, now }, silent)).addedToReview, 2);
+  const n = memoryRepo({ getInReview: true }, [], 'Europe/Zagreb', [HVALA]);
+  assert.deepEqual((await completeLesson(n.repo, { userId: USER, lessonId: LESSON, now }, silent)).inReview, []);
 });

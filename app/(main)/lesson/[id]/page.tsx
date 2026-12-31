@@ -66,7 +66,7 @@ async function loadLesson(lessonId: string): Promise<{ content: LessonContent | 
       lexemeIds.length
         ? supabase
             .from('lexemes')
-            .select('id, lemma, ukrainian_translation, register, regionality, usage_tags, standard_lexeme_id')
+            .select('id, lemma, ukrainian_translation, register, regionality, usage_tags, standard_lexeme_id, base_level')
             .in('id', lexemeIds)
             .eq('status', 'PUBLISHED')
         : none,

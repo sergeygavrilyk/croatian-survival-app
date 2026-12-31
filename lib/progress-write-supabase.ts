@@ -7,7 +7,8 @@
  * без нього — збій бази, з черги спробуємо пізніше.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { newWordProgress, pickByTranslation } from './word-save.ts';
+import { lessonWordProgress, newWordProgress, pickByTranslation } from './word-save.ts';
+import { startOfTomorrow } from './learning.ts';
 import { canPractiseAsSentence, errorTypeFor, shortExplanation } from './interference.ts';
 import { scheduleMistake } from './mistakes.ts';
 
@@ -26,11 +27,11 @@ async function findLexemeByLemma(supabase: SupabaseClient, lemma: string, ua?: s
   return found && { id: found.id, cefr: found.cefr ?? null };
 }
 
-/** Слово → у повторення «на сьогодні» (від `now`); уже збережене не скидаємо. */
-async function addWord(supabase: SupabaseClient, userId: string, lexemeId: string, now: Date, label: string): Promise<WriteResult> {
+/** Слово → у повторення «на сьогодні» (від `now`), з підсумку уроку — на завтра; уже збережене не скидаємо. */
+async function addWord(supabase: SupabaseClient, userId: string, lexemeId: string, now: Date, label: string, fromLesson = false): Promise<WriteResult> {
   const { error } = await supabase
     .from('user_progress')
-    .upsert(newWordProgress(userId, lexemeId, now), { onConflict: 'user_id,lexeme_id', ignoreDuplicates: true });
+    .upsert(fromLesson ? lessonWordProgress(userId, lexemeId, startOfTomorrow(now)) : newWordProgress(userId, lexemeId, now), { onConflict: 'user_id,lexeme_id', ignoreDuplicates: true });
   if (error) {
     console.error(`${label}:`, error.message);
     return { ok: false, error: 'Не вдалося зберегти слово. Перевірте інтернет.', permanent: false };
@@ -54,12 +55,13 @@ export async function writeReadingWord(
   return res.ok ? { ok: true, lexemeId: lexeme.id } : res;
 }
 
-/** Слово зі словника (за id) → у повторення. */
+/** Слово зі словника чи з підсумку уроку (`from`), за id → у повторення. */
 export async function writeDictionaryWord(
   supabase: SupabaseClient,
   userId: string,
   lexemeId: string,
   now: Date,
+  from?: 'lesson',
 ): Promise<WriteResult<{ cefr: string | null }>> {
   const { data: lexeme, error } = await supabase
     .from('lexemes')
@@ -69,7 +71,7 @@ export async function writeDictionaryWord(
     .maybeSingle();
   if (error) return { ok: false, error: 'Не вдалося додати слово. Перевірте інтернет.', permanent: false };
   if (!lexeme) return { ok: false, error: 'Цього слова вже немає у словнику.', permanent: true };
-  const res = await addWord(supabase, userId, lexemeId, now, 'saveDictionaryWord');
+  const res = await addWord(supabase, userId, lexemeId, now, 'saveDictionaryWord', from === 'lesson');
   if (!res.ok) return { ...res, error: 'Не вдалося додати слово. Перевірте інтернет.' };
   return { ok: true, cefr: (lexeme.cefr as string | null) ?? null };
 }

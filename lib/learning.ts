@@ -29,6 +29,10 @@ export interface LearningRepo {
   addReviewHistory(entry: ReviewHistoryEntry): Promise<void>;
   markLessonCompleted(userId: string, lessonId: string, now: Date): Promise<void>;
   getLessonLexemeIds(lessonId: string): Promise<string[]>;
+  /** Слова уроку, які самі в повторення не йдуть (lib/base-review.ts); поза пробою — порожньо. */
+  getOptionalLexemeIds(lessonId: string): Promise<string[]>;
+  /** Які з цих слів людина вже повторює. */
+  getInReview(userId: string, lexemeIds: string[]): Promise<string[]>;
   /** Додає слова в повторення, якщо їх там ще немає. Повертає кількість доданих. */
   addToReviewIfAbsent(userId: string, lexemeIds: string[], dueAt: Date): Promise<number>;
   logEvent(userId: string, row: AnalyticsRow): Promise<void>;
@@ -160,13 +164,22 @@ export async function completeLesson(repo: LearningRepo, input: CompleteLessonIn
   // Головне: зафіксувати, що урок пройдено. Якщо не вдалось — це помилка для користувача.
   await repo.markLessonCompleted(userId, lessonId, now);
 
-  // Слова уроку → у повторення на завтра (те, що вже вчиться, не чіпаємо)
-  const lexemeIds = await softly('Помилка читання слів уроку:', [] as string[], () => repo.getLessonLexemeIds(lessonId), log);
+  // Слова уроку → у повторення на завтра (те, що вже вчиться, не чіпаємо). У модулі проби — лише слова бази.
+  const [lexemeIds, optionalIds] = await Promise.all([
+    softly('Помилка читання слів уроку:', [] as string[], () => repo.getLessonLexemeIds(lessonId), log),
+    softly('Помилка читання слів за вибором:', [] as string[], () => repo.getOptionalLexemeIds(lessonId), log),
+  ]);
   const uniqueIds = Array.from(new Set(lexemeIds));
-  const addedToReview = uniqueIds.length === 0
+  const optional = new Set(optionalIds);
+  const autoIds = uniqueIds.filter((id) => !optional.has(id));
+  const addedToReview = autoIds.length === 0
     ? 0
     : await softly('Помилка додавання слів уроку в повторення:', 0, () =>
-        repo.addToReviewIfAbsent(userId, uniqueIds, startOfTomorrow(now)), log);
+        repo.addToReviewIfAbsent(userId, autoIds, startOfTomorrow(now)), log);
+  // Слова за вибором, які людина вже повторює (додала раніше), — на підсумку одразу позначені
+  const inReview = optional.size === 0
+    ? []
+    : await softly('Помилка читання слів у повторенні:', [] as string[], () => repo.getInReview(userId, [...optional]), log);
 
   await trackEvent(repo, userId, 'lesson_completed', {
     ...input.context,
@@ -184,7 +197,7 @@ export async function completeLesson(repo: LearningRepo, input: CompleteLessonIn
     return learningStreak([...timestamps, now.toISOString()], now, timeZone ?? DEFAULT_TIME_ZONE);
   }, log);
 
-  return { success: true as const, addedToReview, lessonWords: uniqueIds.length, streak };
+  return { success: true as const, addedToReview, lessonWords: uniqueIds.length, streak, inReview };
 }
 
 /**

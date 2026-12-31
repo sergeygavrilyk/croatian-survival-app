@@ -223,3 +223,9 @@ test('письмо, говоріння й «Типові помилки»: зм�
   assert.deepEqual(res.map((r) => r.status), ['ok', 'ok', 'ok']);
   assert.deepEqual([...journal], [rating.op_id]);
 });
+
+test('слово з підсумку уроку: позначка from зберігається, невідома — відкидається', () => {
+  const word = { source: 'dictionary', lexeme_id: LESSON };
+  assert.deepEqual(parseOpPayload('word_saved', { ...word, from: 'lesson' }), { kind: 'word_saved', source: 'dictionary', lexemeId: LESSON, category: undefined, from: 'lesson' });
+  assert.deepEqual(parseOpPayload('word_saved', { ...word, from: 'other' }), { kind: 'word_saved', source: 'dictionary', lexemeId: LESSON, category: undefined });
+});
