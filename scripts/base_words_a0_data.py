@@ -57,7 +57,7 @@ NEW = {
         ('drugačiji', 'інший, не такий', 'adj', '', 'Imate li ovu majicu u drugačijoj boji?'),
         ('nego', 'ніж; а', 'conj', '', 'Ovaj kruh je jeftiniji nego onaj.'),
         ('kod|preposition', 'у (кого), біля', 'prep', '', 'Sutra sam kod liječnika.'),
-        ('neka', 'хай, нехай', 'part', '', 'Neka djeca sjede ovdje.'),
+        ('neka', 'хай, нехай', 'part', '', 'Neka Marko dođe sutra.'),
     ],
     'A1': [
         ('nekoliko puta', 'кілька разів', 'ph', '', 'Zvao sam te nekoliko puta.'),

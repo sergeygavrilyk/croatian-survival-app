@@ -143,7 +143,7 @@ insert into public.lexemes (lemma, normalized, ukrainian_translation, part_of_sp
 select 'kod', 'kod', 'у (кого), біля', 'preposition', 'A0', 'function_word', '{}'::jsonb, '["Sutra sam kod liječnika."]'::jsonb, 'PUBLISHED', 'claude_base_words_a0', 'A0', 'standard', 'general', array[]::text[]
  where pg_temp.is_new_word('kod|preposition', 'preposition');
 insert into public.lexemes (lemma, normalized, ukrainian_translation, part_of_speech, cefr, vocabulary_type, forms, examples, status, source, base_level, register, regionality, usage_tags)
-select 'neka', 'neka', 'хай, нехай', 'particle', 'A0', 'function_word', '{}'::jsonb, '["Neka djeca sjede ovdje."]'::jsonb, 'PUBLISHED', 'claude_base_words_a0', 'A0', 'standard', 'general', array[]::text[]
+select 'neka', 'neka', 'хай, нехай', 'particle', 'A0', 'function_word', '{}'::jsonb, '["Neka Marko dođe sutra."]'::jsonb, 'PUBLISHED', 'claude_base_words_a0', 'A0', 'standard', 'general', array[]::text[]
  where pg_temp.is_new_word('neka', 'particle');
 insert into public.lexemes (lemma, normalized, ukrainian_translation, part_of_speech, cefr, vocabulary_type, forms, examples, status, source, base_level, register, regionality, usage_tags)
 select 'nekoliko puta', 'nekoliko puta', 'кілька разів', 'phrase', 'A1', 'chunk', '{}'::jsonb, '["Zvao sam te nekoliko puta."]'::jsonb, 'PUBLISHED', 'claude_base_words_a0', null, 'standard', 'general', array[]::text[]
