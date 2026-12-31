@@ -94,9 +94,9 @@ select pg_temp.ok((select count(*) from public.content_versions v, jsonb_array_e
 create temp view old as
   select v.entity_id id, v.payload from public.content_versions v where v.entity_type = 'reading_text' and v.change_reason like 'core_verbs_reading_known 2026-12-22:%';
 select pg_temp.ok((select count(*) from old) = (select count(distinct id) from old)
-  and (select count(*) from old join public.reading_texts r on r.id = old.id where r.known_ratio > (old.payload ->> 'known_ratio')::numeric) = 24
+  and (select count(*) from old join public.reading_texts r on r.id = old.id where r.known_ratio > (old.payload ->> 'known_ratio')::numeric) = 25
   and not exists (select 1 from old join public.reading_texts r on r.id = old.id where r.known_ratio < (old.payload ->> 'known_ratio')::numeric or r.known_ratio > 1),
-  'частка знайомих слів зросла у 24 текстах і ніде не зменшилась; стара версія — без повторів');
+  'частка знайомих слів зросла у 24 текстах (і ще в RD-A2-017 — zrak, 20270106) і ніде не зменшилась; стара версія — без повторів');
 select pg_temp.ok(not exists (select 1 from public.reading_texts r, jsonb_array_elements(r.glossary) e join plan p on p.lemma = lower(e ->> 'lemma')
    where r.status = 'PUBLISHED' and e -> 'lesson' is distinct from 'true'::jsonb), 'дієслова уроків у словничках — з позначкою «з уроків»');
 select pg_temp.ok(not exists (select 1 from old join public.reading_texts r on r.id = old.id

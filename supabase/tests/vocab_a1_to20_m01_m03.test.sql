@@ -22,8 +22,8 @@ create temp view exs as
 
 select pg_temp.ok((select count(*) from les) = 29, 'A1.1–A1.3 — 29 уроків');
 select pg_temp.ok(not exists (select 1 from (select n, count(*) c from wrd group by n) t
-  where t.c <> case when t.n in (4, 7, 11, 13, 15, 16, 27) then 21 when t.n = 6 then 17 when t.n = 9 then 18 when t.n in (28, 29) then 19 else 20 end),
-  'слів в уроці — 20; коротші: 6 (17), 9 (18), 28, 29 (19); 21 — урок 4 і, з базовим дієсловом (20261223), 7, 11, 13, 15, 16, 27');
+  where t.c <> case when t.n in (4, 7, 11, 13, 15, 16, 25, 27) then 21 when t.n = 6 then 17 when t.n = 9 then 18 when t.n in (28, 29) then 19 else 20 end),
+  'слів в уроці — 20; коротші: 6 (17), 9 (18), 28, 29 (19); 21 — урок 4 і, з базовим дієсловом (20261223), 7, 11, 13, 15, 16, 27; 25 — sredstvo (20270106)');
 select pg_temp.ok(not exists (select 1 from wrd group by id having count(*) > 1), 'слова не повторюються між уроками');
 select pg_temp.ok(not exists (select 1 from wrd where status <> 'PUBLISHED'), 'усі слова уроків опубліковано');
 select pg_temp.ok(not exists (select 1 from wrd join public.lesson_items li on li.item_id = wrd.id and li.item_type = 'lexeme'
