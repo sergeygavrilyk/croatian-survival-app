@@ -13,7 +13,7 @@ end $$;
 
 create temp table plan (lvl text, n int, lemma text, kind text, total int);
 insert into plan values
-  ('A0', 10, 'značiti', 'meaning', 22),
+  ('A0', 10, 'značiti', 'meaning', 25),
   ('A0', 24, 'moći', 'meaning', 24),
   ('A0', 24, 'morati', 'choose', 24),
   ('A0', 30, 'dobiti', 'choose', 25),
@@ -94,7 +94,7 @@ select pg_temp.ok((select count(*) from public.content_versions where change_rea
   and (select count(*) from public.content_versions where change_reason = 'core_verbs a0–a1: слово — стара версія') = 44, 'старі версії 42 уроків і 44 слів — у content_versions, без повторів');
 select pg_temp.ok((select count(*) from public.content_versions v, jsonb_array_elements(v.payload -> 'items') i
      join public.exercises e on e.id = (i ->> 'item_id')::uuid and e.status = 'DEPRECATED'
-    where v.change_reason = 'core_verbs a0–a1: стара версія' and i ->> 'item_type' = 'exercise') = 49, '49 старих вправ — DEPRECATED, не видалено (47 + 2 замінено вправами про фото в уроці 93, 20270104)');
+    where v.change_reason = 'core_verbs a0–a1: стара версія' and i ->> 'item_type' = 'exercise') = 52, '52 старі вправи — DEPRECATED, не видалено (47 + 2 замінено вправами про фото в уроці 93, 20270104, + 3 в уроках A0 10 і A1 111, 20270109)');
 
 select 'ALL TESTS PASSED' as result;
 rollback;
