@@ -240,7 +240,8 @@ export function shuffledTiles(options: unknown, answer: string | readonly string
 export function choiceLabels(options: readonly string[]): string[] {
   const short = options.map((o) => {
     if (!isUkrainian(o)) return o;
-    const first = o.split(/\s*;\s+/)[0].trim();
+    // «; » усередині дужок — частина пояснення («у нас (удома; у нашій країні)»), а не нове значення
+    const first = o.split(/\s*;\s+(?![^()]*\))/)[0].trim();
     const bare = first.replace(/\s*\([^()]*\)$/, '').trim();
     return bare || first || o;
   });

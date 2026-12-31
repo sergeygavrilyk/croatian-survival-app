@@ -214,9 +214,12 @@ test('модуль проби A0.7: решта слів уроку — на пі
   await expect(word).toHaveAttribute('aria-pressed', 'true');
   await expect(rest.getByRole('status')).toContainText('vješalica');
   expect(await queuedKinds(page)).toContain('word_saved');
+  await expect(page.getByText(/^Завтра повторимо \d+ .*(ваше|ваші|ваших|ви вибрали)\.$/), 'додане слово одразу в підсумку').toBeVisible();
   await page.setViewportSize({ width: 360, height: 740 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await expect(page.getByRole('link', { name: /^(Наступний урок|До уроків)$/ }).first()).toBeInViewport();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(rest.getByRole('listitem').first(), 'слова на вибір видно без прокручування').toBeInViewport({ ratio: 0.9 });
 });
 
 test('урок на планшеті й комп’ютері: шапка й вправа однакової ширини; 1–4 — відповідь, Enter — далі', async ({ page }) => {

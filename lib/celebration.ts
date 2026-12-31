@@ -15,6 +15,8 @@ export interface CelebrationInput {
   lessonWords: number;
   /** Слова уроку, які самі в повторення не йдуть (lib/base-review.ts); немає — у повторення йдуть усі */
   optionalWords?: number;
+  /** Скільки з них людина вже додала дотиком на підсумку */
+  chosenWords?: number;
   /** Днів поспіль із навчанням, разом із сьогодні; null — невідомо (не показуємо) */
   streak: number | null;
 }
@@ -58,8 +60,10 @@ export function lessonCelebration(input: CelebrationInput): Celebration {
   const lessonWords = Math.max(0, Math.trunc(input.lessonWords));
   const tiles: StatTileData[] = [];
   const baseOnly = (input.optionalWords ?? 0) > 0;
-  if (newWords > 0 && baseOnly) {
-    tiles.push({ emoji: '📚', value: `${newWords}`, label: pluralUk(newWords, ['слово на повторення', 'слова на повторення', 'слів на повторення']), tone: 'success' });
+  const chosen = baseOnly ? Math.max(0, Math.trunc(input.chosenWords ?? 0)) : 0;
+  const toReview = newWords + chosen;
+  if (toReview > 0 && baseOnly) {
+    tiles.push({ emoji: '📚', value: `${toReview}`, label: pluralUk(toReview, ['слово на повторення', 'слова на повторення', 'слів на повторення']), tone: 'success' });
   } else if (newWords > 0) {
     tiles.push({ emoji: '📚', value: `+${newWords}`, label: pluralUk(newWords, ['нове слово', 'нові слова', 'нових слів']), tone: 'success' });
   } else if (lessonWords > 0) {
@@ -73,8 +77,17 @@ export function lessonCelebration(input: CelebrationInput): Celebration {
   return {
     tiles,
     streakNote: streakNote(streak),
-    reviewNote: newWords > 0 && baseOnly ? `Завтра повторимо ${newWords} ${pluralUk(newWords, ['найпотрібніше слово', 'найпотрібніші слова', 'найпотрібніших слів'])}.` : newWords > 0 ? `${newWords === 1 ? 'Нове слово чекає' : 'Нові слова чекають'} на вас у повторенні завтра.` : null,
+    reviewNote: toReview > 0 && baseOnly ? baseReviewNote(newWords, chosen) : newWords > 0 ? `${newWords === 1 ? 'Нове слово чекає' : 'Нові слова чекають'} на вас у повторенні завтра.` : null,
   };
+}
+
+/** «Завтра повторимо 4 найпотрібніші слова.»; додали свої — «Завтра повторимо 6 слів: 4 найпотрібніші й 2 ваші.» */
+function baseReviewNote(base: number, chosen: number): string {
+  const words: [string, string, string] = ['слово', 'слова', 'слів'];
+  if (chosen === 0) return `Завтра повторимо ${base} ${pluralUk(base, ['найпотрібніше слово', 'найпотрібніші слова', 'найпотрібніших слів'])}.`;
+  if (base === 0) return `Завтра повторимо ${chosen} ${pluralUk(chosen, words)}, ${pluralUk(chosen, ['яке', 'які', 'які'])} ви вибрали.`;
+  const total = base + chosen;
+  return `Завтра повторимо ${total} ${pluralUk(total, words)}: ${base} ${pluralUk(base, ['найпотрібніше', 'найпотрібніші', 'найпотрібніших'])} й ${chosen} ${pluralUk(chosen, ['ваше', 'ваші', 'ваших'])}.`;
 }
 
 /** Заголовок картки зі словами уроку, які людина може додати сама. */

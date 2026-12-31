@@ -101,3 +101,18 @@ test('Модуль проби: «4 слова на повторення» зам
   assert.equal(lessonCelebration({ newWords: 7, lessonWords: 23, optionalWords: 16, streak: null }).reviewNote, 'Завтра повторимо 7 найпотрібніших слів.');
   assert.deepEqual([18, 1, 3, 21].map(restWordsTitle), ['Решта 18 слів уроку', 'Ще 1 слово уроку', 'Решта 3 слова уроку', 'Решта 21 слово уроку']);
 });
+
+test('Модуль проби: слова, додані на підсумку, одразу в плитці й у рядку про завтра', () => {
+  const at = (newWords: number, chosenWords: number) => {
+    const c = lessonCelebration({ newWords, chosenWords, lessonWords: 22, optionalWords: 16, streak: null });
+    return [c.tiles[0].value, c.tiles[0].label, c.reviewNote];
+  };
+  assert.deepEqual(at(4, 2), ['6', 'слів на повторення', 'Завтра повторимо 6 слів: 4 найпотрібніші й 2 ваші.']);
+  assert.deepEqual(at(1, 1), ['2', 'слова на повторення', 'Завтра повторимо 2 слова: 1 найпотрібніше й 1 ваше.']);
+  // Урок удруге: слова бази вже повторюються, нові — лише вибрані
+  assert.deepEqual(at(0, 1), ['1', 'слово на повторення', 'Завтра повторимо 1 слово, яке ви вибрали.']);
+  assert.deepEqual(at(0, 3), ['3', 'слова на повторення', 'Завтра повторимо 3 слова, які ви вибрали.']);
+  assert.equal(at(0, 0)[1], 'слова повторили');
+  // Поза пробою вибраних слів немає
+  assert.equal(lessonCelebration({ newWords: 4, chosenWords: 2, lessonWords: 22, streak: null }).tiles[0].value, '+4');
+});

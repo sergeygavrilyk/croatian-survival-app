@@ -7,6 +7,7 @@ import Hr from '@/components/ui/Hr';
 import type { LessonWord } from '@/lib/lesson-content';
 import type { WordSaveResult } from '@/lib/lesson-word-save-client';
 import { restWordsTitle } from '@/lib/celebration';
+import { choiceLabels } from '@/lib/lesson-flow';
 import { cn } from '@/lib/ui';
 
 const FIRST = 8;
@@ -59,12 +60,15 @@ export default function OptionalWords({
                 aria-label={`${w.hr_text} — ${w.ua_translation}`}
                 onClick={() => !on && void add(w)}
                 className={cn(
-                  'inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border px-3 text-left text-body',
-                  on ? 'border-success bg-success-soft font-semibold text-success-ink' : 'border-line bg-surface',
+                  'inline-flex min-h-12 max-w-full items-center gap-2 rounded-card border px-3 py-1.5 text-left',
+                  on ? 'border-success bg-success-soft text-success-ink' : 'border-line bg-surface',
                 )}
               >
                 {on ? <CircleCheck className="size-4 shrink-0" aria-hidden="true" /> : <Plus className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />}
-                <Hr className="min-w-0 break-words">{w.hr_text}</Hr>
+                <span className="flex min-w-0 flex-col">
+                  <Hr className="break-words text-body font-semibold">{w.hr_text}</Hr>
+                  <span className={cn('break-words text-caption', !on && 'text-ink-muted')}>{choiceLabels([w.ua_translation])[0]}</span>
+                </span>
               </button>
             </li>
           );
