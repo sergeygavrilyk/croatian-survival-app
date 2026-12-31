@@ -52,7 +52,7 @@ const isOutcome = (o: unknown): o is AnswerOutcome => o === 'correct' || o === '
 export type ValidOp =
   | { kind: 'lesson_completed'; lessonId: string; durationMs?: number; level?: string; sessionId?: string }
   | { kind: 'reading_completed'; textId: string; correct: number; total: number; durationMs?: number; level?: string }
-  | { kind: 'word_saved'; source: 'reading'; textId: string; lemma: string }
+  | { kind: 'word_saved'; source: 'reading'; textId: string; lemma: string; ua?: string }
   | { kind: 'word_saved'; source: 'dictionary'; lexemeId: string; category?: string }
   | { kind: 'event'; name: EventName; props: EventProps }
   /** Оцінка картки тренажера («Знаю» / «Не знаю», «Написати») — етап 2 */
@@ -103,7 +103,8 @@ export function parseOpPayload(kind: OfflineOpKind, payload: unknown): ValidOp |
       if (p.source === 'reading') {
         const lemma = typeof p.lemma === 'string' ? p.lemma.trim() : '';
         if (!lemma || lemma.length > 80 || !isUuidValue(p.text_id)) return null;
-        return { kind, source: 'reading', textId: p.text_id, lemma };
+        const ua = optText(p.ua, 200);
+        return { kind, source: 'reading', textId: p.text_id, lemma, ...(ua ? { ua } : {}) };
       }
       if (p.source === 'dictionary') {
         if (!isUuidValue(p.lexeme_id)) return null;

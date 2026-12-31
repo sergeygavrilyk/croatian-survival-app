@@ -235,6 +235,9 @@ for f in $A/data_fixes/20261119_a2_dupes_2_tests_a1_part*.sql $A/data_fixes/2026
 # письмо й переказ у решті уроків A1 (A1.2–A1.13), 2026-11-28; з A1.11 переказ — ua → hr
 for f in $A/data_fixes/20261128_writing_a1_*.sql; do run "$f"; done
 # ── Кінець історичного списку. Далі — як у робочій базі (рішення власника 2026-12-07) ──
+# 0. M42 — до сидів: нові сиди пишуть vocabulary_type = 'word', а старе обмеження знає лише core (у гілці, де її ще немає в main, — крок 3)
+M42=$A/migrations/20261231100000_m42_lexeme_params.sql
+if [ -e "$M42" ]; then run "$M42"; fi
 # 1. Сиди, яких немає в списку вище (дані, що вже є в робочій базі), — за назвою, до нових пакетів
 for f in "$S"/*.sql; do
   [ -n "${RAN["seed/$(basename "$f")"]+x}" ] || run "$f"

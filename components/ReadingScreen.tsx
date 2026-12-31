@@ -50,12 +50,12 @@ export default function ReadingScreen({
   );
 
   const handleSaveWord = useCallback(
-    async (lemma: string): Promise<SaveResult> => {
+    async (lemma: string, ua: string): Promise<SaveResult> => {
       const at = new Date();
-      const queue = () => queueProgress('word_saved', { source: 'reading', text_id: textId, lemma }, at);
+      const queue = () => queueProgress('word_saved', { source: 'reading', text_id: textId, lemma, ua }, at);
       if (isBrowserOffline() && queue()) return { ok: true, queued: true };
       try {
-        const res = await saveReadingWord(textId, lemma);
+        const res = await saveReadingWord(textId, lemma, ua);
         return !res.ok && res.retry && queue() ? { ok: true } : res;
       } catch (error) {
         if (queue()) return { ok: true, queued: !queuedQuietly(error) };

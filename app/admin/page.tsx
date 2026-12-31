@@ -12,7 +12,7 @@ import LevelBadge from '@/components/ui/LevelBadge';
 import Skeleton from '@/components/ui/Skeleton';
 import { LEVEL_CODES, levelStyle, moduleIcon } from '@/lib/levels';
 import {
-  DEFAULT_LABELS, REGIONS, REGION_LABELS, REGISTERS, REGISTER_LABELS, USAGE_TAGS, USAGE_TAG_LABELS, toggleTag, validateLabels,
+  DEFAULT_LABELS, REGIONS, REGION_LABELS, REGISTERS, REGISTER_LABELS, USAGE_TAGS, USAGE_TAG_LABELS, toggleTag, validateLabels, vocabularyTypeFor,
   type LexemeLabels, type Region, type Register,
 } from '@/lib/lexeme-labels';
 import { cn } from '@/lib/ui';
@@ -20,7 +20,7 @@ import { cn } from '@/lib/ui';
 const PARTS_OF_SPEECH: [string, string][] = [
   ['noun', 'Іменник'], ['verb', 'Дієслово'], ['adjective', 'Прикметник'], ['adverb', 'Прислівник'],
   ['pronoun', 'Займенник'], ['preposition', 'Прийменник'], ['conjunction', 'Сполучник'],
-  ['particle', 'Частка'], ['numeral', 'Числівник'], ['phrase', 'Вираз / фраза'],
+  ['particle', 'Частка'], ['number', 'Числівник'], ['phrase', 'Вираз / фраза'],
 ];
 
 interface AdminWord {
@@ -87,11 +87,12 @@ export default function AdminDashboard() {
       return;
     }
 
-    // Лема унікальна без урахування регістру (індекс unique_lower_lemma)
+    // Лема унікальна разом із частиною мови, без урахування регістру (індекс unique_lower_lemma_pos): kod «код» і kod «у, біля»
     const { data: existingWords } = await supabase
       .from('lexemes')
       .select('id, lemma, ukrainian_translation')
-      .ilike('lemma', cleanHrText);
+      .ilike('lemma', cleanHrText)
+      .eq('part_of_speech', newWord.part_of_speech);
 
     if (existingWords && existingWords.length > 0) {
       setNotice({ ok: false, text: `Слово «${existingWords[0].lemma}» вже є в базі (переклад: ${existingWords[0].ukrainian_translation}).` });
@@ -107,7 +108,7 @@ export default function AdminDashboard() {
       ukrainian_translation: newWord.ua_translation.trim(),
       part_of_speech: newWord.part_of_speech,
       cefr: newWord.cefr,
-      vocabulary_type: newWord.part_of_speech === 'phrase' ? 'chunk' : 'core',
+      vocabulary_type: vocabularyTypeFor(newWord.part_of_speech),
       forms: inflections.length > 0 ? { inflections } : {},
       examples,
       register: newLabels.register,

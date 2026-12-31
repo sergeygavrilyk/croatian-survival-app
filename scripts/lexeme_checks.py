@@ -31,7 +31,8 @@ POS = ('noun', 'verb', 'adjective', 'adverb', 'pronoun', 'preposition', 'conjunc
        'interjection', 'number', 'phrase')
 GENDERS = ('m', 'f', 'n', 'm_pl', 'f_pl', 'n_pl')
 ASPECTS = ('ipfv', 'pfv', 'biasp')
-VOCAB_TYPES = ('core', 'function_word', 'formulaic', 'collocation', 'chunk')
+VOCAB_TYPES = ('word', 'function_word', 'formulaic', 'collocation', 'chunk')   # з M42 (2026-12-31): word замість core
+FUNCTION_POS = ('pronoun', 'preposition', 'conjunction', 'particle')
 CEFR = ('A0', 'A1', 'A2', 'B1', 'B2')
 # Переліки міток — ті самі, що в CHECK міграції M24 (supabase/migrations/20261113100000_m24_lexeme_labels.sql)
 REGIONS = ('general', 'Zagreb', 'Zagorje', 'Dalmatia', 'Istria', 'Kvarner', 'Slavonia', 'Lika', 'Dubrovnik')
@@ -56,6 +57,11 @@ HERE = Path(__file__).resolve().parent
 def normalize(text: str) -> str:
     """Те саме, що normalizeCroatian у lib/srs.ts: trim, нижній регістр, č ć → c, đ → d, š → s, ž → z."""
     return text.strip().lower().translate(FOLD)
+
+
+def vocab_type_for(pos: str) -> str:
+    """vocabulary_type за частиною мови; те саме правило — vocabularyTypeFor у lib/lexeme-labels.ts."""
+    return {'phrase': 'chunk', 'interjection': 'formulaic'}.get(pos, 'function_word' if pos in FUNCTION_POS else 'word')
 
 
 def example_has_lemma(lemma: str, sentence: str) -> bool:
@@ -191,6 +197,8 @@ def check_row(row: dict) -> tuple[list[str], list[str]]:
 
     if row.get('vocabulary_type') not in VOCAB_TYPES:
         e.append(f'vocabulary_type ∈ {VOCAB_TYPES}')
+    elif row['vocabulary_type'] == 'word' and pos in FUNCTION_POS:
+        e.append(f'{pos} — службове слово: vocabulary_type = function_word')
     if row.get('cefr') not in CEFR:
         e.append(f'cefr ∈ {CEFR}')
 
@@ -298,7 +306,7 @@ def check_generated(rows: list[dict], frozen: bool, existing: dict[str, str] | N
 
 def _selftest():
     good = {'lemma': 'kutlača', 'normalized': 'kutlaca', 'ukrainian_translation': 'ополоник', 'part_of_speech': 'noun',
-            'cefr': 'A1', 'vocabulary_type': 'core', 'forms': {'gender': 'f'}, 'examples': ['Uzmi kutlaču i nalij juhu.'],
+            'cefr': 'A1', 'vocabulary_type': 'word', 'forms': {'gender': 'f'}, 'examples': ['Uzmi kutlaču i nalij juhu.'],
             'register': 'standard', 'regionality': 'general', 'usage_tags': []}
     assert check_batch([good]) == ([], []), check_batch([good])
     # Мітки: без значення або з невідомим значенням — помилка
@@ -339,17 +347,20 @@ def _selftest():
     assert any('без виду' in m for m in check_row(dict(good, lemma='čuvati', normalized='cuvati',
                                                         part_of_speech='verb', forms={}))[0])
     assert any('part_of_speech' in m for m in check_row(dict(good, part_of_speech='word'))[0])
+    assert any('vocabulary_type' in m for m in check_row(dict(good, vocabulary_type='core'))[0])     # старе значення
+    assert any('function_word' in m for m in check_row(dict(good, part_of_speech='preposition', forms={}))[0])
+    assert [vocab_type_for(p) for p in ('noun', 'preposition', 'phrase', 'interjection')] == ['word', 'function_word', 'chunk', 'formulaic']
     assert any('без роду' in m for m in check_row(dict(good, forms={}))[0])
     assert any('повтор' in m for m in check_batch([good, good])[0])
     assert any('заглушку' in m for m in check_row(dict(good, examples=['Važno je kutlača u ovoj situaciji.']))[0])
     assert any('register' in m for m in check_row(dict(good, register='casual'))[0])
     assert any('informal' in m for m in check_row(dict(good, lemma='bok', normalized='bok', part_of_speech='interjection'))[1])
     # Генератори уроків: кортеж → рядок; заморожений модуль — помилки стають попередженнями
-    t = ('kutlača', 'kutlaca', 'ополоник', 'noun', 'core', {'gender': 'f'}, 'Uzmi kutlaču i nalij juhu.')
+    t = ('kutlača', 'kutlaca', 'ополоник', 'noun', 'word', {'gender': 'f'}, 'Uzmi kutlaču i nalij juhu.')
     assert check_batch([row_from_tuple(t, 'A1')]) == ([], [])
     assert row_from_tuple(t + ({'register': 'colloquial'},), 'A1')['register'] == 'colloquial'
-    assert row_from_tuple(('Zagreb', 'zagreb', 'Загреб', 'noun', 'core', {'gender': 'm'}, 'Živim u Zagrebu.'), 'A0')['proper_noun']
-    verb = ('čuvati', 'cuvati', 'берегти', 'verb', 'core', {}, 'Čuvam dijete.')
+    assert row_from_tuple(('Zagreb', 'zagreb', 'Загреб', 'noun', 'word', {'gender': 'm'}, 'Živim u Zagrebu.'), 'A0')['proper_noun']
+    verb = ('čuvati', 'cuvati', 'берегти', 'verb', 'word', {}, 'Čuvam dijete.')
     e, w = check_generated([row_from_tuple(verb, 'A0')], frozen=False)
     assert any('без виду' in m for m in e)
     e, w = check_generated([row_from_tuple(verb, 'A0')], frozen=True)

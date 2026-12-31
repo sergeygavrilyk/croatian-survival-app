@@ -133,9 +133,10 @@ select pg_temp.ok(pg_temp.n($q$select 1 from public.lexemes where source = 'clau
   '25 нових слів і виразів: опубліковані, з мітками, без кирилиці в лемі й прикладі, normalized без діакритики');
 select pg_temp.ok(pg_temp.n($q$select 1 from public.lexemes where source = 'claude_curriculum_a0_dupes'
   and ((part_of_speech = 'noun' and forms->>'gender' is null) or (part_of_speech = 'verb' and forms->>'aspect' is null))$q$) = 0
-  and pg_temp.n($q$select 1 from public.lexemes where lower(lemma) in ('odijelo', 'glavobolja', 'bolest', 'slab', 'jak', 'izmjeriti', 'sredstvo')
-                   and status = 'PUBLISHED' and cefr = 'A0'$q$) = 7,
-  'іменники — з родом, дієслова — з видом; 7 наявних слів, які вперше вчать в A0, — рівень A0');
+  and pg_temp.n($q$select 1 from public.lexemes where lower(lemma) in ('odijelo', 'glavobolja', 'bolest', 'slab', 'jak', 'izmjeriti')
+                   and status = 'PUBLISHED' and cefr = 'A0'$q$) = 6
+  and pg_temp.n($q$select 1 from public.lexemes where lemma = 'sredstvo' and status = 'PUBLISHED' and cefr = 'A1'$q$) = 1,
+  'іменники — з родом, дієслова — з видом; 6 наявних слів, які вперше вчать в A0, — рівень A0; sredstvo з 2026-12-31 — в A1');
 
 -- ---------------------------------------------------------------- нічого не видалено
 select pg_temp.ok(pg_temp.n($q$select 1 from backup.lesson_items_a0dupes_20261117$q$) >= 150

@@ -117,6 +117,10 @@ test('зміст дій: перевірка й нормалізація', () => 
   assert.deepEqual(parseOpPayload('word_saved', { source: 'reading', text_id: TEXT, lemma: ' kava ' }), {
     kind: 'word_saved', source: 'reading', textId: TEXT, lemma: 'kava',
   });
+  // переклад — яке з однакових слів (kod «код» / kod «у, біля»); у черзі зі старішої версії його немає
+  assert.deepEqual(parseOpPayload('word_saved', { source: 'reading', text_id: TEXT, lemma: 'kod', ua: ' у, біля ' }), {
+    kind: 'word_saved', source: 'reading', textId: TEXT, lemma: 'kod', ua: 'у, біля',
+  });
   assert.equal(parseOpPayload('word_saved', { source: 'lesson', lexeme_id: LESSON }), null);
   assert.equal(parseOpPayload('event', { name: 'drop_table', props: {} }), null);
   assert.equal(parseOpPayload('event', { name: 'offline_synced', props: {} }), null, 'службову подію сервера з черги не приймаємо');

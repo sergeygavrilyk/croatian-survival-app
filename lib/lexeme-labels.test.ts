@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   DEFAULT_LABELS, REGIONS, REGION_LABELS, REGISTERS, REGISTER_LABELS, USAGE_TAGS, USAGE_TAG_LABELS, toggleTag, validateLabels,
   WORD_CATEGORIES, adultContentFrom, categoryFilter, emptyCategoryText, isVisibleWord, isWordCategory, labelChips, labelsAriaText, matchesCategory, readLabels,
-  type LexemeLabels,
+  vocabularyTypeFor, type LexemeLabels,
 } from './lexeme-labels.ts';
 
 test('Мітки: переліки як у CHECK M24 (6 регістрів, 9 регіонів з великої літери, 11 ознак), у кожного — підпис', () => {
@@ -122,3 +122,10 @@ test('Перемикач 18+ (profiles.adult_content, M26): вмикає лиш�
 function w18(register: LexemeLabels['register']): LexemeLabels {
   return { register, regionality: 'general', usage_tags: [] };
 }
+
+test('тип слова — за частиною мови: службові окремо, «core» більше немає', () => {
+  for (const pos of ['pronoun', 'preposition', 'conjunction', 'particle']) assert.equal(vocabularyTypeFor(pos), 'function_word', pos);
+  for (const pos of ['noun', 'verb', 'adjective', 'adverb', 'number']) assert.equal(vocabularyTypeFor(pos), 'word', pos);
+  assert.equal(vocabularyTypeFor('phrase'), 'chunk');
+  assert.equal(vocabularyTypeFor('interjection'), 'formulaic');
+});

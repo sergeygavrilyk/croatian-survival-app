@@ -29,6 +29,25 @@ export function newWordProgress(userId: string, lexemeId: string, now: Date): Ne
   };
 }
 
+/** Значення перекладу окремо: «у (кого), біля; при» → у · біля · при. */
+const meanings = (ua: string | null | undefined): string[] =>
+  (ua ?? '').toLowerCase().replace(/\([^)]*\)/g, ' ').split(/[;,/]/).map((m) => m.trim()).filter(Boolean);
+
+/**
+ * Одна лема — кілька слів (kod «код» і kod «у, біля»): беремо те, чий переклад має найбільше спільних значень із `ua`.
+ * Немає перекладу чи спільних значень — перше зі списку. Порожній список — null.
+ */
+export function pickByTranslation<T extends { ukrainian_translation?: string | null }>(rows: readonly T[], ua?: string): T | null {
+  const wanted = new Set(meanings(ua));
+  let best: T | null = null;
+  let bestScore = -1;
+  for (const row of rows) {
+    const score = meanings(row.ukrainian_translation).filter((m) => wanted.has(m)).length;
+    if (score > bestScore) [best, bestScore] = [row, score];
+  }
+  return best;
+}
+
 /** До `max` прикладів слова з поля lexemes.examples (jsonb): лише непорожні рядки, без повторів. */
 export function wordExamples(raw: unknown, max = 2): string[] {
   if (!Array.isArray(raw)) return [];

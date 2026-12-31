@@ -7,23 +7,23 @@
  * без нього — збій бази, з черги спробуємо пізніше.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { newWordProgress } from './word-save.ts';
+import { newWordProgress, pickByTranslation } from './word-save.ts';
 import { canPractiseAsSentence, errorTypeFor, shortExplanation } from './interference.ts';
 import { scheduleMistake } from './mistakes.ts';
 
 export type WriteResult<T = object> = ({ ok: true } & T) | { ok: false; error: string; permanent: boolean };
 
-/** Опубліковане слово словника за лемою зі словничка тексту. */
-async function findLexemeByLemma(supabase: SupabaseClient, lemma: string): Promise<{ id: string; cefr: string | null } | null> {
+/** Опубліковане слово словника за лемою зі словничка тексту; однакових лем кілька — за перекладом `ua`. */
+async function findLexemeByLemma(supabase: SupabaseClient, lemma: string, ua?: string): Promise<{ id: string; cefr: string | null } | null> {
   const { data } = await supabase
     .from('lexemes')
-    .select('id, cefr')
+    .select('id, cefr, ukrainian_translation')
     .ilike('lemma', lemma.replace(/[%_\\]/g, (c) => `\\${c}`))
     .eq('status', 'PUBLISHED')
     .order('created_at', { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  return data ? { id: data.id as string, cefr: (data.cefr as string | null) ?? null } : null;
+    .limit(5);
+  const found = pickByTranslation((data ?? []) as { id: string; cefr: string | null; ukrainian_translation: string | null }[], ua);
+  return found && { id: found.id, cefr: found.cefr ?? null };
 }
 
 /** Слово → у повторення «на сьогодні» (від `now`); уже збережене не скидаємо. */
@@ -38,16 +38,17 @@ async function addWord(supabase: SupabaseClient, userId: string, lexemeId: strin
   return { ok: true };
 }
 
-/** Слово з тексту (за лемою) → у повторення. */
+/** Слово з тексту (за лемою; `ua` — переклад зі словничка) → у повторення. */
 export async function writeReadingWord(
   supabase: SupabaseClient,
   userId: string,
   lemma: string,
   now: Date,
+  ua?: string,
 ): Promise<WriteResult<{ lexemeId: string }>> {
   const clean = lemma.trim();
   if (!clean || clean.length > 80) return { ok: false, error: 'Слово не знайдено.', permanent: true };
-  const lexeme = await findLexemeByLemma(supabase, clean);
+  const lexeme = await findLexemeByLemma(supabase, clean, ua);
   if (!lexeme) return { ok: false, error: 'Цього слова ще немає у словнику застосунку.', permanent: true };
   const res = await addWord(supabase, userId, lexeme.id, now, 'saveReadingWord');
   return res.ok ? { ok: true, lexemeId: lexeme.id } : res;
