@@ -6,6 +6,8 @@
 
 Урок B1 = урок A2 v2 (gen_curriculum_a2_v2.py) плюс:
   * 3 діалоги по 8–10 реплік; ролі — рівно в такому порядку: L['scene_roles'] = ['neutral', 'problem', 'friends'];
+  * L['scene_situations'] — код ситуації (lib/situations.ts) кожного діалогу, за тим, про що він сам, а не за темою уроку:
+    за цим кодом людина знаходить діалог у «Ситуаціях». Одного коду на весь урок (L['situation']) у B1 немає;
   * L['zivi'] — 1–3 розмовні вирази третього діалогу (між друзями), кожен справді є в його репліках;
   * 20–25 одиниць, з них щонайменше 5 сталих словосполучень (pos 'ph', два слова й більше);
   * щонайменше 4 дієслова окремим словом (pos 'v'; дієслово всередині словосполучення не рахується). Виняток — тема цього
@@ -230,6 +232,14 @@ class CourseB1(A2.CourseA2):
                 e.append(f'крок {i} листа: у цьому модулі — лише запитання, без підказок')
         return e
 
+    def situation_errors(self, key) -> list[str]:
+        L = self.lessons[key]
+        codes = L.get('scene_situations') or []
+        e = ['ситуація одна на весь урок — потрібна своя для кожного діалогу (scene_situations)'] if 'situation' in L else []
+        if len(codes) != len(L['scenes']):
+            e.append(f'ситуацій {len(codes)}, а діалогів {len(L["scenes"])}')
+        return e + [f'діалог {i}: невідома ситуація {code!r}' for i, code in enumerate(codes, 1) if code not in self.situations]
+
     def validate_lesson(self, key):
         super().validate_lesson(key)
         L, w = self.lessons[key], self.name(key)
@@ -339,7 +349,9 @@ def selftest() -> int:
     case('невідома мітка', 'register «xxx»',
          vocab=[(*good['vocab'][0][:5], {**good['vocab'][0][5], 'register': 'xxx'}), *good['vocab'][1:]])
     case('забагато знайомих', 'з нижчих рівнів 3', known=['a', 'b', 'c'])
-    case('невідома ситуація', 'невідома ситуація', situation='nema_takve')
+    case('невідома ситуація', 'діалог 2: невідома ситуація', scene_situations=['education', 'nema_takve', 'small_talk'])
+    case('ситуація не для кожного діалогу', 'ситуацій 2, а діалогів 3', scene_situations=['education', 'small_talk'])
+    case('ситуація на весь урок', 'одна на весь урок', situation='education')
     case('без короткої відповіді', 'коротка відповідь', listening={**good['listening'], 'questions': [
         ('Скільки груп?', ['одна', 'дві', 'три'], 0, 1), ('Коли заняття?', ['у понеділок', 'у четвер', 'у суботу'], 1, 2)]})
     # 15 вправ і нові вправи

@@ -241,6 +241,10 @@ class CourseA2(Course):
     def listening_errors(self, key) -> list[str]:
         return check_listening(listening_task(self.lessons[key]), key[0], self.SHORT_FROM, self.level)
 
+    def situation_errors(self, key) -> list[str]:
+        code = self.lessons[key]['situation']
+        return [] if code in self.situations else [f'невідома ситуація {code!r}']
+
     def validate_lesson(self, key):
         L = self.lessons[key]
         w = self.name(key)
@@ -251,8 +255,7 @@ class CourseA2(Course):
             self.check_ua(o, w + '.objective')
         if len(L['objectives']) < 2:
             self.errors.append(f'{w}: менше двох цілей')
-        if L['situation'] not in self.situations:
-            self.errors.append(f'{w}: невідома ситуація {L["situation"]!r}')
+        self.errors += [f'{w}: {e}' for e in self.situation_errors(key)]
         if L['grammar'] not in self.grammar_keys:
             self.errors.append(f'{w}: невідома граматика {L["grammar"]!r}')
         words = L['words']

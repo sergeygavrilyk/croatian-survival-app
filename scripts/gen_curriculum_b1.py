@@ -23,6 +23,7 @@ from __future__ import annotations
 import copy
 import importlib
 import json
+import re
 import sys
 from collections import Counter
 from dataclasses import dataclass, field
@@ -46,6 +47,7 @@ LEVEL = R.LEVEL
 MINUTES = 25                 # більше за A2 (20): три діалоги й довші вправи — оцінка за хвилинами lib/lesson-flow.ts
 STATUS = 'PUBLISHED'         # бета
 SOURCE = 'claude_curriculum_b1'
+SITUATION_LABELS = dict(re.findall(r"code: '([a-z_]+)', label: ['\"](.+?)['\"], emoji", (ROOT / 'lib' / 'situations.ts').read_text(encoding='utf-8')))
 CONVERSATIONS_FROM = 8000    # order_index діалогів: A2 — до 6072
 NOTE = 'Бета: урок B1. Потрібна перевірка носієм.'
 
@@ -259,10 +261,10 @@ def lesson_sql(P: Program, c: R.CourseB1, key) -> str:
         task = qj(ex['task']) if ex.get('task') else 'null'
         s.append(f"  v_pos := pg_temp.b1_exercise(v_lesson, v_pos, {q(P.id('exercise', m, o, i))}, {q(ex['type'])}, {q(ex['question'])}, {q(ex['answer'])}, "
                  f"{opts}, {task}, {i}, {str(required).lower()}, {q(ex.get('word'))}, {q(ex['skill'])});")
-    for si, (s_ua, s_hr, turns) in enumerate(L['scenes'], 1):
+    for si, ((s_ua, s_hr, turns), situation) in enumerate(zip(L['scenes'], L['scene_situations'], strict=True), 1):
         cid = P.id('conversation', m, o, si)
         s += [f'  -- діалог {si}', '  insert into public.conversations (id, lesson_id, title_ua, title_hr, order_index, level, situation, status, source)',
-              f"  values ({q(cid)}, v_lesson, {q(s_ua)}, {q(s_hr)}, {CONVERSATIONS_FROM + n * 10 + si}, {q(LEVEL)}, {q(L['situation'])}, {q(STATUS)}, {q(SOURCE)});"]
+              f"  values ({q(cid)}, v_lesson, {q(s_ua)}, {q(s_hr)}, {CONVERSATIONS_FROM + n * 10 + si}, {q(LEVEL)}, {q(situation)}, {q(STATUS)}, {q(SOURCE)});"]
         s += [f"  perform pg_temp.b1_turn({q(P.id('turn', m, o, si, ti))}, {q(cid)}, {q(sp)}, {q(hr)}, {q(ua)}, {ti});" for ti, (sp, hr, ua) in enumerate(turns, 1)]
     s += ['  insert into public.content_reviews (entity_type, entity_id, from_status, to_status, verdict, reviewer_kind, findings, notes)',
           f"  values ('lesson', v_lesson, null, {q(STATUS)}, 'auto_passed', 'ai', '[]'::jsonb, {q(NOTE)});", 'end $$;', '']
@@ -275,7 +277,8 @@ def check_sql(P: Program, c: R.CourseB1, m: int) -> str:
     for key, L in sorted(c.lessons.items()):
         kinds = Counter(ex['type'] for ex in [*c.lesson_exercises(key), *c.extra_exercises(key)])
         rows.append({'id': P.id('lesson', *key), 'title': f'Урок {P.number[key]}: {L["title"][0]}', 'place': key[1], 'words': len(L['words']),
-                     'recognition': len(L.get('recognition', [])), 'turns': sum(len(s[2]) for s in L['scenes']), 'kinds': dict(sorted(kinds.items()))})
+                     'recognition': len(L.get('recognition', [])), 'turns': sum(len(s[2]) for s in L['scenes']),
+                     'situations': L['scene_situations'], 'kinds': dict(sorted(kinds.items()))})
     words = sum(r['words'] for r in rows)
     return f"""-- 3. Модуль і юніт — опубліковані
 update public.units set status = 'PUBLISHED' where id = {q(P.unit_id(m))} and status <> 'PUBLISHED';
@@ -289,7 +292,7 @@ do $$
 declare v_bad text; v_twice text;
 begin
   select string_agg(t.title, ', ' order by t.place) into v_bad
-    from jsonb_to_recordset({qj(rows)}) as t(id uuid, title text, place int, words int, recognition int, turns int, kinds jsonb)
+    from jsonb_to_recordset({qj(rows)}) as t(id uuid, title text, place int, words int, recognition int, turns int, situations jsonb, kinds jsonb)
     left join public.lessons l on l.id = t.id and l.title_ua = t.title and l.order_index = t.place and l.unit_id = {q(P.unit_id(m))} and l.status = {q(STATUS)}
    where l.id is null
       or (select count(*) from public.lesson_items i where i.lesson_id = t.id and i.item_type = 'lexeme') <> t.words
@@ -298,7 +301,9 @@ begin
       or (select jsonb_object_agg(k, n) from (select e.exercise_type as k, count(*) as n from public.lesson_items i join public.exercises e on e.id = i.item_id
            where i.lesson_id = t.id and i.item_type = 'exercise' and e.status = {q(STATUS)} group by 1) x) is distinct from t.kinds
       or (select count(*) from public.conversations c join public.conversation_turns r on r.conversation_id = c.id
-           where c.lesson_id = t.id and c.status = {q(STATUS)}) <> t.turns;
+           where c.lesson_id = t.id and c.status = {q(STATUS)}) <> t.turns
+      or (select jsonb_agg(c.situation order by c.order_index) from public.conversations c
+           where c.lesson_id = t.id and c.status = {q(STATUS)}) is distinct from t.situations;
   if v_bad is not null then raise exception '{LEVEL}.{m}: неправильний склад — %', v_bad; end if;
   select string_agg(distinct x.lemma, ', ') into v_twice from public.lexemes x
    where (select count(*) from public.lesson_items i join public.lessons l on l.id = i.lesson_id and l.status = 'PUBLISHED'
@@ -356,8 +361,8 @@ def review(P: Program, c: R.CourseB1, m: int) -> str:
             labels = [x for x in (marks['register'], marks['regionality'], *marks['usage_tags']) if x not in ('standard', 'general')]
             labels += ['лише впізнавати'] if lemma in L.get('recognition', []) else []
             out.append(f'| {lemma_of(lemma)} | {ua} | {example} | {", ".join(labels)} |')
-        for s_ua, s_hr, turns in L['scenes']:
-            out += ['', f'**Діалог «{s_hr}»** ({s_ua})', '', *[f'- *{sp}:* {hr} — {ua}' for sp, hr, ua in turns]]
+        for (s_ua, s_hr, turns), situation in zip(L['scenes'], L['scene_situations'], strict=True):
+            out += ['', f'**Діалог «{s_hr}»** ({s_ua}; у «Ситуаціях» — «{SITUATION_LABELS[situation]}»)', '', *[f'- *{sp}:* {hr} — {ua}' for sp, hr, ua in turns]]
         out += ['', '| Вправа | Завдання | Відповідь | Варіанти чи порядки |', '|---|---|---|---|']
         for ex in c.lesson_exercises(key):
             if ex['type'] not in ('listening_dialogue', 'fix_error'):
