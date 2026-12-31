@@ -1,5 +1,5 @@
 -- =====================================================================
--- Тести: база A0 (пакет 20270106_2_base_a0.sql) · 2026-12-31
+-- Тести: база A0 (пакети 20270106_2_base_a0.sql, 20270107_1_base_a0_groups.sql) · 2026-12-31
 -- БЕЗПЕЧНО для робочої бази: одна транзакція, у кінці ROLLBACK. Успіх: «ALL TESTS PASSED».
 -- =====================================================================
 begin;
@@ -15,9 +15,20 @@ create or replace function pg_temp.words(p_lesson uuid) returns setof text langu
    where i.lesson_id = p_lesson and i.item_type = 'lexeme'
 $$;
 
-select pg_temp.ok((select count(*) from public.lexemes where base_level = 'A0' and status = 'PUBLISHED') = 530, 'база A0 — 530 слів, усі опубліковані');
+select pg_temp.ok((select count(*) from public.lexemes where base_level = 'A0' and status = 'PUBLISHED') = 555, 'база A0 — 555 слів, усі опубліковані');
 select pg_temp.ok((select count(*) from public.lexemes where base_level = 'A0' and lemma in ('raditi', 'u', 'na', 'i', 'gdje', 'voda', 'nešto', 'gospođa', 'hrvatski', 'zvati se')) = 10,
   'у базі — часті, службові й додані слова');
+-- Групи, які вчать цілими: числа 0–20 (nula — іменник) і десятки, 12 місяців, 7 днів, пари протилежних
+select pg_temp.ok((select count(distinct lemma) from public.lexemes where base_level = 'A0' and status = 'PUBLISHED' and lemma in (
+  'nula', 'jedan', 'dva', 'tri', 'četiri', 'pet', 'šest', 'sedam', 'osam', 'devet', 'deset', 'jedanaest', 'dvanaest', 'trinaest', 'četrnaest', 'petnaest',
+  'šesnaest', 'sedamnaest', 'osamnaest', 'devetnaest', 'dvadeset', 'trideset', 'četrdeset', 'pedeset', 'šezdeset', 'sedamdeset', 'osamdeset', 'devedeset', 'sto')) = 29,
+  'числа 0–20, десятки й сто — усі в базі');
+select pg_temp.ok((select count(*) from public.lexemes where base_level = 'A0' and status = 'PUBLISHED' and part_of_speech = 'noun' and lemma in (
+  'siječanj', 'veljača', 'ožujak', 'travanj', 'svibanj', 'lipanj', 'srpanj', 'kolovoz', 'rujan', 'listopad', 'studeni', 'prosinac')) = 12, '12 місяців — усі в базі');
+select pg_temp.ok((select count(*) from public.lexemes where base_level = 'A0' and status = 'PUBLISHED' and part_of_speech = 'noun' and lemma in (
+  'ponedjeljak', 'utorak', 'srijeda', 'četvrtak', 'petak', 'subota', 'nedjelja')) = 7, '7 днів тижня — усі в базі');
+select pg_temp.ok((select count(*) from public.lexemes where base_level = 'A0' and status = 'PUBLISHED' and part_of_speech = 'adjective' and lemma in (
+  'čist', 'prljav', 'brz', 'spor', 'težak', 'lagan')) = 6, 'протилежні — парами');
 select pg_temp.ok(not exists (select 1 from public.lexemes where base_level is not null and lemma in ('zrak', 'sredstvo', 'vrh', 'udovica', 'brnjica')), 'слова за темою — без base_level');
 
 select pg_temp.ok((select count(*) from pg_temp.words('a4455f67-27c7-5ad7-a454-771a94ca4e02') w where w = 'nešto') = 1
