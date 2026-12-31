@@ -60,7 +60,7 @@ select pg_temp.ok(pg_temp.n($q$select distinct r.entity_id from public.content_r
 select pg_temp.ok(pg_temp.n($q$select 1 from public.content_versions c join public.exercises e on e.id = c.entity_id
   where c.entity_type = 'exercise' and c.change_reason like 'mediation_who_to_whom 2026-12-08%'
     and (c.payload -> 'task' -> 'models' is distinct from e.task -> 'models'
-         -- ключі пунктів згодом уточнив writing_keys (20270109_1): порівнюємо зі станом, який він зберіг перед зміною
+         -- ключі пунктів згодом уточнив writing_keys (20270110_1): порівнюємо зі станом, який він зберіг перед зміною
          or c.payload -> 'task' -> 'points' is distinct from coalesce(
               (select n.payload -> 'task' -> 'points' from public.content_versions n
                 where n.entity_type = 'exercise' and n.entity_id = c.entity_id and n.change_reason like 'writing_keys:%'

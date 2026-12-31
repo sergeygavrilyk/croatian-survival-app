@@ -2,7 +2,7 @@
 """
 Письмо й переказ, A0–A2: точніші ключі пунктів — протилежна за змістом відповідь більше не проходить.
 
-  python3 -B scripts/gen_writing_keys.py [--check] [--report <файл.md>]  →  supabase/data_fixes/20270109_1_writing_keys.sql
+  python3 -B scripts/gen_writing_keys.py [--check] [--report <файл.md>]  →  supabase/data_fixes/20270110_1_writing_keys.sql
 
 Ключі й приклади відповідей — scripts/writing_keys_data.py; завдання «до» — знімок scripts/writing_keys_snapshot.json (робоча база, лише читання).
 Відповіді перевіряє scripts/dev/check_writing_keys.mts кодом застосунку. Змерджений SQL не перезаписується.
@@ -21,7 +21,7 @@ from lexeme_checks import merged_in_main  # noqa: E402
 from writing_keys_data import FIXES  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-NAME = '20270109_1_writing_keys.sql'
+NAME = '20270110_1_writing_keys.sql'
 OUT = ROOT / 'supabase' / 'data_fixes' / NAME
 SNAP = ROOT / 'scripts' / 'writing_keys_snapshot.json'
 
