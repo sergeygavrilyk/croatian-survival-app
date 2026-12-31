@@ -13,6 +13,7 @@ import {
   collectErrors,
   getScenario,
   isCefr,
+  isDoubtfulCorrection,
   isTrivialCorrection,
   parseAssessment,
   parseRoleplayTurn,
@@ -170,8 +171,9 @@ export async function sendRoleplayMessage(
       parseRoleplayTurn,
     );
 
-    // Виправлення лише розділових знаків / регістру / діакритик не показуємо і не зберігаємо
-    if (turn.correction && isTrivialCorrection(message, turn.correction.corrected_hr)) turn.correction = null;
+    // Виправлення лише розділових знаків / регістру / діакритик і сумнівні виправлення не показуємо і не зберігаємо
+    const fix = turn.correction;
+    if (fix && (isTrivialCorrection(message, fix.corrected_hr) || isDoubtfulCorrection(message, fix.corrected_hr, fix.explanation_ua))) turn.correction = null;
 
     const userTurns = conv.user_turns + 1;
     const finished = turn.goal_reached || userTurns >= MAX_USER_TURNS;
@@ -233,7 +235,11 @@ export async function finishRoleplay(
     .in('role', ['user', 'assistant'])
     .order('created_at', { ascending: true })
     .limit(40);
-  const history = (messages ?? []).map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content as string }));
+  const history = (messages ?? []).map((m) => ({
+    role: m.role as 'user' | 'assistant',
+    content: m.content as string,
+    correction: m.role === 'user' && m.correction && typeof m.correction === 'object' ? (m.correction as Correction) : null,
+  }));
 
   let assessment: RoleplayAssessment | null = null;
   if (conv.user_turns > 0) {
@@ -255,9 +261,8 @@ export async function finishRoleplay(
     }
   }
 
-  const corrections = (messages ?? [])
-    .filter((m) => m.role === 'user' && m.correction && typeof m.correction === 'object')
-    .map((m) => ({ original: m.content as string, correction: m.correction as Correction }));
+  // Той самий порядок, що й номери «ВИПРАВЛЕННЯ N» в оцінці
+  const corrections = history.flatMap((m) => (m.correction ? [{ original: m.content, correction: m.correction }] : []));
   const errors = collectErrors(corrections, assessment);
 
   let errorsSaved = 0;

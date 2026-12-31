@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { SITUATIONS } from './situations.ts';
 import {
   SCENARIOS, getScenario, buildRoleplaySystemPrompt, parseRoleplayTurn, parseAssessment, collectErrors, isTrivialCorrection,
-  sanitizeUserText, isCefr, MAX_MESSAGE_CHARS,
+  isDoubtfulCorrection, sanitizeUserText, transcriptForAssessment, isCefr, MAX_MESSAGE_CHARS,
 } from './roleplay.ts';
 
 test('рольова гра: сценарій є для кожної ситуації', () => {
@@ -99,4 +99,60 @@ test('рольова гра: текст користувача обрізаєт�
   assert.equal(sanitizeUserText('a'.repeat(1000)).length, MAX_MESSAGE_CHARS);
   assert.equal(isCefr('B2'), true);
   assert.equal(isCefr('C1'), false);
+});
+
+// 2026-12-31: справжня розмова — AI «виправив» правильну репліку й записав ту саму помилку двічі
+const WATER = { corrected_hr: 'Dobar dan! Bojler ne radi i nema tople vode.', explanation_ua: 'Після заперечення nema використовується родовий відмінок: tople vode.', type: 'grammar' as const };
+const FALSE_FIX = { corrected_hr: 'Bojler ne radi od jučer. Kada može doći majstor?', explanation_ua: 'Слово «voda» має бути в родовому відмінку «vode» (nema tople vode).', type: 'grammar' as const };
+
+test('рольова гра: сумнівне виправлення — пояснення про інші слова або лише доповнена репліка', () => {
+  const said = 'Ne radi od jučer. Kada može doći majstor?';
+  assert.equal(isDoubtfulCorrection(said, FALSE_FIX.corrected_hr, FALSE_FIX.explanation_ua), true);
+  assert.equal(isDoubtfulCorrection(said, FALSE_FIX.corrected_hr, 'Потрібен підмет.'), true, 'неповне речення в розмові — не помилка');
+  assert.equal(isDoubtfulCorrection('Idem u kino.', 'Idem u kina.', FALSE_FIX.explanation_ua), true, 'пояснення про чужі слова');
+});
+
+test('рольова гра: справжні виправлення сумнівними не вважаємо', () => {
+  const real: Array<[string, string, string]> = [
+    ['Dobar dan! Bojler ne radi i nema tople voda.', WATER.corrected_hr, WATER.explanation_ua],
+    ['jedna kava molim', 'Jednu kavu, molim.', "Об'єкт замовлення вживається в знахідному відмінку (kavu), а не назовному."],
+    ['tak dobro', 'Da, molim.', 'Слово "так" по-хорватськи буде "da", а "tak dobro" означає "так добре".'],
+    ['Zovem Ana.', 'Zovem se Ana.', 'Дієслово zvati se — зворотне.'],
+    ['Idem trgovinu.', 'Idem u trgovinu.', 'Потрібен прийменник напрямку.'],
+    ['Ja gladan.', 'Ja sam gladan.', 'Пропущено дієслово-зв’язку.'],
+    ['Vidim pas.', 'Vidim psa.', 'Тут akuzativ, а не nominativ.'],
+    ['Ja ići kući.', 'Ja idem kući.', 'Дієслово треба відмінювати за особою.'],
+  ];
+  for (const [o, c, e] of real) assert.equal(isDoubtfulCorrection(o, c, e), false, o);
+});
+
+test('рольова гра: у «Помилки» йде лише підтверджене виправлення, і кожна помилка — раз', () => {
+  const turns = [
+    { original: 'Dobar dan! Bojler ne radi i nema tople voda.', correction: WATER },
+    { original: 'Ne radi od jučer. Kada može doći majstor?', correction: FALSE_FIX },
+    { original: 'Hvala, čekam majstor.', correction: { corrected_hr: 'Hvala, čekam majstora.', explanation_ua: 'Знахідний відмінок: majstora.', type: 'grammar' as const } },
+  ];
+  const assessment = (confirmed?: number[]) => ({
+    task_completed: true, summary_ua: 'Добре.', strengths_ua: [], ...(confirmed ? { confirmed } : {}),
+    errors: [{ original: 'nema tople voda', corrected_hr: 'nema tople vode', explanation_ua: 'Після nema — родовий: vode.', type: 'grammar' as const }],
+  });
+  assert.deepEqual(collectErrors(turns, assessment([1, 3])).map((e) => e.corrected_hr), ['nema tople vode', 'Hvala, čekam majstora.']);
+  assert.deepEqual(collectErrors(turns, assessment([])).map((e) => e.corrected_hr), ['nema tople vode']);
+  // AI не відповів, чи підтверджує, або підсумку немає — лишаються правила в коді
+  assert.deepEqual(collectErrors(turns, assessment()).map((e) => e.corrected_hr), ['nema tople vode', 'Hvala, čekam majstora.']);
+  assert.deepEqual(collectErrors(turns, null).map((e) => e.corrected_hr), [WATER.corrected_hr, 'Hvala, čekam majstora.']);
+});
+
+test('рольова гра: підсумок бачить виправлення з номерами й повертає підтверджені', () => {
+  const text = transcriptForAssessment([
+    { role: 'assistant', content: 'Dobar dan.' },
+    { role: 'user', content: 'nema tople voda', correction: WATER },
+    { role: 'user', content: 'Hvala.', correction: null },
+    { role: 'user', content: 'Ne radi od jučer.', correction: FALSE_FIX },
+  ], getScenario('housing')!);
+  assert.match(text, /ВИПРАВЛЕННЯ 1: Dobar dan! Bojler/);
+  assert.match(text, /ВИПРАВЛЕННЯ 2: Bojler ne radi od jučer/);
+  assert.doesNotMatch(text, /ВИПРАВЛЕННЯ 3/);
+  assert.deepEqual(parseAssessment('{"task_completed":true,"summary_ua":"Добре.","errors":[],"confirmed":[1,"2",0,3]}')?.confirmed, [1, 3]);
+  assert.equal(parseAssessment('{"task_completed":true,"summary_ua":"Добре.","errors":[]}')?.confirmed, undefined);
 });
