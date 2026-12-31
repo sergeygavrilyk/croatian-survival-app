@@ -1,5 +1,5 @@
 -- =====================================================================
--- Тести: база A0 (пакети 20270106_2_base_a0.sql, 20270107_1_base_a0_groups.sql, 20270108_1_base_a0_expressions.sql) · 2026-12-31
+-- Тести: база A0 (пакети 20270106_2_base_a0.sql, 20270107_1_base_a0_groups.sql, 20270108_1_base_a0_expressions.sql, 20270109_1_base_words_a0.sql) · 2026-12-31
 -- БЕЗПЕЧНО для робочої бази: одна транзакція, у кінці ROLLBACK. Успіх: «ALL TESTS PASSED».
 -- =====================================================================
 begin;
@@ -15,7 +15,7 @@ create or replace function pg_temp.words(p_lesson uuid) returns setof text langu
    where i.lesson_id = p_lesson and i.item_type = 'lexeme'
 $$;
 
-select pg_temp.ok((select count(*) from public.lexemes where base_level = 'A0' and status = 'PUBLISHED') = 649, 'база A0 — 649 слів і виразів, усі опубліковані');
+select pg_temp.ok((select count(*) from public.lexemes where base_level = 'A0' and status = 'PUBLISHED') = 668, 'база A0 — 668 слів і виразів, усі опубліковані');
 select pg_temp.ok((select count(*) from public.lexemes where base_level = 'A0' and lemma in ('dobar dan', 'kako si', 'kako ste', 'ne razumijem', 'drago mi je', 'koliko to košta', 'zovite hitnu', 'je li')) = 8, 'вітання й найпотрібніші вирази — у базі');
 -- Модуль проби (lib/base-review.ts): після кожного уроку є що повторювати, і є слова за вибором
 select pg_temp.ok((select bool_and(n between 6 and 14 and n < total) and count(*) = 6 from (
@@ -39,8 +39,8 @@ select pg_temp.ok((select count(*) from public.lexemes where base_level = 'A0' a
 select pg_temp.ok(not exists (select 1 from public.lexemes where base_level is not null and lemma in ('zrak', 'sredstvo', 'vrh', 'udovica', 'brnjica')), 'слова за темою — без base_level');
 
 select pg_temp.ok((select count(*) from pg_temp.words('a4455f67-27c7-5ad7-a454-771a94ca4e02') w where w = 'nešto') = 1
-  and (select count(*) from pg_temp.words('a4455f67-27c7-5ad7-a454-771a94ca4e02')) = 20
-  and not exists (select 1 from pg_temp.words('a4455f67-27c7-5ad7-a454-771a94ca4e02') w where w = 'sredstvo'), '«В аптеці»: nešto замість sredstvo, 20 слів');
+  and (select count(*) from pg_temp.words('a4455f67-27c7-5ad7-a454-771a94ca4e02')) = 21
+  and not exists (select 1 from pg_temp.words('a4455f67-27c7-5ad7-a454-771a94ca4e02') w where w = 'sredstvo'), '«В аптеці»: nešto замість sredstvo, + neka (20270109) — 21 слово');
 select pg_temp.ok((select count(*) from pg_temp.words('9ba8e62a-83fd-5b08-9e01-760bc0f7219f') w where w = 'sredstvo') = 1
   and (select count(*) from pg_temp.words('9ba8e62a-83fd-5b08-9e01-760bc0f7219f')) = 21, '«Дрогерія й косметика»: + sredstvo, 21 слово');
 select pg_temp.ok((select count(*) from pg_temp.words('0cb42e87-0ece-5e12-a07c-05cb5c370157') w where w = 'zrak') = 1
@@ -50,8 +50,8 @@ select pg_temp.ok((select string_agg(lemma || ' ' || cefr, ', ' order by lemma) 
 
 select pg_temp.ok(not exists (select 1 from public.reading_texts r, jsonb_array_elements(r.glossary) g
   where r.status = 'PUBLISHED' and r.cefr = 'A2' and g ->> 'lemma' = 'zrak' and g -> 'lesson' <> 'true'::jsonb), 'zrak у текстах A2 — «з уроків»');
-select pg_temp.ok((select bool_and(known_ratio between 0.94 and 0.95) and count(*) = 2 from public.reading_texts
-  where code in ('RD-A2-017', 'RD-A2-067')), 'частка знайомих слів у двох текстах зросла');
+select pg_temp.ok((select count(*) from public.reading_texts where (code, known_ratio) in (('RD-A2-017', 0.956), ('RD-A2-067', 0.944))) = 2,
+  'частка знайомих слів у двох текстах зросла (RD-A2-017 — ще й mnogi, 20270109)');
 select pg_temp.ok((select forms ->> 'gender' from public.lexemes where lemma = 'dio' and part_of_speech = 'noun') = 'm', 'dio — чоловічий рід');
 select pg_temp.ok((select count(*) from public.content_versions where entity_type = 'lesson' and change_reason = 'base_a0 2026-12-31: стара версія') = 3
   and (select count(*) from backup.lesson_items_base_a0_20270106) = 1, 'стара версія трьох уроків і прибраний зв''язок збережено');
