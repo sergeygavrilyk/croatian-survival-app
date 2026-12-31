@@ -40,11 +40,13 @@ select pg_temp.ok((select count(*) = 16 and bool_and(situation = 'administration
     join public.conversation_turns t on t.conversation_id = c.id group by c.id) t),
   '16 діалогів ситуації «Документи» по 6–8 реплік; у ролі учня — щонайменше 2');
 
--- 24 слова рівень учить пізніше (A0.10–A0.11): модуль дає їх раніше навмисно, інших слів рівня тут немає
-select pg_temp.ok((select count(distinct w.id) = 24 and bool_and(m.order_index >= 10) from d_words w
+-- 24 слова рівень учить пізніше (A0.10–A0.11): модуль дає їх раніше навмисно; samo trenutak і tko je zadnji — і в уроках 16 та 19 (20270109);
+-- інших слів рівня тут немає
+select pg_temp.ok((select count(distinct w.id) = 26 and count(distinct w.id) filter (where m.order_index >= 10) = 24
+    and array_agg(distinct w.lemma) filter (where m.order_index < 10) = array['samo trenutak', 'tko je zadnji'] from d_words w
     join public.lesson_items i on i.item_id = w.id and i.item_type = 'lexeme' join public.lessons l on l.id = i.lesson_id and l.status = 'PUBLISHED'
     join public.units u on u.id = l.unit_id join public.modules m on m.id = u.module_id
-   where m.level_code = 'A0' and m.track = 'core'), 'зі слів рівня A0 — рівно 24, усі з A0.10–A0.11');
+   where m.level_code = 'A0' and m.track = 'core'), 'зі слів рівня A0 — рівно 26: 24 з A0.10–A0.11 і samo trenutak, tko je zadnji');
 
 select pg_temp.ok((select count(*) = 89 and bool_and(cefr = 'A0' and status = 'PUBLISHED' and normalized !~ '[čćđšž]' and lemma !~ '[Ѐ-ӿ]'
   and ukrainian_translation ~ '[Ѐ-ӿ]' and jsonb_array_length(examples) between 1 and 2 and regionality = 'general' and register = 'standard'
