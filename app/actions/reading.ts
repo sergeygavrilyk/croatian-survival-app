@@ -9,12 +9,13 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /**
  * Читання (§6): слово з тексту → у тренажер (user_progress, як «зберегти слово» в уроці).
- * Шукаємо опубліковане слово словника за лемою зі словничка тексту. Права — RLS (лише свої рядки).
+ * Шукаємо опубліковане слово словника за лемою зі словничка тексту (`ua` — переклад: яке з однакових слів). Права — RLS (лише свої рядки).
  * Без мережі слово кладе в чергу на телефоні ReadingScreen (lib/offline-queue.ts).
  */
 export async function saveReadingWord(
   textId: string,
   lemma: string,
+  ua?: string,
 ): Promise<{ ok: true } | { ok: false; error: string; retry?: boolean }> {
   const clean = typeof lemma === 'string' ? lemma.trim() : '';
   if (!clean || clean.length > 80) return { ok: false, error: 'Слово не знайдено.' };
@@ -22,7 +23,7 @@ export async function saveReadingWord(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: 'Увійдіть, щоб зберігати слова.' };
 
-  const res = await writeReadingWord(supabase, user.id, clean, new Date());
+  const res = await writeReadingWord(supabase, user.id, clean, new Date(), typeof ua === 'string' ? ua.slice(0, 200) : undefined);
   if (!res.ok) return { ok: false, error: res.error, retry: !res.permanent };
   await trackEvent('word_saved', { lexeme_id: res.lexemeId, source: UUID_RE.test(textId) ? 'reading' : 'reading_unknown' });
   return { ok: true };

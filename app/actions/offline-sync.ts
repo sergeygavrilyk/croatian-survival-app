@@ -86,7 +86,7 @@ export async function syncOfflineOps(ops: unknown): Promise<{ ok: true; results:
       }
       case 'word_saved': {
         if (op.source === 'reading') {
-          const res = await writeReadingWord(supabase, userId, op.lemma, at);
+          const res = await writeReadingWord(supabase, userId, op.lemma, at, op.ua);
           if (!res.ok) return res.permanent ? { status: 'rejected', reason: 'not_found' } : { status: 'retry', reason: 'write' };
           await softLog('word_saved', { lexeme_id: res.lexemeId, source: 'reading' }, at);
           return { status: 'ok' };

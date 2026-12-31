@@ -36,7 +36,7 @@ export default function ReadingView({
 }: {
   text: ReadingText;
   onComplete: (correct: number, total: number, durationMs: number) => Promise<SaveResult>;
-  onSaveWord: (lemma: string) => Promise<SaveResult>;
+  onSaveWord: (lemma: string, ua: string) => Promise<SaveResult>;
 }) {
   const listHref = `/reading?level=${encodeURIComponent(text.cefr)}`;
   const options = useMemo(() => text.questions.map((q, i) => seededShuffle(q.options, `${text.code}:${i}`)), [text]);
@@ -55,7 +55,7 @@ export default function ReadingView({
 
   const save = async (entry: GlossaryEntry) => {
     setSaveState((s) => ({ ...s, [entry.lemma]: 'saving' }));
-    const res = await onSaveWord(entry.lemma);
+    const res = await onSaveWord(entry.lemma, entry.ua);
     setSaveState((s) => ({ ...s, [entry.lemma]: res.ok ? (res.queued ? 'queued' : 'saved') : res.error }));
   };
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isUuid, newWordProgress, wordExamples } from './word-save.ts';
+import { isUuid, newWordProgress, wordExamples, pickByTranslation } from './word-save.ts';
 
 test('isUuid: лише id запису', () => {
   assert.equal(isUuid('04850d32-d7fe-4c4e-9041-d41cdf9e369a'), true);
@@ -33,4 +33,16 @@ test('приклади слова: рядки, без повторів, не б�
   assert.deepEqual(wordExamples(null), []);
   assert.deepEqual(wordExamples('Salata.'), []);
   assert.deepEqual(wordExamples({}), []);
+});
+
+test('однакова лема: слово обирає переклад зі словничка', () => {
+  const noun = { id: 'noun', ukrainian_translation: 'код; шифр' };
+  const prep = { id: 'prep', ukrainian_translation: 'у (кого), біля' };
+  assert.equal(pickByTranslation([noun, prep], 'біля; у (кого?)')?.id, 'prep');
+  assert.equal(pickByTranslation([noun, prep], 'Код')?.id, 'noun');
+  // без перекладу чи спільних значень — перше зі списку, як раніше
+  assert.equal(pickByTranslation([noun, prep])?.id, 'noun');
+  assert.equal(pickByTranslation([noun, prep], 'будинок')?.id, 'noun');
+  assert.equal(pickByTranslation([{ id: 'x', ukrainian_translation: null }], 'код')?.id, 'x');
+  assert.equal(pickByTranslation([], 'код'), null);
 });

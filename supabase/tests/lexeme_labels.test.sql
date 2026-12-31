@@ -23,7 +23,7 @@ end $$;
 create or replace function pg_temp.lex(reg text, region text, tags text) returns text language sql as $$
   select format($f$insert into public.lexemes (lemma, normalized, ukrainian_translation, part_of_speech, cefr, vocabulary_type,
                                                status, register, regionality, usage_tags)
-                   values ('m24test' || %s, 'm24test', 'тест', 'noun', 'B1', 'core', 'DRAFT', %L, %L, %L::text[])$f$,
+                   values ('m24test' || %s, 'm24test', 'тест', 'noun', 'B1', 'word', 'DRAFT', %L, %L, %L::text[])$f$,
                 (random() * 1e9)::bigint, reg, region, tags)
 $$;
 
@@ -62,9 +62,9 @@ select pg_temp.ok(pg_temp.raises(pg_temp.lex('colloquial', 'Zagreb', '{kajkavian
 -- ---------------------------------------------------------------- standard_lexeme_id
 insert into public.lexemes (id, lemma, normalized, ukrainian_translation, part_of_speech, cefr, vocabulary_type, status,
                             register, regionality, usage_tags)
-values ('00000000-0000-4000-8000-0000000c0024', 'm24stdtest', 'm24stdtest', 'розуміти', 'verb', 'B1', 'core', 'DRAFT',
+values ('00000000-0000-4000-8000-0000000c0024', 'm24stdtest', 'm24stdtest', 'розуміти', 'verb', 'B1', 'word', 'DRAFT',
         'standard', 'general', '{}'),
-       ('00000000-0000-4000-8000-0000000d0024', 'm24coltest', 'm24coltest', 'розуміти (розм.)', 'verb', 'B1', 'core', 'DRAFT',
+       ('00000000-0000-4000-8000-0000000d0024', 'm24coltest', 'm24coltest', 'розуміти (розм.)', 'verb', 'B1', 'word', 'DRAFT',
         'colloquial', 'general', '{}');
 select pg_temp.ok(not pg_temp.raises($q$update public.lexemes set standard_lexeme_id = '00000000-0000-4000-8000-0000000c0024'
   where id = '00000000-0000-4000-8000-0000000d0024'$q$), 'розмовне → стандартний відповідник — можна');

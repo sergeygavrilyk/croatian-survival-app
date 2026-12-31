@@ -20,6 +20,13 @@ export interface LexemeLabels {
 }
 
 /** Звичайне слово: стандартне, загальне, без ознак. Значення явне — порожніх міток у базі немає. */
+/** lexemes.vocabulary_type для слова, яке додає адміністратор; те саме правило — `vocab_type_for` у scripts/lexeme_checks.py. */
+export function vocabularyTypeFor(partOfSpeech: string): 'word' | 'function_word' | 'formulaic' | 'chunk' {
+  if (partOfSpeech === 'phrase') return 'chunk';
+  if (partOfSpeech === 'interjection') return 'formulaic';
+  return ['pronoun', 'preposition', 'conjunction', 'particle'].includes(partOfSpeech) ? 'function_word' : 'word';
+}
+
 export const DEFAULT_LABELS: LexemeLabels = { register: 'standard', regionality: 'general', usage_tags: [] };
 
 export const REGISTER_LABELS: Record<Register, string> = {
