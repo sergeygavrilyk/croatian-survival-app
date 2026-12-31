@@ -3,8 +3,8 @@ import GrammarReview from '@/components/grammar/GrammarReview';
 import { assessmentSlug } from '@/lib/assessment';
 import { pickLessonsLevel } from '@/lib/curriculum';
 import type { PracticeExercise, ReviewTopic } from '@/lib/grammar';
-import { pickTopicExercises } from '@/lib/grammar-exercises';
-import { loadLessonExercises, loadLevelGrammar } from '@/lib/grammar-repo-supabase';
+import { pickTopicExercises, topicPool } from '@/lib/grammar-exercises';
+import { loadLessonExercises, loadLevelGrammar, loadTaggedExercises } from '@/lib/grammar-repo-supabase';
 import { newSeed } from '@/lib/random';
 import { getSessionUser } from '@/lib/session-user';
 
@@ -38,11 +38,11 @@ export default async function GrammarReviewPage({ searchParams }: { searchParams
     const data = await loadLevelGrammar(supabase, level, user?.id ?? null);
     topics = data.reviewTopics;
     const lessonIds = [...new Set(Object.values(data.lessonsOfTopic).flat())];
-    const byLesson = await loadLessonExercises(supabase, lessonIds);
+    const [byLesson, tagged] = await Promise.all([loadLessonExercises(supabase, lessonIds), loadTaggedExercises(supabase, topics.map((t) => t.id))]);
     exercisesByTopic = Object.fromEntries(
       topics.map((t) => [
         t.id,
-        pickTopicExercises((data.lessonsOfTopic[t.id] ?? []).flatMap((id) => byLesson[id] ?? []), `${seed}:${t.id}`, PER_TOPIC),
+        pickTopicExercises(topicPool(tagged[t.id], (data.lessonsOfTopic[t.id] ?? []).flatMap((id) => byLesson[id] ?? [])), `${seed}:${t.id}`, PER_TOPIC),
       ]),
     );
   } catch (err) {

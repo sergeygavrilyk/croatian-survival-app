@@ -16,7 +16,7 @@ import {
   weakTopicIds,
   type GrammarTopicInput,
 } from './grammar.ts';
-import { pickReviewExercises, pickTopicExercises } from './grammar-exercises.ts';
+import { pickReviewExercises, pickTopicExercises, topicPool } from './grammar-exercises.ts';
 
 const modules = [
   { id: 'm2', order_index: 2, title_ua: 'Модуль A1.2 — Їжа й кухня', title_hr: null },
@@ -129,6 +129,25 @@ test('pickTopicExercises: лише вправи на речення, без по
   assert.equal(picked[0].exercise_type, 'fill_in_the_blank');
   assert.deepEqual(pickTopicExercises(rows, 's1', 10), picked);
   assert.equal(pickTopicExercises(rows, 's1', 2).length, 2);
+});
+
+test('pickTopicExercises: коли форму пишуть самі, готових варіантів — не більше 4 з 10', () => {
+  const rows = (type: string, n: number) => Array.from({ length: n }, (_, i) => ex(`${type}${i}`, type));
+  const count = (list: Array<{ exercise_type: string }>, type: string) => list.filter((x) => x.exercise_type === type).length;
+  for (const seed of ['a', 'b', 'c', 'd']) {
+    const picked = pickTopicExercises([...rows('fill_in_the_blank', 8), ...rows('change_form', 10)], seed, 10);
+    assert.deepEqual([picked.length, count(picked, 'fill_in_the_blank'), count(picked, 'change_form')], [10, 4, 6], seed);
+    assert.equal(picked[0].exercise_type, 'fill_in_the_blank');
+  }
+  const few = pickTopicExercises([...rows('fill_in_the_blank', 8), ...rows('change_form', 3)], 's', 10);
+  assert.deepEqual([few.length, count(few, 'change_form')], [10, 3], 'своїх мало — серія однаково повна');
+  assert.equal(count(pickTopicExercises(rows('fill_in_the_blank', 12), 's', 10), 'fill_in_the_blank'), 10, 'тема без нових вправ — як раніше');
+});
+
+test('topicPool: позначені темою вправи замінюють вправи з уроків, а не додаються до них', () => {
+  assert.deepEqual(topicPool(['t'], ['l1', 'l2']), ['t']);
+  assert.deepEqual(topicPool([], ['l1']), ['l1']);
+  assert.deepEqual(topicPool(undefined, ['l1']), ['l1']);
 });
 
 test('pickReviewExercises: по черзі з кожної теми, до ліміту, спільна вправа — один раз', () => {

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { exerciseReady } from './exercise-ready.ts';
 import { EXERCISE_SAMPLES } from './exercise-samples.ts';
+import { checkForm, parseFormTask } from './change-form.ts';
 import { checkFix, parseFixTask } from './fix-error.ts';
 import { checkLetter, parseLetterTask } from './letter.ts';
 import { isExerciseType } from './lesson-flow.ts';
@@ -9,7 +10,7 @@ import { checkShortAnswer, parseListeningTask } from './listening.ts';
 
 test('вправи із завданням без коректних даних пропускаємо, прості — завжди показуємо', () => {
   const ex = (exercise_type: string, task: unknown = null) => ({ exercise_type, question_text: 'x', correct_answer: 'x', task });
-  for (const t of ['write_message', 'mediation', 'listening_dialogue', 'letter', 'fix_error']) assert.equal(exerciseReady(ex(t)), false, t);
+  for (const t of ['write_message', 'mediation', 'listening_dialogue', 'letter', 'fix_error', 'change_form']) assert.equal(exerciseReady(ex(t)), false, t);
   for (const t of ['multiple_choice', 'type_answer', 'listening', 'speaking']) assert.equal(exerciseReady(ex(t)), true, t);
 });
 
@@ -20,6 +21,10 @@ test('зразки: справжній формат, а відповіді-пр�
       const t = parseFixTask(s.question_text, s.correct_answer, s.task)!;
       assert.equal(checkFix(t, t.right), 'exact', s.id);
       assert.equal(checkFix(t, t.wrong), 'wrong', s.id);
+    }
+    if (s.exercise_type === 'change_form') {
+      const t = parseFormTask(s.question_text, s.correct_answer, s.task)!;
+      assert.deepEqual([checkForm(t, t.right), checkForm(t, t.base)], ['exact', 'wrong'], s.id);
     }
     if (s.exercise_type === 'letter') {
       const t = parseLetterTask(s.task)!;

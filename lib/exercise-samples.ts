@@ -1,5 +1,5 @@
 /**
- * Зразки вправ B1 для перегляду (/samples): завдання справжнього формату `exercises`, але не з бази.
+ * Зразки нових вправ для перегляду (/samples): завдання справжнього формату `exercises`, але не з бази.
  * Відкривають лише адміністратор і тестовий акаунт (lib/samples-access-repo-supabase.ts); прогрес не зберігається.
  */
 import type { LessonExerciseRow } from './lesson-content.ts';
@@ -196,6 +196,18 @@ export const EXERCISE_SAMPLES: readonly SampleExercise[] = [
           example: 'Dođi k nama na ljeto! Puno pozdrava, Olena',
         },
       ],
+    },
+  },
+  {
+    id: 'sample-form-1',
+    exercise_type: 'change_form',
+    question_text: 'Trebam ___ za Zadar.',
+    correct_answer: 'kartu',
+    options: null,
+    task: {
+      base: 'karta',
+      ua: 'Мені потрібен квиток до Задара.',
+      rule_ua: '«Trebam» — кого? що? Це знахідний відмінок. Жіночий рід на «-a» отримує «-u».',
     },
   },
 ];

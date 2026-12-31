@@ -6,8 +6,11 @@ import { orderExercises } from './lesson-flow.ts';
 import { seededRandom } from './random.ts';
 import { shuffle } from './ui.ts';
 
-/** Вправи з уроків теми, що тренують саме речення (граматику), а не окремі слова. */
-export const GRAMMAR_EXERCISE_TYPES = ['fill_in_the_blank', 'sentence_builder'] as const;
+/** Вправи, що тренують саме речення (граматику), а не окремі слова. */
+export const GRAMMAR_EXERCISE_TYPES = ['fill_in_the_blank', 'change_form', 'sentence_builder'] as const;
+
+/** Коли є «Змініть форму слова», готові варіанти — не більше цієї частки серії. */
+export const MAX_CHOICE_SHARE = 0.4;
 
 export interface PracticeExercise {
   id: string;
@@ -28,9 +31,22 @@ function grammarOnly<T extends PracticeExercise>(rows: readonly T[]): T[] {
   });
 }
 
-/** «Потренувати тему»: до `limit` вправ на речення з уроків теми, перемішано з seed, «вставити» перед «скласти». */
+/**
+ * «Потренувати тему»: до `limit` вправ на речення, перемішано з seed, «вставити» → «змінити форму» → «скласти».
+ * Є вправи, де форму пишуть самі, — вибору з готових варіантів не більше MAX_CHOICE_SHARE (якщо решти вистачає).
+ */
 export function pickTopicExercises<T extends PracticeExercise>(rows: readonly T[], seed: string, limit = 10): T[] {
-  return orderExercises(shuffle(grammarOnly(rows), seededRandom(seed)).slice(0, limit));
+  const all = shuffle(grammarOnly(rows), seededRandom(seed));
+  const isChoice = (r: T) => r.exercise_type === 'fill_in_the_blank';
+  if (!all.some((r) => r.exercise_type === 'change_form')) return orderExercises(all.slice(0, limit));
+  const own = all.filter((r) => !isChoice(r));
+  const choice = all.filter(isChoice).slice(0, Math.max(Math.floor(limit * MAX_CHOICE_SHARE), limit - own.length));
+  return orderExercises([...choice, ...own].slice(0, limit));
+}
+
+/** Вправи теми: позначені цією темою (exercises.grammar_topic_id), а доки позначених немає — усі з її уроків. */
+export function topicPool<T>(tagged: readonly T[] | undefined, fromLessons: readonly T[]): readonly T[] {
+  return tagged && tagged.length > 0 ? tagged : fromLessons;
 }
 
 /**

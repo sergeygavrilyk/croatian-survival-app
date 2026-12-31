@@ -364,6 +364,32 @@ test('«Виправте помилку»: не те слово — підказ
   await expect(page.getByText('Виправте помилку: зараховано')).toBeVisible();
 });
 
+test('«Змініть форму слова»: підказка — правило; хибне закінчення не зараховуємо як одруківку; правильне — з поясненням', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openSample(page, 5);
+  const field = page.getByLabel('Правильна форма');
+  const check = page.getByRole('button', { name: 'Перевірити', exact: true });
+  await expect(page.getByRole('heading', { name: 'Trebam karta za Zadar.' })).toBeVisible();
+  await expect(check).toBeDisabled();
+  await expect(check).toBeInViewport({ ratio: 1 });
+  await field.fill('karte');
+  await check.click();
+  await expect(page.getByText('Trebam kartu za Zadar.').last()).toBeVisible();
+  await expect(page.getByText('Чому так')).toBeVisible();
+  await page.getByRole('button', { name: 'Далі', exact: true }).click();
+  await expect(page.getByText('Змініть форму слова: не зараховано')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Спробувати' }).nth(5).click();
+  await page.getByRole('button', { name: 'Підказка: правило' }).click();
+  await expect(page.getByText('Це знахідний відмінок.')).toBeVisible();
+  await field.fill('Kartu');
+  await field.press('Enter');
+  await expect(page.getByText('Правильно!')).toBeVisible();
+  await page.getByRole('button', { name: 'Далі', exact: true }).click();
+  await expect(page.getByText('Змініть форму слова: зараховано')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
 test('файл вправи не завантажився — вправу можна пропустити, сторінка не падає', async ({ browser, page: signedIn }) => {
   // без service worker: він узяв би файл зі збереженого
   const context = await browser.newContext({ storageState: await signedIn.context().storageState(), serviceWorkers: 'block' });

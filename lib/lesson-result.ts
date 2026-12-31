@@ -7,7 +7,7 @@ import type { ExerciseType, PracticeState } from './lesson-flow.ts';
 const GROUPS: ReadonlyArray<{ key: string; emoji: string; label: string; types: readonly ExerciseType[] }> = [
   { key: 'words', emoji: '📚', label: 'Слова', types: ['multiple_choice', 'fill_in_the_blank', 'type_answer'] },
   { key: 'listening', emoji: '🎧', label: 'Слухання', types: ['listening', 'listening_dialogue'] },
-  { key: 'sentences', emoji: '🧱', label: 'Речення', types: ['sentence_builder', 'fix_error'] },
+  { key: 'sentences', emoji: '🧱', label: 'Речення', types: ['change_form', 'sentence_builder', 'fix_error'] },
   { key: 'speaking', emoji: '🎙️', label: 'Говоріння', types: ['speaking'] },
   { key: 'writing', emoji: '✍️', label: 'Письмо й переказ', types: ['write_message', 'mediation', 'letter'] },
 ];
