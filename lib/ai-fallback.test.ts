@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildModelChain, classifyAiFailure, shouldTryNextModel, outputTokenLimit, isTruncatedFinish, DEFAULT_PRIMARY_MODEL, MAX_MODELS,
+  buildModelChain, classifyAiFailure, shouldTryNextModel, outputTokenLimit, isTruncatedFinish, MAX_MODELS,
   THINKING_HEADROOM_TOKENS,
 } from './ai-fallback.ts';
 
 test('ланцюжок моделей: типовий — основна + запасні', () => {
-  assert.deepEqual(buildModelChain(undefined, undefined), [DEFAULT_PRIMARY_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.8-flash']);
+  assert.deepEqual(buildModelChain(undefined, undefined), ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash']);
 });
 
 test('ланцюжок моделей: зі змінних оточення, без повторів і порожніх', () => {
