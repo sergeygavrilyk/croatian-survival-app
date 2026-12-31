@@ -8,6 +8,8 @@ export type Cefr = (typeof LEVEL_CODES)[number];
 
 export interface RoleplayScenario {
   situation: string;
+  /** Коротко, що зробити, — заголовок картки на сторінці ситуації */
+  titleUa: string;
   /** Хто говорить з користувачем — хорватською (для AI) і українською (для інтерфейсу) */
   aiRoleHr: string;
   aiRoleUa: string;
@@ -19,28 +21,28 @@ export interface RoleplayScenario {
 
 /** Сценарії для всіх ситуацій з lib/situations.ts (§52). Тексти українською — наш контент; хорватську генерує AI під рівень. */
 export const SCENARIOS: Record<string, RoleplayScenario> = {
-  basics: { situation: 'basics', aiRoleHr: 'susjed', aiRoleUa: 'сусід', settingUa: 'Ви вперше зустріли сусіда біля під\'їзду.', goalUa: 'Привітайтеся, назвіть себе, скажіть, звідки ви, і попрощайтеся.' },
-  shopping: { situation: 'shopping', aiRoleHr: 'prodavačica', aiRoleUa: 'продавчиня', settingUa: 'Ви в продуктовому магазині або на ринку.', goalUa: 'Купіть 1 кг яблук і хліб, дізнайтеся ціну й розрахуйтеся.' },
-  cafe_restaurant: { situation: 'cafe_restaurant', aiRoleHr: 'konobar', aiRoleUa: 'офіціант', settingUa: 'Ви в кафе на терасі.', goalUa: 'Замовте каву й щось поїсти, потім попросіть рахунок.' },
-  transport: { situation: 'transport', aiRoleHr: 'prolaznik', aiRoleUa: 'перехожий', settingUa: 'Ви на вулиці в Загребі й шукаєте автобусний вокзал.', goalUa: 'Дізнайтеся, як дістатися до автобусного вокзалу і де купити квиток.' },
-  car_service: { situation: 'car_service', aiRoleHr: 'automehaničar', aiRoleUa: 'автомеханік', settingUa: 'Ви на СТО зі своєю машиною.', goalUa: 'Поясніть проблему з авто, дізнайтеся ціну й коли можна забрати машину.' },
-  housing: { situation: 'housing', aiRoleHr: 'najmodavac', aiRoleUa: 'орендодавець', settingUa: 'Ви телефонуєте власникові квартири, яку орендуєте.', goalUa: 'Скажіть, що не працює бойлер, і домовтеся, коли прийде майстер.' },
-  health: { situation: 'health', aiRoleHr: 'ljekarnik', aiRoleUa: 'фармацевт', settingUa: 'Ви в аптеці.', goalUa: 'Поясніть, що болить горло, купіть ліки й уточніть, як їх приймати.' },
-  vet: { situation: 'vet', aiRoleHr: 'veterinarka', aiRoleUa: 'ветеринарка', settingUa: 'Ви у ветеринара з собакою.', goalUa: 'Запишіть собаку на щорічне щеплення й дізнайтеся ціну.' },
-  administration: { situation: 'administration', aiRoleHr: 'službenica u MUP-u', aiRoleUa: 'службовиця в MUP', settingUa: 'Ви в MUP (поліція у справах іноземців).', goalUa: 'Дізнайтеся, які документи потрібні для продовження дозволу на проживання.' },
-  bank: { situation: 'bank', aiRoleHr: 'bankovna službenica', aiRoleUa: 'працівниця банку', settingUa: 'Ви у відділенні банку.', goalUa: 'Відкрийте рахунок: дізнайтеся, які потрібні документи і скільки коштує обслуговування.' },
-  border: { situation: 'border', aiRoleHr: 'granični policajac', aiRoleUa: 'прикордонник', settingUa: 'Ви на кордоні Хорватії на машині.', goalUa: 'Пройдіть перевірку: покажіть документи, скажіть, куди і надовго їдете.' },
-  work: { situation: 'work', aiRoleHr: 'kolegica', aiRoleUa: 'колега', settingUa: 'Перший день на новій роботі.', goalUa: 'Познайомтеся з колегою, розпитайте, де кухня і коли обідня перерва.' },
-  it_work: { situation: 'it_work', aiRoleHr: 'voditelj tima', aiRoleUa: 'керівник команди', settingUa: 'Щоденний мітинг ІТ-команди.', goalUa: 'Розкажіть, що зробили вчора, що робите сьогодні і чи є блокери.' },
-  travel: { situation: 'travel', aiRoleHr: 'recepcionar', aiRoleUa: 'адміністратор готелю', settingUa: 'Ви приїхали в готель у Задарі.', goalUa: 'Поселіться в номер, спитайте про сніданок і паркування.' },
-  small_talk: { situation: 'small_talk', aiRoleHr: 'susjeda', aiRoleUa: 'сусідка', settingUa: 'Ви зустріли сусідку в ліфті.', goalUa: 'Підтримайте коротку розмову про погоду і вихідні.' },
-  opinions: { situation: 'opinions', aiRoleHr: 'kolegica Darja', aiRoleUa: 'колега Дар\'я', settingUa: 'Обідня перерва. Дар\'я пропонує перейти на чотириденний робочий тиждень.', goalUa: 'Висловте думку з двома аргументами, частково погодьтеся з Дар\'єю й підсумуйте, до чого ви дійшли.' },
-  education: { situation: 'education', aiRoleHr: 'kolegica iz Hrvatske', aiRoleUa: 'колега-хорватка', settingUa: 'Хорватська колега розпитує вас про школу в Україні.', goalUa: 'Порівняйте школу в Україні й Хорватії: назвіть одну спільну рису й дві відмінності, поставте одне запитання.' },
-  media: { situation: 'media', aiRoleHr: 'prijatelj', aiRoleUa: 'друг', settingUa: 'Ви щойно прочитали новину на порталі: у місті відкривають нову трамвайну лінію.', goalUa: 'Перекажіть новину, скажіть, звідки ви про це знаєте і що про це думаєте.' },
-  culture: { situation: 'culture', aiRoleHr: 'susjed iz Zadra', aiRoleUa: 'сусід із Задара', settingUa: 'Сусід запросив вас на каву й питає про українські звичаї.', goalUa: 'Розкажіть про одну українську традицію й розпитайте про схожу хорватську.' },
-  society: { situation: 'society', aiRoleHr: 'stariji susjed', aiRoleUa: 'старший сусід', settingUa: 'Сусід вважає, що молоді краще виїхати за кордон.', goalUa: 'Ввічливо заперечте, наведіть два приклади й вислухайте думку сусіда.' },
-  environment: { situation: 'environment', aiRoleHr: 'predstavnica stanara', aiRoleUa: 'представниця мешканців', settingUa: 'Збори мешканців вашого будинку.', goalUa: 'Запропонуйте, як зменшити кількість сміття й рахунки за енергію, і домовтеся про перший крок.' },
-  helping: { situation: 'helping', aiRoleHr: 'službenica u uredu', aiRoleUa: 'службовиця в установі', settingUa: 'Ви прийшли в установу разом із землячкою, яка ще не говорить хорватською.', goalUa: 'Поясніть, що потрібно землячці, дізнайтеся, які документи принести, і перепитайте незрозуміле.' },
+  basics: { situation: 'basics', titleUa: 'Познайомтеся із сусідом', aiRoleHr: 'susjed', aiRoleUa: 'сусід', settingUa: 'Ви вперше зустріли сусіда біля під\'їзду.', goalUa: 'Привітайтеся, назвіть себе, скажіть, звідки ви, і попрощайтеся.' },
+  shopping: { situation: 'shopping', titleUa: 'Купіть яблука й хліб', aiRoleHr: 'prodavačica', aiRoleUa: 'продавчиня', settingUa: 'Ви в продуктовому магазині або на ринку.', goalUa: 'Купіть 1 кг яблук і хліб, дізнайтеся ціну й розрахуйтеся.' },
+  cafe_restaurant: { situation: 'cafe_restaurant', titleUa: 'Замовте каву й щось поїсти', aiRoleHr: 'konobar', aiRoleUa: 'офіціант', settingUa: 'Ви в кафе на терасі.', goalUa: 'Замовте каву й щось поїсти, потім попросіть рахунок.' },
+  transport: { situation: 'transport', titleUa: 'Спитайте дорогу до вокзалу', aiRoleHr: 'prolaznik', aiRoleUa: 'перехожий', settingUa: 'Ви на вулиці в Загребі й шукаєте автобусний вокзал.', goalUa: 'Дізнайтеся, як дістатися до автобусного вокзалу і де купити квиток.' },
+  car_service: { situation: 'car_service', titleUa: 'Поясніть, що з машиною', aiRoleHr: 'automehaničar', aiRoleUa: 'автомеханік', settingUa: 'Ви на СТО зі своєю машиною.', goalUa: 'Поясніть проблему з авто, дізнайтеся ціну й коли можна забрати машину.' },
+  housing: { situation: 'housing', titleUa: 'Викличте майстра', aiRoleHr: 'najmodavac', aiRoleUa: 'орендодавець', settingUa: 'Ви телефонуєте власникові квартири, яку орендуєте.', goalUa: 'Скажіть, що не працює бойлер, і домовтеся, коли прийде майстер.' },
+  health: { situation: 'health', titleUa: 'Купіть ліки в аптеці', aiRoleHr: 'ljekarnik', aiRoleUa: 'фармацевт', settingUa: 'Ви в аптеці.', goalUa: 'Поясніть, що болить горло, купіть ліки й уточніть, як їх приймати.' },
+  vet: { situation: 'vet', titleUa: 'Запишіть собаку на щеплення', aiRoleHr: 'veterinarka', aiRoleUa: 'ветеринарка', settingUa: 'Ви у ветеринара з собакою.', goalUa: 'Запишіть собаку на щорічне щеплення й дізнайтеся ціну.' },
+  administration: { situation: 'administration', titleUa: 'Дізнайтеся про документи в MUP', aiRoleHr: 'službenica u MUP-u', aiRoleUa: 'службовиця в MUP', settingUa: 'Ви в MUP (поліція у справах іноземців).', goalUa: 'Дізнайтеся, які документи потрібні для продовження дозволу на проживання.' },
+  bank: { situation: 'bank', titleUa: 'Відкрийте рахунок', aiRoleHr: 'bankovna službenica', aiRoleUa: 'працівниця банку', settingUa: 'Ви у відділенні банку.', goalUa: 'Відкрийте рахунок: дізнайтеся, які потрібні документи і скільки коштує обслуговування.' },
+  border: { situation: 'border', titleUa: 'Пройдіть перевірку на кордоні', aiRoleHr: 'granični policajac', aiRoleUa: 'прикордонник', settingUa: 'Ви на кордоні Хорватії на машині.', goalUa: 'Пройдіть перевірку: покажіть документи, скажіть, куди і надовго їдете.' },
+  work: { situation: 'work', titleUa: 'Познайомтеся з колегою', aiRoleHr: 'kolegica', aiRoleUa: 'колега', settingUa: 'Перший день на новій роботі.', goalUa: 'Познайомтеся з колегою, розпитайте, де кухня і коли обідня перерва.' },
+  it_work: { situation: 'it_work', titleUa: 'Розкажіть команді про свою роботу', aiRoleHr: 'voditelj tima', aiRoleUa: 'керівник команди', settingUa: 'Щоденний мітинг ІТ-команди.', goalUa: 'Розкажіть, що зробили вчора, що робите сьогодні і чи є блокери.' },
+  travel: { situation: 'travel', titleUa: 'Поселіться в готель', aiRoleHr: 'recepcionar', aiRoleUa: 'адміністратор готелю', settingUa: 'Ви приїхали в готель у Задарі.', goalUa: 'Поселіться в номер, спитайте про сніданок і паркування.' },
+  small_talk: { situation: 'small_talk', titleUa: 'Поговоріть про погоду й вихідні', aiRoleHr: 'susjeda', aiRoleUa: 'сусідка', settingUa: 'Ви зустріли сусідку в ліфті.', goalUa: 'Підтримайте коротку розмову про погоду і вихідні.' },
+  opinions: { situation: 'opinions', titleUa: 'Обговоріть короткий робочий тиждень', aiRoleHr: 'kolegica Darja', aiRoleUa: 'колега Дар\'я', settingUa: 'Обідня перерва. Дар\'я пропонує перейти на чотириденний робочий тиждень.', goalUa: 'Висловте думку з двома аргументами, частково погодьтеся з Дар\'єю й підсумуйте, до чого ви дійшли.' },
+  education: { situation: 'education', titleUa: 'Порівняйте школу в Україні й Хорватії', aiRoleHr: 'kolegica iz Hrvatske', aiRoleUa: 'колега-хорватка', settingUa: 'Хорватська колега розпитує вас про школу в Україні.', goalUa: 'Порівняйте школу в Україні й Хорватії: назвіть одну спільну рису й дві відмінності, поставте одне запитання.' },
+  media: { situation: 'media', titleUa: 'Перекажіть новину другові', aiRoleHr: 'prijatelj', aiRoleUa: 'друг', settingUa: 'Ви щойно прочитали новину на порталі: у місті відкривають нову трамвайну лінію.', goalUa: 'Перекажіть новину, скажіть, звідки ви про це знаєте і що про це думаєте.' },
+  culture: { situation: 'culture', titleUa: 'Розкажіть про українську традицію', aiRoleHr: 'susjed iz Zadra', aiRoleUa: 'сусід із Задара', settingUa: 'Сусід запросив вас на каву й питає про українські звичаї.', goalUa: 'Розкажіть про одну українську традицію й розпитайте про схожу хорватську.' },
+  society: { situation: 'society', titleUa: 'Ввічливо заперечте сусідові', aiRoleHr: 'stariji susjed', aiRoleUa: 'старший сусід', settingUa: 'Сусід вважає, що молоді краще виїхати за кордон.', goalUa: 'Ввічливо заперечте, наведіть два приклади й вислухайте думку сусіда.' },
+  environment: { situation: 'environment', titleUa: 'Домовтеся із сусідами про сміття', aiRoleHr: 'predstavnica stanara', aiRoleUa: 'представниця мешканців', settingUa: 'Збори мешканців вашого будинку.', goalUa: 'Запропонуйте, як зменшити кількість сміття й рахунки за енергію, і домовтеся про перший крок.' },
+  helping: { situation: 'helping', titleUa: 'Допоможіть землячці в установі', aiRoleHr: 'službenica u uredu', aiRoleUa: 'службовиця в установі', settingUa: 'Ви прийшли в установу разом із землячкою, яка ще не говорить хорватською.', goalUa: 'Поясніть, що потрібно землячці, дізнайтеся, які документи принести, і перепитайте незрозуміле.' },
 };
 
 export function getScenario(situation: string): RoleplayScenario | null {

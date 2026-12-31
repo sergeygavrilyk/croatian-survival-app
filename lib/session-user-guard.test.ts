@@ -22,6 +22,7 @@ const ALLOWED = [
   'app/profile/page.tsx',
   'app/profile/progress/page.tsx',
   'app/reading/page.tsx',
+  'app/situations/[code]/page.tsx',
   'app/situations/[code]/roleplay/page.tsx',
   'app/situations/page.tsx',
   'proxy.ts',
