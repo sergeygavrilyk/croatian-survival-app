@@ -13,7 +13,8 @@ export function isUuid(value: unknown): value is string {
 export interface NewWordProgress {
   user_id: string;
   lexeme_id: string;
-  interval_days: 0;
+  /** 0 — на сьогодні; 1 — на завтра (слово з підсумку уроку) */
+  interval_days: 0 | 1;
   repetition_count: 0;
   next_review_date: string;
 }
@@ -27,6 +28,11 @@ export function newWordProgress(userId: string, lexemeId: string, now: Date): Ne
     repetition_count: 0,
     next_review_date: now.toISOString(),
   };
+}
+
+/** Слово уроку, яке людина вибрала на підсумку: перший повтор — завтра, як у слів, що додались самі. */
+export function lessonWordProgress(userId: string, lexemeId: string, tomorrow: Date): NewWordProgress {
+  return { ...newWordProgress(userId, lexemeId, tomorrow), interval_days: 1 };
 }
 
 /** Значення перекладу окремо: «у (кого), біля; при» → у · біля · при. */

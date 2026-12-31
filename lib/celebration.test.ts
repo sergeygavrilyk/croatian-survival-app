@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CONFETTI_COLORS, answerStreakNote, assessmentCheer, confettiPieces, lessonCelebration, roleplayCheer, roleplayTiles, streakNote,
+  CONFETTI_COLORS, answerStreakNote, assessmentCheer, confettiPieces, lessonCelebration, restWordsTitle, roleplayCheer, roleplayTiles, streakNote,
 } from './celebration.ts';
 
 test('Свято: нові слова й серія → дві плитки «+N нових слів» і «🔥 N днів поспіль»', () => {
@@ -91,4 +91,13 @@ test('Вправи уроку: серія правильних поспіль �
   assert.equal(answerStreakNote(2), null);
   assert.equal(answerStreakNote(3), '🔥 3 поспіль!');
   assert.equal(answerStreakNote(7), '🔥 7 поспіль!');
+});
+
+test('Модуль проби: «4 слова на повторення» замість «+4 нові слова» і скільки повторимо завтра', () => {
+  const c = lessonCelebration({ newWords: 4, lessonWords: 22, optionalWords: 18, streak: null });
+  assert.deepEqual(c.tiles[0], { emoji: '📚', value: '4', label: 'слова на повторення', tone: 'success' });
+  assert.equal(c.reviewNote, 'Завтра повторимо 4 найпотрібніші слова.');
+  assert.equal(lessonCelebration({ newWords: 1, lessonWords: 23, optionalWords: 22, streak: null }).reviewNote, 'Завтра повторимо 1 найпотрібніше слово.');
+  assert.equal(lessonCelebration({ newWords: 7, lessonWords: 23, optionalWords: 16, streak: null }).reviewNote, 'Завтра повторимо 7 найпотрібніших слів.');
+  assert.deepEqual([18, 1, 3, 21].map(restWordsTitle), ['Решта 18 слів уроку', 'Ще 1 слово уроку', 'Решта 3 слова уроку', 'Решта 21 слово уроку']);
 });

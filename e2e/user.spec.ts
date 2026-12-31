@@ -178,6 +178,47 @@ test('урок від початку до святкового екрана: п�
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
+test('модуль проби A0.7: решта слів уроку — на підсумку; вибране слово без зв’язку — у черзі', async ({ page }) => {
+  test.slow(); // урок від початку до кінця
+  await page.goto('/lesson/1436c20e-0aea-550a-b66d-fb3149a1c2e2'); // «Що є в кімнаті?»
+  await page.getByRole('button', { name: /^(Почати урок|Почати спочатку)$/ }).click();
+  await walkThroughLesson(page);
+  await expect(page.getByText('Зберігаємо прогрес…')).toBeHidden({ timeout: 30_000 });
+  await expect(page.getByText('Не вдалося зберегти прогрес')).toHaveCount(0);
+
+  const rest = page.getByRole('region', { name: /^Решта \d+ слів уроку$/ });
+  await expect(rest).toBeVisible();
+  await expect(rest.getByRole('button', { name: /^krevet — / }), 'слово бази повторюється саме').toHaveCount(0);
+  await rest.getByRole('button', { name: /^Показати ще \d+$/ }).click();
+  const word = rest.getByRole('button', { name: /^vješalica — / });
+  await expect(word).toHaveAttribute('aria-pressed', 'false');
+
+  // Справжня база: слово бази вже в повторенні, слово за вибором — ні
+  const dictionary = await page.context().newPage();
+  await dictionary.setViewportSize({ width: 360, height: 740 });
+  for (const [lemma, learning] of [['krevet', true], ['vješalica', false]] as const) {
+    await dictionary.goto('/dictionary');
+    await dictionary.getByLabel('Пошук слова').fill(lemma);
+    await dictionary.getByRole('button', { name: new RegExp(`^${lemma} — .*Відкрити картку слова`) }).click();
+    const sheet = dictionary.getByRole('dialog', { name: lemma, exact: true });
+    await expect(learning ? sheet.getByText('Ви вже вчите це слово', { exact: false }) : sheet.getByRole('button', { name: 'Додати в повторення' }), lemma).toBeVisible();
+  }
+  await dictionary.close();
+
+  // Зв'язку з сервером немає: слово лишається в черзі на телефоні (і в базу тестового акаунта не потрапляє)
+  await page.route('**/*', async (route: Route) => {
+    if (route.request().method() === 'POST' && route.request().headers()['next-action']) await route.abort('internetdisconnected');
+    else await route.continue();
+  });
+  await word.click();
+  await expect(word).toHaveAttribute('aria-pressed', 'true');
+  await expect(rest.getByRole('status')).toContainText('vješalica');
+  expect(await queuedKinds(page)).toContain('word_saved');
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await expect(page.getByRole('link', { name: /^(Наступний урок|До уроків)$/ }).first()).toBeInViewport();
+});
+
 test('урок на планшеті й комп’ютері: шапка й вправа однакової ширини; 1–4 — відповідь, Enter — далі', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto(`/lesson/${TEST_LESSON_ID}`);

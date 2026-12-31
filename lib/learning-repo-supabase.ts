@@ -6,6 +6,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { earlierCompletion, type LearningRepo } from './learning.ts';
 import { readLearningDays } from './learning-days.ts';
 import { DEFAULT_EASE } from './srs.ts';
+import { optionalWordIds, reviewsBaseOnly } from './base-review.ts';
+import { moduleTrack } from './module-track.ts';
 
 export function createSupabaseLearningRepo(supabase: SupabaseClient): LearningRepo {
   return {
@@ -91,6 +93,29 @@ export function createSupabaseLearningRepo(supabase: SupabaseClient): LearningRe
         .eq('item_type', 'lexeme');
       if (error) throw new Error(error.message);
       return (data ?? []).map((row: { item_id: string }) => row.item_id);
+    },
+
+    async getOptionalLexemeIds(lessonId) {
+      const { data: lesson, error } = await supabase
+        .from('lessons')
+        .select('level_code, units(modules(order_index, track))')
+        .eq('id', lessonId)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      const row = lesson as unknown as { level_code: string | null; units: { modules: { order_index: number | null; track: string | null } | null } | null } | null;
+      const lessonModule = row?.units?.modules;
+      const order = lessonModule?.order_index;
+      if (moduleTrack(lessonModule?.track) !== 'core' || !reviewsBaseOnly(row?.level_code, order)) return [];
+      const ids = await this.getLessonLexemeIds(lessonId);
+      const { data: words, error: wordsError } = await supabase.from('lexemes').select('id, base_level').in('id', ids);
+      if (wordsError) throw new Error(wordsError.message);
+      return optionalWordIds((words ?? []) as { id: string; base_level: string | null }[], row?.level_code, order);
+    },
+
+    async getInReview(userId, lexemeIds) {
+      const { data, error } = await supabase.from('user_progress').select('lexeme_id').eq('user_id', userId).in('lexeme_id', lexemeIds);
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((row: { lexeme_id: string }) => row.lexeme_id);
     },
 
     async addToReviewIfAbsent(userId, lexemeIds, dueAt) {

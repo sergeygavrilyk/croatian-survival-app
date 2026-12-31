@@ -91,11 +91,11 @@ export async function syncOfflineOps(ops: unknown): Promise<{ ok: true; results:
           await softLog('word_saved', { lexeme_id: res.lexemeId, source: 'reading' }, at);
           return { status: 'ok' };
         }
-        const res = await writeDictionaryWord(supabase, userId, op.lexemeId, at);
+        const res = await writeDictionaryWord(supabase, userId, op.lexemeId, at, op.from);
         if (!res.ok) return res.permanent ? { status: 'rejected', reason: 'not_found' } : { status: 'retry', reason: 'write' };
         await softLog('word_saved', {
           lexeme_id: op.lexemeId,
-          source: 'dictionary',
+          source: op.from ?? 'dictionary',
           level: res.cefr ?? undefined,
           category: isWordCategory(op.category) ? op.category : undefined,
         }, at);

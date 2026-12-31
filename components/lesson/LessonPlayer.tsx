@@ -23,6 +23,8 @@ import LessonExercise, { preloadExerciseScreens } from './LessonExercise';
 import type { LessonSpeechAttempt } from './SpeakingExercise';
 import TypicalErrorCard from '@/components/TypicalErrorCard';
 import type { LessonContent, LessonDialogue, LessonWord } from '@/lib/lesson-content';
+import type { WordSaveResult } from '@/lib/lesson-word-save-client';
+import OptionalWords from '@/components/lesson/OptionalWords';
 import { isPortionCheck, lessonPortions, portionOf, portionQuestions, wordScreens, type PortionQuestion } from '@/lib/word-portions';
 import { speakCroatian } from '@/utils/speech';
 import { track } from '@/lib/analytics-client';
@@ -106,7 +108,7 @@ const STAGE_EMOJI: Record<LessonStage, string> = {
  * Що повертає збереження уроку: нові слова й серія для святкового екрана (або нічого — тоді без плиток);
  * `queued` — мережі немає, прогрес у черзі на телефоні (офлайн без втрат), відправиться сам.
  */
-export type CompleteResult = Pick<CompleteLessonResult, 'addedToReview' | 'lessonWords' | 'streak'> | { queued: true } | void;
+export type CompleteResult = Pick<CompleteLessonResult, 'addedToReview' | 'lessonWords' | 'streak' | 'inReview'> | { queued: true } | void;
 
 /**
  * Урок повністю: вступ → історія (якщо є) → слова → діалоги → граматика → вправи → святковий підсумок (~10–15 хв).
@@ -115,10 +117,13 @@ export type CompleteResult = Pick<CompleteLessonResult, 'addedToReview' | 'lesso
 export default function LessonPlayer({
   content,
   onComplete,
+  onAddWord,
 }: {
   content: LessonContent;
   /** Зберегти прогрес уроку; кидає помилку, якщо не вдалося. Повертає нові слова й серію днів 🔥 */
   onComplete: () => Promise<CompleteResult>;
+  /** Слово уроку, яке людина вибрала на підсумку, — у повторення */
+  onAddWord: (lexemeId: string) => Promise<WordSaveResult>;
 }) {
   const router = useRouter();
   const { lesson, words, dialogues, grammar, story } = content;
@@ -698,11 +703,13 @@ export default function LessonPlayer({
     <SummaryStep
       shell={shell}
       onComplete={complete}
+      onAddWord={onAddWord}
       firstTry={practice.firstTry.length}
       solved={practice.solved.length}
       total={practice.total}
       trained={trainedInLesson(exercises, practice)}
       words={words.length}
+      optional={words.filter((w) => w.optional)}
       objectives={lesson.objectives ?? []}
       situation={situation}
       lessonId={lesson.id}
@@ -978,11 +985,13 @@ function findNextLesson(lessonId: string): Promise<string | null> {
 function SummaryStep({
   shell,
   onComplete,
+  onAddWord,
   firstTry,
   solved,
   total,
   trained,
   words,
+  optional,
   objectives,
   situation,
   lessonId,
@@ -991,12 +1000,15 @@ function SummaryStep({
 }: {
   shell: Shell;
   onComplete: () => Promise<CompleteResult>;
+  onAddWord: (lexemeId: string) => Promise<WordSaveResult>;
   firstTry: number;
   solved: number;
   total: number;
   /** Результат цього проходження за видами вправ */
   trained: TrainedRow[];
   words: number;
+  /** Слова уроку, які самі в повторення не йдуть (lib/base-review.ts); зазвичай порожньо */
+  optional: LessonWord[];
   objectives: string[];
   situation: string | null;
   lessonId: string;
@@ -1039,7 +1051,7 @@ function SummaryStep({
   const info = situation ? situationInfo(situation) : null;
   const mascot = useStoredMascot();
   const party = result && !('queued' in result)
-    ? lessonCelebration({ newWords: result.addedToReview, lessonWords: result.lessonWords, streak: result.streak })
+    ? lessonCelebration({ newWords: result.addedToReview, lessonWords: result.lessonWords, optionalWords: optional.length, streak: result.streak })
     : null;
 
   const actions = (
@@ -1110,8 +1122,8 @@ function SummaryStep({
             {save === 'saved' &&
               (party
                 ? [party.streakNote, party.reviewNote].filter(Boolean).join(' ') || 'Прогрес збережено.'
-                : words > 0
-                  ? `Прогрес збережено. ${countUk(words, ['слово', 'слова', 'слів'])} уроку чекають на вас у повторенні завтра.`
+                : words > optional.length
+                  ? `Прогрес збережено. ${countUk(words - optional.length, ['слово', 'слова', 'слів'])} уроку чекають на вас у повторенні завтра.`
                   : 'Прогрес збережено.')}
             {save === 'queued' && (
               <span className="inline-flex items-center gap-2 text-warning-ink" role="status">
@@ -1123,8 +1135,11 @@ function SummaryStep({
           </p>
           <div className="hidden w-full flex-col gap-2 wide:flex">{actions}</div>
         </div>
-        {(trained.length > 0 || objectives.length > 0) && (
+        {(trained.length > 0 || objectives.length > 0 || optional.length > 0) && (
           <div className={cn('flex flex-col gap-5', panel)}>
+            {optional.length > 0 && (save === 'saved' || save === 'queued') && (
+              <OptionalWords words={optional} inReview={(result && 'inReview' in result && result.inReview) || []} onAdd={onAddWord} />
+            )}
             {trained.length > 0 && <TrainedSection rows={trained} />}
             {objectives.length > 0 && (
               <div className="rounded-card bg-surface-muted px-4 py-3">

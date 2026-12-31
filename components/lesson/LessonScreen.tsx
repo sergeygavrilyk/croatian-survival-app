@@ -12,6 +12,7 @@ import { completeLesson } from '@/app/actions/progress';
 import { track, getSessionId } from '@/lib/analytics-client';
 import { APP_VERSION } from '@/lib/app-version';
 import { isBrowserOffline, queuedQuietly, queueProgress } from '@/lib/offline-client';
+import { saveLessonWord } from '@/lib/lesson-word-save-client';
 import { isLessonContent, type LessonContent } from '@/lib/lesson-content';
 
 /**
@@ -79,7 +80,7 @@ export default function LessonScreen({
   if (content)
     return (
       <>
-        <LessonPlayer key={content.lesson.id} content={content} onComplete={handleComplete} />
+        <LessonPlayer key={content.lesson.id} content={content} onComplete={handleComplete} onAddWord={saveLessonWord} />
         {/* §76: наступні уроки модуля й тексти — на телефон наперед (лише коли урок прийшов із мережі) */}
         {initial && <OfflinePrefetch lessonId={lessonId} source="lesson" />}
       </>

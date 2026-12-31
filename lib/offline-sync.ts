@@ -53,7 +53,7 @@ export type ValidOp =
   | { kind: 'lesson_completed'; lessonId: string; durationMs?: number; level?: string; sessionId?: string }
   | { kind: 'reading_completed'; textId: string; correct: number; total: number; durationMs?: number; level?: string }
   | { kind: 'word_saved'; source: 'reading'; textId: string; lemma: string; ua?: string }
-  | { kind: 'word_saved'; source: 'dictionary'; lexemeId: string; category?: string }
+  | { kind: 'word_saved'; source: 'dictionary'; lexemeId: string; category?: string; from?: 'lesson' }
   | { kind: 'event'; name: EventName; props: EventProps }
   /** Оцінка картки тренажера («Знаю» / «Не знаю», «Написати») — етап 2 */
   | { kind: 'srs_rating'; target: 'lexeme'; lexemeId: string; rating: 0 | 1; responseTimeMs?: number }
@@ -108,7 +108,7 @@ export function parseOpPayload(kind: OfflineOpKind, payload: unknown): ValidOp |
       }
       if (p.source === 'dictionary') {
         if (!isUuidValue(p.lexeme_id)) return null;
-        return { kind, source: 'dictionary', lexemeId: p.lexeme_id, category: optText(p.category, 40) };
+        return { kind, source: 'dictionary', lexemeId: p.lexeme_id, category: optText(p.category, 40), ...(p.from === 'lesson' ? { from: 'lesson' as const } : {}) };
       }
       return null;
     }

@@ -10,6 +10,7 @@ import { isLessonStory, type LessonStory } from './story.ts';
 import { storyFrom } from './story-data.ts';
 import { recognitionLexemeIds, withoutProductionFor } from './recognition.ts';
 import { tileWords } from './tile-words.ts';
+import { optionalWordIds } from './base-review.ts';
 
 export interface LessonWord {
   id: string;
@@ -19,6 +20,8 @@ export interface LessonWord {
   labels?: LexemeLabels;
   /** Стандартний відповідник (`standard_lexeme_id` → лема), якщо є */
   standard_lemma?: string;
+  /** Саме в повторення не йде: людина додає його на підсумку уроку (lib/base-review.ts) */
+  optional?: true;
 }
 
 export interface DialogueLine {
@@ -112,6 +115,7 @@ export interface LessonRows {
     regionality?: unknown;
     usage_tags?: unknown;
     standard_lexeme_id?: string | null;
+    base_level?: string | null;
   }>;
   /** Леми стандартних відповідників слів уроку (необов'язково: збій запиту — без «стандартно: …») */
   standardLemmas?: ReadonlyArray<{ id: string; lemma: string }>;
@@ -178,6 +182,7 @@ export function buildLessonContent(rows: LessonRows): LessonContent {
   };
 
   const standardLemma = new Map((rows.standardLemmas ?? []).map((s) => [s.id, s.lemma]));
+  const optional = new Set(optionalWordIds(rows.lexemes, lesson.level_code, lesson.module?.order));
   const words: LessonWord[] = inOrder(
     lexemeIds,
     rows.lexemes.map((l) => {
@@ -186,6 +191,7 @@ export function buildLessonContent(rows: LessonRows): LessonContent {
       if (labelChips(labels).length > 0) word.labels = labels;
       const standard = l.standard_lexeme_id ? standardLemma.get(l.standard_lexeme_id) : undefined;
       if (standard) word.standard_lemma = standard;
+      if (optional.has(l.id)) word.optional = true;
       return word;
     }),
   );

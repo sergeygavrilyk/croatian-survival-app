@@ -13,6 +13,8 @@ export interface CelebrationInput {
   newWords: number;
   /** Усі слова уроку (без повторів) */
   lessonWords: number;
+  /** Слова уроку, які самі в повторення не йдуть (lib/base-review.ts); немає — у повторення йдуть усі */
+  optionalWords?: number;
   /** Днів поспіль із навчанням, разом із сьогодні; null — невідомо (не показуємо) */
   streak: number | null;
 }
@@ -55,7 +57,10 @@ export function lessonCelebration(input: CelebrationInput): Celebration {
   const newWords = Math.max(0, Math.trunc(input.newWords));
   const lessonWords = Math.max(0, Math.trunc(input.lessonWords));
   const tiles: StatTileData[] = [];
-  if (newWords > 0) {
+  const baseOnly = (input.optionalWords ?? 0) > 0;
+  if (newWords > 0 && baseOnly) {
+    tiles.push({ emoji: '📚', value: `${newWords}`, label: pluralUk(newWords, ['слово на повторення', 'слова на повторення', 'слів на повторення']), tone: 'success' });
+  } else if (newWords > 0) {
     tiles.push({ emoji: '📚', value: `+${newWords}`, label: pluralUk(newWords, ['нове слово', 'нові слова', 'нових слів']), tone: 'success' });
   } else if (lessonWords > 0) {
     // Урок пройдено вдруге: нових слів немає, але слова уроку повторили
@@ -68,9 +73,12 @@ export function lessonCelebration(input: CelebrationInput): Celebration {
   return {
     tiles,
     streakNote: streakNote(streak),
-    reviewNote: newWords > 0 ? `${newWords === 1 ? 'Нове слово чекає' : 'Нові слова чекають'} на вас у повторенні завтра.` : null,
+    reviewNote: newWords > 0 && baseOnly ? `Завтра повторимо ${newWords} ${pluralUk(newWords, ['найпотрібніше слово', 'найпотрібніші слова', 'найпотрібніших слів'])}.` : newWords > 0 ? `${newWords === 1 ? 'Нове слово чекає' : 'Нові слова чекають'} на вас у повторенні завтра.` : null,
   };
 }
+
+/** Заголовок картки зі словами уроку, які людина може додати сама. */
+export const restWordsTitle = (n: number): string => (n === 1 ? 'Ще 1 слово уроку' : `Решта ${n} ${pluralUk(n, ['слово', 'слова', 'слів'])} уроку`);
 
 // ---------------------------------------------------------------- конфеті
 

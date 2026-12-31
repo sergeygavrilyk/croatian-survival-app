@@ -1,5 +1,5 @@
 -- =====================================================================
--- Тести: база A0 (пакети 20270106_2_base_a0.sql, 20270107_1_base_a0_groups.sql) · 2026-12-31
+-- Тести: база A0 (пакети 20270106_2_base_a0.sql, 20270107_1_base_a0_groups.sql, 20270108_1_base_a0_expressions.sql) · 2026-12-31
 -- БЕЗПЕЧНО для робочої бази: одна транзакція, у кінці ROLLBACK. Успіх: «ALL TESTS PASSED».
 -- =====================================================================
 begin;
@@ -15,7 +15,14 @@ create or replace function pg_temp.words(p_lesson uuid) returns setof text langu
    where i.lesson_id = p_lesson and i.item_type = 'lexeme'
 $$;
 
-select pg_temp.ok((select count(*) from public.lexemes where base_level = 'A0' and status = 'PUBLISHED') = 555, 'база A0 — 555 слів, усі опубліковані');
+select pg_temp.ok((select count(*) from public.lexemes where base_level = 'A0' and status = 'PUBLISHED') = 649, 'база A0 — 649 слів і виразів, усі опубліковані');
+select pg_temp.ok((select count(*) from public.lexemes where base_level = 'A0' and lemma in ('dobar dan', 'kako si', 'kako ste', 'ne razumijem', 'drago mi je', 'koliko to košta', 'zovite hitnu', 'je li')) = 8, 'вітання й найпотрібніші вирази — у базі');
+-- Модуль проби (lib/base-review.ts): після кожного уроку є що повторювати, і є слова за вибором
+select pg_temp.ok((select bool_and(n between 6 and 14 and n < total) and count(*) = 6 from (
+  select count(*) filter (where x.base_level = 'A0') as n, count(*) as total from public.lessons l
+    join public.units u on u.id = l.unit_id join public.modules m on m.id = u.module_id and m.level_code = 'A0' and m.order_index = 7 and m.track = 'core'
+    join public.lesson_items i on i.lesson_id = l.id and i.item_type = 'lexeme' join public.lexemes x on x.id = i.item_id
+   where l.status = 'PUBLISHED' group by l.id) t), 'A0.7: у кожному з 6 уроків 6–14 слів бази');
 select pg_temp.ok((select count(*) from public.lexemes where base_level = 'A0' and lemma in ('raditi', 'u', 'na', 'i', 'gdje', 'voda', 'nešto', 'gospođa', 'hrvatski', 'zvati se')) = 10,
   'у базі — часті, службові й додані слова');
 -- Групи, які вчать цілими: числа 0–20 (nula — іменник) і десятки, 12 місяців, 7 днів, пари протилежних
