@@ -21,6 +21,7 @@ import gen_story_lessons_culture as G  # noqa: E402
 import story_lessons_nature_data as S  # noqa: E402
 from full_lessons import CYR, q, qj  # noqa: E402
 from lexeme_checks import merged_in_main  # noqa: E402
+from lexeme_lookup import LOOKUP_SQL  # noqa: E402
 
 EU = G.EU
 NAME = '20270104_1_nature_story_lessons.sql'
@@ -120,7 +121,8 @@ def sql(data: list[dict], upd: dict) -> str:
 -- =====================================================================
 
 begin;
-"""
+
+{LOOKUP_SQL}"""
     check = f"""-- Самоперевірка: якщо щось не так — усе відкочується
 do $$
 begin

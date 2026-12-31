@@ -3,7 +3,7 @@
 Генератор SQL: типові помилки українців, пакет v2 · 2026-11-13.
 
   python3 -B scripts/gen_interference_v2_20261113.py           →  supabase/data_fixes/20261113_interference_v2.sql
-                                                                (файл уже є — лише перевірка; перезаписати до мержу: --force)
+                                                                (файл уже в main — лише перевірка)
   python3 -B scripts/gen_interference_v2_20261113.py --review  →  таблиця нових записів (для звіту)
 
 Дані: scripts/interference_data_v2.py (нові записи + виправлення v1). v1 (interference_data.py) не змінюється.
@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import interference_data as V1  # noqa: E402
 import interference_data_v2 as D  # noqa: E402
 from full_lessons import q, qj  # noqa: E402
+from lexeme_lookup import LOOKUP_SQL, lexeme_id, write_sql  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'supabase' / 'data_fixes' / '20261113_interference_v2.sql'
@@ -128,6 +129,7 @@ def build() -> str:
 
 begin;
 
+{LOOKUP_SQL}
 do $$
 begin
   if (select count(*) from public.linguistic_errors where code between {q(code(1))} and {q(code(FIRST - 1))}) < {FIRST - 1} then
@@ -137,8 +139,7 @@ end $$;
 """]
     for i, (cat, cefr, grammar, lemma, title, wrong, right, expl, examples) in enumerate(D.ERRORS):
         ex = [{'hr': hr, 'ua': ua} for hr, ua in examples]
-        lex = (f"(select id from public.lexemes where lower(lemma) = lower({q(lemma)}) and status = 'PUBLISHED' order by created_at limit 1)"
-               if lemma else 'null')
+        lex = lexeme_id(lemma) if lemma else 'null'
         out.append(
             'insert into public.linguistic_errors (code, category, cefr, title_ua, incorrect_text, correct_text, explanation_ua, examples, grammar_topic_id, lexeme_id, status, source)\n'
             f'values ({q(code(FIRST + i))}, {q(cat)}, {q(cefr)}, {q(title)}, {q(wrong)}, {q(right)}, {q(expl)}, {qj(ex)},\n'
@@ -216,11 +217,6 @@ if __name__ == '__main__':
         print(review_table())
         sys.exit(0)
     sql = build()
-    if OUT.exists() and '--force' not in sys.argv:
-        # Пакет у PR / уже запущений: файл не перезаписуємо (журнал ops.sql_journal запускає файл один раз).
-        # Зміни після запуску — новим пакетом за різницею; свідомо перезаписати до мержу — --force.
-        same = OUT.read_text(encoding='utf-8') == sql
-        print(f'{OUT.relative_to(ROOT)} уже є — не перезаписую (дані {"збігаються" if same else "ВІДРІЗНЯЮТЬСЯ — потрібен новий пакет або --force до мержу"}).')
-        sys.exit(0 if same else 1)
-    OUT.write_text(sql, encoding='utf-8')
+    if not write_sql(OUT, sql):
+        sys.exit(0)
     print(f'OK → {OUT.relative_to(ROOT)}: +{len(D.ERRORS)} помилок, виправлень {len(D.FIXES)}, {len(sql.encode()) // 1024} КБ')

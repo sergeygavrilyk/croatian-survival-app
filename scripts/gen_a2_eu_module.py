@@ -27,10 +27,11 @@ import curriculum_a2_eu_data as D  # noqa: E402
 import gen_writing as GW  # noqa: E402
 import reading_lexicon as X  # noqa: E402
 from full_lessons import CYR, HELPERS_SQL, Place, q, qj, uid  # noqa: E402
-from gen_curriculum_a2_v2 import HELPER_TASK, MEDIATION_SITUATION, POS, SITUATIONS, CourseA2, vtype_of  # noqa: E402
+from gen_curriculum_a2_v2 import HELPER_TASK, MEDIATION_SITUATION, POS, SITUATIONS, CourseA2  # noqa: E402
 from gen_curriculum_a2_v2 import forms_of as base_forms  # noqa: E402
 from gen_phrases_a2 import SERBIAN  # noqa: E402
-from lexeme_checks import DEFAULT_LABELS, check_batch, merged_in_main, normalize  # noqa: E402
+from lexeme_checks import DEFAULT_LABELS, check_generated, merged_in_main, normalize, vocab_type_for  # noqa: E402
+from lexeme_lookup import lexeme_ids, with_keys, word_key  # noqa: E402
 
 ROOT = HERE.parent
 NAME = '20261231_a2_eu_module.sql'
@@ -72,9 +73,9 @@ def new_lexemes() -> list[dict]:
             lemma, ua, pos, forms, ex = v[:5]
             p = POS[pos]
             rows.append(dict(lemma=lemma, normalized=normalize(lemma), ukrainian_translation=ua, part_of_speech=p, cefr=LEVEL,
-                             vocabulary_type=vtype_of(p), forms=forms_of(forms), examples=[ex],
+                             vocabulary_type=vocab_type_for(p), forms=forms_of(forms), examples=[ex],
                              **{**DEFAULT_LABELS, **(v[5] if len(v) > 5 else {})}, **({'proper_noun': True} if p == 'noun' and lemma[0].isupper() else {})))
-    return rows
+    return with_keys(rows, normalize)
 
 
 NEW = {r['lemma'].lower(): r for r in new_lexemes()}
@@ -185,7 +186,7 @@ def validate(c: CourseEU) -> tuple[list[str], list[str]]:
             if lw in NEW and lw in IN_LESSONS or later:
                 errors.append(f'урок {k[1]}: «{w}» уже є в уроках {IN_LESSONS[lw]}')
     errors += [f'переклад: «{w}» немає серед слів словника' for w in D.TRANSLATIONS if w not in SNAP['existing']]
-    e, warnings = check_batch(new_lexemes(), existing={k: v[2] for k, v in SNAP['existing'].items()})
+    e, warnings = check_generated(new_lexemes(), merged_in_main(OUT), existing={k: v[2] for k, v in SNAP['existing'].items()})
     errors += e + GW.validate('a2_eu', writing_d()) + reading_rows()[1]
     hr_texts = [hr for L in D.LESSONS for s in L['scenes'] for _, hr, _ in s[2]] + [m for L in D.LESSONS for key in ('write', 'mediation') for m in L[key]['models']]
     hr_texts += [x for r in new_lexemes() for x in r['examples']] + [x[0] for L in D.LESSONS for x in L['listening']['script']] + [t['body_hr'] for t in D.READING]
@@ -218,28 +219,27 @@ end $$;
 
 
 def lexemes_sql() -> str:
-    data = [{k: r[k] for k in ('lemma', 'normalized', 'ukrainian_translation', 'part_of_speech', 'vocabulary_type', 'forms', 'examples',
+    data = [{'key': word_key(r)} | {k: r[k] for k in ('lemma', 'normalized', 'ukrainian_translation', 'part_of_speech', 'vocabulary_type', 'forms', 'examples',
                                'register', 'regionality', 'usage_tags')} for r in new_lexemes()]
     fixes = [dict(lemma=k, ua=ua, ex=ex) for k, (ua, ex) in D.TRANSLATIONS.items()]
-    first = ', '.join(q(w) for w in FIRST)
     return f"""-- 2. Нові слова ({len(data)})
 insert into public.lexemes (lemma, normalized, language, part_of_speech, cefr, ukrainian_translation, vocabulary_type, forms, examples,
                             register, regionality, usage_tags, status, source)
 select t.lemma, t.normalized, 'hr', t.part_of_speech, {q(LEVEL)}, t.ukrainian_translation, t.vocabulary_type, t.forms, t.examples,
        t.register, t.regionality, t.usage_tags, {q(STATUS)}, {q(SOURCE)}
   from jsonb_to_recordset({qj(data)})
-    as t(lemma text, normalized text, ukrainian_translation text, part_of_speech text, vocabulary_type text, forms jsonb, examples jsonb,
+    as t(key text, lemma text, normalized text, ukrainian_translation text, part_of_speech text, vocabulary_type text, forms jsonb, examples jsonb,
          register text, regionality text, usage_tags text[])
- where not exists (select 1 from public.lexemes x where lower(x.lemma) = lower(t.lemma))
+ where pg_temp.is_new_word(t.key, t.part_of_speech)
 on conflict do nothing;
 
 -- 2а. Слова словника: точніший переклад чи приклад ({len(fixes)}); рівень A2 — словам, які вперше вчать у цьому модулі ({len(FIRST)})
 do $$
 declare r record; v public.lexemes%rowtype; v_examples jsonb; v_cefr text;
 begin
-  for r in select x.id, f.ua, f.ex, lower(x.lemma) in ({first}) as first_here
-             from public.lexemes x left join jsonb_to_recordset({qj(fixes)}) as f(lemma text, ua text, ex text) on f.lemma = lower(x.lemma)
-            where x.status = 'PUBLISHED' and (f.lemma is not null or lower(x.lemma) in ({first})) loop
+  for r in select x.id, f.ua, f.ex, x.id in ({lexeme_ids(FIRST)}) as first_here
+             from public.lexemes x left join (select pg_temp.lexeme(t.lemma) as word_id, t.* from jsonb_to_recordset({qj(fixes)}) as t(lemma text, ua text, ex text)) f on f.word_id = x.id
+            where f.word_id is not null or x.id in ({lexeme_ids(FIRST)}) loop
     select * into v from public.lexemes where id = r.id;
     v_examples := case when r.ex is null or v.examples ? r.ex then v.examples else v.examples || to_jsonb(r.ex) end;
     v_cefr := case when r.first_here then {q(LEVEL)} else v.cefr end;

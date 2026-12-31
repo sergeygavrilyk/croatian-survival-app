@@ -45,6 +45,7 @@ from full_lessons import CYR, Place, fold_ua  # noqa: E402
 from hint_checks import same_word, tokens as hr_tokens  # noqa: E402
 from lexeme_checks import check_labels  # noqa: E402
 from lexeme_register import check_register  # noqa: E402
+from lexeme_lookup import lemma_of  # noqa: E402
 from sentence_tiles_data import check_orders, sentence_task  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -257,7 +258,7 @@ class CourseB1(A2.CourseA2):
             if len(v) != 6:
                 self.errors.append(f'{w}: «{v[0]}»: немає міток')
                 continue
-            row = {'lemma': v[0], **v[5]}
+            row = {'lemma': lemma_of(v[0]), **v[5]}
             errs = check_labels(row)[0] + check_register(row)[0]
             self.errors += [f'{w}: «{v[0]}»: {e}' for e in errs]
         self.validate_b1_exercises(key, L, w)
@@ -296,7 +297,7 @@ class CourseB1(A2.CourseA2):
 # ----------------------------------------------------------------------------- самоперевірка
 def _course(L: dict, last: bool) -> CourseB1:
     L = prepare(L)
-    lex = {v[0].lower(): (v[0], v[1]) for v in L['vocab']} | {k: (k, k) for k in map(str.lower, L.get('known', []))}
+    lex = {v[0].lower(): (lemma_of(v[0]), v[1]) for v in L['vocab']} | {k: (k, k) for k in map(str.lower, L.get('known', []))}
     c = CourseB1(level=LEVEL, lessons={(1, 1): L}, place={(1, 1): Place(1, 1, 1)}, lex=lex, situations=A2.SITUATIONS,
                  grammar_keys={'VIDN', 'REK'}, seed_prefix='b1', words_range=WORDS_RANGE, vocab_counts=VOCAB_COUNTS)
     c.last = (1, 1) if last else None

@@ -20,6 +20,7 @@ import gen_story_lessons_culture as G  # noqa: E402
 import story_lessons_places_data as S  # noqa: E402
 from full_lessons import q  # noqa: E402
 from lexeme_checks import merged_in_main  # noqa: E402
+from lexeme_lookup import LOOKUP_SQL  # noqa: E402
 
 NAME = '20270103_1_places_story_lessons.sql'
 OUT = G.EU.ROOT / 'supabase' / 'data_fixes' / NAME
@@ -45,7 +46,8 @@ def sql(data: list[dict]) -> str:
 -- =====================================================================
 
 begin;
-"""
+
+{LOOKUP_SQL}"""
     check = f"""-- Самоперевірка: якщо щось не так — усе відкочується
 do $$
 begin

@@ -28,7 +28,8 @@ import reading_lexicon as X  # noqa: E402
 from full_lessons import CYR, HELPERS_SQL, Place, q, qj, uid  # noqa: E402
 from gen_a0_pets_module import GRAMMAR_A0, HELPER_TASK, SITUATIONS, CourseA0Pets, forms_of  # noqa: E402
 from gen_phrases_a2 import SERBIAN, normalized  # noqa: E402
-from lexeme_checks import DEFAULT_LABELS, check_batch, merged_in_main, normalize  # noqa: E402
+from lexeme_checks import DEFAULT_LABELS, check_generated, merged_in_main, normalize, vocab_type_for  # noqa: E402
+from lexeme_lookup import lexeme_ids, with_keys, word_key  # noqa: E402
 
 ROOT = HERE.parent
 NAME = '20261227_a0_documents_module.sql'
@@ -59,11 +60,11 @@ def new_lexemes() -> list[dict]:
         for v in L['vocab']:
             lemma, ua, pos, forms, ex = v[:5]
             p = POS[pos]
-            vtype = {'phrase': 'chunk' if forms else 'formulaic'}.get(p, 'core')
+            vtype = {'phrase': 'chunk' if forms else 'formulaic'}.get(p) or vocab_type_for(p)
             rows.append(dict(lemma=lemma, normalized=normalize(lemma), ukrainian_translation=ua, part_of_speech=p, cefr=LEVEL,
                              vocabulary_type=vtype, forms=forms_of(forms), examples=[ex] if isinstance(ex, str) else list(ex),
                              **{**DEFAULT_LABELS, **(v[5] if len(v) > 5 else {})}))
-    return rows
+    return with_keys(rows, normalize)
 
 
 NEW = {r['lemma'].lower(): r for r in new_lexemes()}
@@ -160,7 +161,7 @@ def validate(c: CourseA0Pets) -> tuple[list[str], list[str]]:
                 errors.append(f'урок {k[1]}: «{w}» — слово рівня A0 {SNAP["lessons"].get(lw)}: перелік early не збігається')
             if w in LESSONS[k]['early'] and any(lw == x.lower() for m in SNAP['a0'] if m['module'] <= AFTER[k[1] - 1] for x, _ in m['words']):
                 errors.append(f'урок {k[1]}: «{w}» — на цей час уже вивчене в рівні')
-    e, warnings = check_batch(new_lexemes(), existing={k: v[2] for k, v in SNAP['existing'].items()})
+    e, warnings = check_generated(new_lexemes(), merged_in_main(OUT), existing={k: v[2] for k, v in SNAP['existing'].items()})
     errors += e + GW.validate('a0_documents', writing_d()) + reading_rows()[1]
     for k in KEYS:
         share, unknown = coverage(k)
@@ -195,7 +196,7 @@ end $$;
 
 
 def lexemes_sql() -> str:
-    data = [{k: r[k] for k in ('lemma', 'normalized', 'ukrainian_translation', 'part_of_speech', 'vocabulary_type', 'forms', 'examples',
+    data = [{'key': word_key(r)} | {k: r[k] for k in ('lemma', 'normalized', 'ukrainian_translation', 'part_of_speech', 'vocabulary_type', 'forms', 'examples',
                                'register', 'regionality', 'usage_tags')} for r in new_lexemes()]
     fixes = [dict(lemma=k, ua=ua, ex=ex) for k, (ua, ex) in D.TRANSLATIONS.items()]
     first = [w for w in SNAP['existing'] if w not in SNAP['lessons']]
@@ -205,18 +206,18 @@ insert into public.lexemes (lemma, normalized, language, part_of_speech, cefr, u
 select t.lemma, t.normalized, 'hr', t.part_of_speech, {q(LEVEL)}, t.ukrainian_translation, t.vocabulary_type, t.forms, t.examples,
        t.register, t.regionality, t.usage_tags, {q(STATUS)}, {q(SOURCE)}
   from jsonb_to_recordset({qj(data)})
-    as t(lemma text, normalized text, ukrainian_translation text, part_of_speech text, vocabulary_type text, forms jsonb, examples jsonb,
+    as t(key text, lemma text, normalized text, ukrainian_translation text, part_of_speech text, vocabulary_type text, forms jsonb, examples jsonb,
          register text, regionality text, usage_tags text[])
- where not exists (select 1 from public.lexemes x where lower(x.lemma) = lower(t.lemma))
+ where pg_temp.is_new_word(t.key, t.part_of_speech)
 on conflict do nothing;
 
 -- 2а. Слова словника: точніший переклад чи приклад ({len(fixes)}); рівень A0 — словам, які вперше вчать у цьому модулі ({len(first)})
 do $$
 declare r record; v public.lexemes%rowtype; v_examples jsonb; v_cefr text;
 begin
-  for r in select x.id, f.ua, f.ex, lower(x.lemma) in ({', '.join(q(w) for w in first)}) as first_here
-             from public.lexemes x left join jsonb_to_recordset({qj(fixes)}) as f(lemma text, ua text, ex text) on f.lemma = lower(x.lemma)
-            where x.status = 'PUBLISHED' and (f.lemma is not null or lower(x.lemma) in ({', '.join(q(w) for w in first)})) loop
+  for r in select x.id, f.ua, f.ex, x.id in ({lexeme_ids(first)}) as first_here
+             from public.lexemes x left join (select pg_temp.lexeme(t.lemma) as word_id, t.* from jsonb_to_recordset({qj(fixes)}) as t(lemma text, ua text, ex text)) f on f.word_id = x.id
+            where f.word_id is not null or x.id in ({lexeme_ids(first)}) loop
     select * into v from public.lexemes where id = r.id;
     v_examples := case when r.ex is null or v.examples ? r.ex then v.examples else v.examples || to_jsonb(r.ex) end;
     v_cefr := case when r.first_here then 'A0' else v.cefr end;

@@ -8,7 +8,7 @@
   python3 -B scripts/gen_vocab_a1_to20.py P --review F →  звіт для носія у файл F
 
 Дані — scripts/vocab_a1_to20_P_data.py; знімок робочої бази (лише читання) — scripts/vocab_a1_to20_P_snapshot.json.
-Слова — у кінець списку слів уроку. 1–4 вправи на слова — нові на місці старих того самого виду (старі — DEPRECATED);
+Слова — у кінець списку слів уроку; друге слово з такою самою лемою — «kod|preposition» (lexeme_lookup.py). 1–4 вправи на слова — нові на місці старих того самого виду (старі — DEPRECATED);
 яку саме замінити — третє поле в EX (лема старої вправи; без нього — перша того самого виду); діалоги, решта вправ і їхня кількість (15) — без змін. SQL уже в main — не перезаписується.
 """
 from __future__ import annotations
@@ -23,7 +23,8 @@ sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from full_lessons import STOP_UA, fold_ua, q, qj, shuffled, typable, uid  # noqa: E402
-from lexeme_checks import check_batch, check_example, labels_sql, merged_in_main, normalize  # noqa: E402
+from lexeme_checks import check_example, check_generated, labels_sql, merged_in_main, normalize, vocab_type_for  # noqa: E402
+from lexeme_lookup import LOOKUP_SQL, is_new_word, lemma_of, with_keys, word_key  # noqa: E402
 
 PACKS = {'m01_m03': 'A1.1–A1.3', 'm04_m07': 'A1.4–A1.7', 'm08_m10': 'A1.8–A1.10', 'm11_m13': 'A1.11–A1.13 і 85'}
 PACK = sys.argv[1] if len(sys.argv) > 1 else ''
@@ -39,7 +40,8 @@ SNAP = json.loads((HERE / f'vocab_a1_to20_{PACK}_snapshot.json').read_text(encod
 TAG = 'vocab_a1_to20 ' + PACK.replace('_', '–')
 SOURCE = 'claude_vocab_a1_to20' + ('' if PACK == 'm01_m03' else '_' + PACK)
 TARGET = 20
-POS = {'n': 'noun', 'v': 'verb', 'adj': 'adjective', 'adv': 'adverb', 'pron': 'pronoun', 'ph': 'phrase'}
+POS = {'n': 'noun', 'v': 'verb', 'adj': 'adjective', 'adv': 'adverb', 'pron': 'pronoun', 'ph': 'phrase',
+       'prep': 'preposition', 'conj': 'conjunction', 'part': 'particle', 'num': 'number', 'intj': 'interjection'}
 KIND = {'meaning': ('multiple_choice', 'Що означає'), 'choose': ('multiple_choice', 'Як хорватською'), 'type': ('type_answer', 'Напишіть')}
 
 LESSONS = {L['n']: L for L in SNAP['lessons']}
@@ -55,15 +57,15 @@ def rows() -> list[dict]:
             aspect, _, pair = code.partition(':')
             forms = {} if not code else ({'aspect': aspect, **({'pair': pair} if pair else {})} if pos == 'v' else {'gender': code})
             out.append(dict(lemma=lemma, normalized=normalize(lemma), ukrainian_translation=ua, part_of_speech=POS[pos], cefr='A1',
-                            vocabulary_type='chunk' if pos == 'ph' else 'core', forms=forms, examples=[example],
+                            vocabulary_type=vocab_type_for(POS[pos]), forms=forms, examples=[example],
                             register=v[6] if len(v) > 6 else 'standard', regionality='general', usage_tags=list(v[5]) if len(v) > 5 else []))
-    return out
+    return with_keys(out, normalize)
 
 
 NEW = rows()
 UA = {k: v[1] for k, v in TAKEN.items()}
 UA |= {e['lemma'].lower(): e['ua'] for e in SNAP['existing']}
-UA |= {r['lemma'].lower(): r['ukrainian_translation'] for r in NEW}
+UA |= {word_key(r).lower(): r['ukrainian_translation'] for r in NEW}
 
 
 def added(n: int) -> list[str]:
@@ -87,23 +89,24 @@ def exercises(n: int) -> list[dict]:
         left.remove(old)
         ua, options = UA[word.lower()], None
         if etype == 'multiple_choice':
-            pool = [w for w in words if w.lower() != word.lower() and w not in D.AVOID.get(word, ())]
+            pool = [w for w in words if lemma_of(w).lower() != lemma_of(word).lower() and w not in D.AVOID.get(word, ())]
             random.Random(f'{TAG}:{n}:{word}').shuffle(pool)
             wrong: list[str] = []
             for w in pool:
                 if len(wrong) < 3 and not tokens(w) & tokens(word) and not any(tokens(w) & tokens(o) for o in wrong):
                     wrong.append(w)
-            shown = [word, *wrong] if kind == 'choose' else [ua, *[UA[w.lower()] for w in wrong]]
+            shown = [lemma_of(w) for w in (word, *wrong)] if kind == 'choose' else [ua, *[UA[w.lower()] for w in wrong]]
             options = shuffled(shown, f'{TAG}:{n}:{word}')
-        question = {'meaning': f'Що означає «{word}»?', 'choose': f'Як хорватською «{ua}»?', 'type': f'Напишіть хорватською: «{ua}»'}[kind]
+        lemma = lemma_of(word)
+        question = {'meaning': f'Що означає «{lemma}»?', 'choose': f'Як хорватською «{ua}»?', 'type': f'Напишіть хорватською: «{ua}»'}[kind]
         out.append(dict(id=uid('exercise_a1to20', L['id'], old['id']), old=old, type=etype, kind=kind, word=word, question=question,
-                        answer=ua if kind == 'meaning' else word, options=options))
+                        answer=ua if kind == 'meaning' else lemma, options=options))
     return out
 
 
 def validate() -> list[str]:
-    errors, warnings = check_batch(NEW, {k: v[2] for k, v in TAKEN.items()})
-    new_keys = [r['lemma'].lower() for r in NEW] + [w for ws in D.EXISTING.values() for w in ws]
+    errors, warnings = check_generated(NEW, merged_in_main(OUT), {k: v[2] for k, v in TAKEN.items()})
+    new_keys = [word_key(r).lower() for r in NEW] + [w for ws in D.EXISTING.values() for w in ws]
     errors += [f'«{w}» уже є в уроці {TAKEN[w][2]}' for w in new_keys if w in TAKEN]
     errors += [f'«{w}» двічі в пакеті' for w in set(new_keys) if new_keys.count(w) > 1]
     if {w for ws in D.EXISTING.values() for w in ws} != set(EXIST):
@@ -123,6 +126,9 @@ def validate() -> list[str]:
         k, total = len(added(n)), len(LESSONS[n]['words']) + len(added(n))
         if total > getattr(D, 'TARGETS', {}).get(n, TARGET):
             errors.append(f'урок {n}: {total} слів')
+        lemmas = [lemma_of(w).lower() for w in [*(w for w, _ in LESSONS[n]['words']), *added(n)]]
+        if len(set(lemmas)) != len(lemmas):
+            errors.append(f'урок {n}: однакові слова {sorted({w for w in lemmas if lemmas.count(w) > 1})} — рознесіть по уроках')
         exs = exercises(n)
         if not 1 <= len(exs) <= 4 or len(exs) > k:
             errors.append(f'урок {n}: вправ {len(exs)} на {k} слів')
@@ -133,22 +139,15 @@ def validate() -> list[str]:
                 errors.append(f'урок {n}: варіанти «{e["word"]}» {e["options"]}')
             if e['kind'] != 'meaning':
                 same = [w for w in UA if w != e['word'].lower() and fold_ua(UA[w]) == fold_ua(UA[e['word'].lower()])]
-                if same or (e['kind'] == 'type' and not typable(e['word'])):
+                if same or (e['kind'] == 'type' and not typable(e['answer'])):
                     errors.append(f'урок {n}: «{e["word"]}» — інша правильна відповідь {same} або задовге')
     if errors:
         raise SystemExit('ПОМИЛКИ:\n' + '\n'.join(errors))
     return warnings
 
 
-HELPERS = f"""-- Допоміжні функції (тимчасові)
-create or replace function pg_temp.lex(p_lemma text) returns uuid language plpgsql as $f$
-declare v uuid;
-begin
-  select id into v from public.lexemes where lower(lemma) = lower(p_lemma) and status = 'PUBLISHED' order by created_at limit 1;
-  if v is null then raise exception 'Немає опублікованого слова «%»', p_lemma; end if;
-  return v;
-end $f$;
-
+HELPERS = LOOKUP_SQL + f"""
+-- Допоміжні функції (тимчасові)
 -- слова — у кінець уроку; стара версія уроку — у content_versions. false — уже зроблено
 create or replace function pg_temp.add_words(p_lesson uuid, p_title text, p_words text[]) returns boolean language plpgsql as $f$
 declare w text; v_pos int;
@@ -167,7 +166,7 @@ begin
   select max(order_index) into v_pos from public.lesson_items where lesson_id = p_lesson;
   foreach w in array p_words loop
     v_pos := v_pos + 1;
-    insert into public.lesson_items (lesson_id, item_type, item_id, order_index, target_skill) values (p_lesson, 'lexeme', pg_temp.lex(w), v_pos, 'vocabulary');
+    insert into public.lesson_items (lesson_id, item_type, item_id, order_index, target_skill) values (p_lesson, 'lexeme', pg_temp.lexeme(w), v_pos, 'vocabulary');
   end loop;
   insert into public.content_reviews (entity_type, entity_id, from_status, to_status, verdict, reviewer_kind, findings, notes)
   values ('lesson', p_lesson, 'PUBLISHED', 'PUBLISHED', 'auto_passed', 'ai', '[]'::jsonb,
@@ -181,7 +180,7 @@ returns void language plpgsql as $f$
 declare v_n int;
 begin
   insert into public.exercises (id, exercise_type, question_text, correct_answer, options, level, order_index, status, lexeme_id)
-  select p_new, p_type, p_question, p_answer, p_options, e.level, e.order_index, 'PUBLISHED', pg_temp.lex(p_lemma)
+  select p_new, p_type, p_question, p_answer, p_options, e.level, e.order_index, 'PUBLISHED', pg_temp.lexeme(p_lemma)
     from public.exercises e where e.id = p_old and e.exercise_type = p_type;
   get diagnostics v_n = row_count;
   if v_n <> 1 then raise exception 'Немає вправи % (%) — звірте базу', p_old, p_type; end if;
@@ -201,7 +200,7 @@ def lexeme_sql() -> list[str]:
         out.append('insert into public.lexemes (lemma, normalized, ukrainian_translation, part_of_speech, cefr, vocabulary_type, forms, examples, status, source' + cols + ')\n'
                    f"select {q(r['lemma'])}, {q(r['normalized'])}, {q(r['ukrainian_translation'])}, {q(r['part_of_speech'])}, 'A1', {q(r['vocabulary_type'])}, "
                    f"{qj(r['forms'])}, {qj(r['examples'])}, 'PUBLISHED', {q(SOURCE)}{vals}\n"
-                   f" where not exists (select 1 from public.lexemes where lower(lemma) = {q(r['lemma'].lower())});")
+                   f" where {is_new_word(r)};")
     data = [dict(lemma=w, example=D.FIX_EXAMPLES.get(w)) for w in EXIST]
     out.append(f"""
 -- 2. Наявні слова, які тепер учать в A1: рівень A1; у частини приклад був не реченням. Стара версія — у content_versions
@@ -209,7 +208,7 @@ do $$
 declare r record; v_id uuid;
 begin
   for r in select * from jsonb_to_recordset({qj(data)}) as t(lemma text, example text) loop
-    v_id := pg_temp.lex(r.lemma);
+    v_id := pg_temp.lexeme(r.lemma);
     if exists (select 1 from public.lexemes where id = v_id and cefr = 'A1' and (r.example is null or examples = jsonb_build_array(r.example))) then continue; end if;
     insert into public.content_versions (entity_type, entity_id, version, payload, change_reason)
     select 'lexeme', l.id, coalesce((select max(version) from public.content_versions where entity_type = 'lexeme' and entity_id = l.id), 0) + 1,
@@ -273,15 +272,15 @@ def seed_sql() -> str:
     for e in SNAP['existing']:
         tags = ', '.join(q(t) for t in e['tags'])
         out.append('insert into public.lexemes (id, lemma, normalized, ukrainian_translation, part_of_speech, cefr, vocabulary_type, forms, examples, register, regionality, usage_tags, status)\n'
-                   f"select {q(e['id'])}, {q(e['lemma'])}, {q(normalize(e['lemma']))}, {q(e['ua'])}, {q(e['pos'])}, {q(e['cefr'])}, {q(e['vtype'])}, {qj(e['forms'])}, "
+                   f"select {q(e['id'])}, {q(lemma_of(e['lemma']))}, {q(normalize(lemma_of(e['lemma'])))}, {q(e['ua'])}, {q(e['pos'])}, {q(e['cefr'])}, {q(e['vtype'])}, {qj(e['forms'])}, "
                    f"{qj(e['examples'])}, 'standard', 'general', array[{tags}]::text[], 'PUBLISHED'\n"
-                   f" where not exists (select 1 from public.lexemes where lower(lemma) = {q(e['lemma'])});")
+                   f" where not exists (select 1 from public.lexemes where lower(lemma) = {q(lemma_of(e['lemma']).lower())} and part_of_speech = {q(e['pos'])});")
     return '\n'.join(out) + '\n'
 
 
 def review(warnings: list[str]) -> str:
     ns = sorted(set(D.NEW) | set(D.EXISTING))
-    by = {r['lemma']: r for r in NEW}
+    by = {word_key(r): r for r in NEW}
     out = [f'# {MODULES}: нові слова в уроках — для носія мови (2026-12-22)', '',
            f'Згенеровано: `python3 -B scripts/gen_vocab_a1_to20.py {PACK} --review <файл>`. Бета: після запуску слова одразу в застосунку. Позначте рядок і напишіть, як краще.', '',
            f'Уроків — {len(ns)}, нових слів — {len(NEW)}, наявних у словнику — {len(EXIST)}, нових вправ — {sum(len(exercises(n)) for n in ns)} (замість старих того самого виду).', '', '## Слова']

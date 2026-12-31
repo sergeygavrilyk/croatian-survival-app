@@ -42,7 +42,8 @@ sys.path.insert(0, str(HERE))
 import curriculum_a0_pets_data as D  # noqa: E402
 import gen_writing as GW  # noqa: E402
 from full_lessons import CYR, HELPERS_SQL, Course, Place, q, qj, shuffled, uid  # noqa: E402
-from lexeme_checks import check_batch, normalize  # noqa: E402
+from lexeme_checks import check_generated, merged_in_main, normalize, vocab_type_for  # noqa: E402
+from lexeme_lookup import lexeme_ids, with_keys, word_key, write_sql  # noqa: E402
 
 ROOT = HERE.resolve().parent
 FIXES = ROOT / 'supabase' / 'data_fixes'
@@ -110,9 +111,7 @@ def forms_of(code: str) -> dict:
 
 
 def vtype_of(pos: str, lemma: str) -> str:
-    if pos == 'interjection' or lemma in ('daj šapu', 'što mu je'):
-        return 'formulaic'
-    return {'phrase': 'chunk', 'preposition': 'function_word', 'adverb': 'core'}.get(pos, 'core')
+    return 'formulaic' if lemma in ('daj šapu', 'što mu je') else vocab_type_for(pos)
 
 
 def new_lexemes() -> list[dict]:
@@ -126,7 +125,7 @@ def new_lexemes() -> list[dict]:
                              vocabulary_type=vtype_of(p, lemma), forms=forms_of(forms), examples=[example],
                              register=register, regionality='general', usage_tags=[],
                              **({'proper_noun': True} if lemma[:1].isupper() else {})))
-    return rows
+    return with_keys(rows, normalize)
 
 
 def lex_map() -> dict:
@@ -137,7 +136,7 @@ def lex_map() -> dict:
     for lemma, (ua, _cefr) in D.EXISTING.items():
         lex[lemma.lower()] = (lemma, ua)
     for r in new_lexemes():
-        lex[r['lemma'].lower()] = (r['lemma'], r['ukrainian_translation'])
+        lex[word_key(r).lower()] = (r['lemma'], r['ukrainian_translation'])
     return lex
 
 
@@ -247,7 +246,7 @@ def validate(c: CourseA0Pets) -> list[str]:
             errors.append(f'урок {NUMBER[k]}: нових слів лише {len(L["vocab"])}')
     if set(D.EXISTING) - {w for L in D.LESSONS for w in L['known']}:
         errors.append(f'EXISTING без уроку: {sorted(set(D.EXISTING) - {w for L in D.LESSONS for w in L["known"]})}')
-    e, warnings = check_batch(new_lexemes(), existing={k: v for k, v in taken.items()})
+    e, warnings = check_generated(new_lexemes(), merged_in_main(OUT), existing={k: v for k, v in taken.items()})
     errors += e
     errors += GW.validate('a0_pets', writing_d())
     # урок 37: новий діалог і «прослухайте»
@@ -366,7 +365,7 @@ def grammar_sql() -> list[str]:
 
 def lexemes_sql() -> list[str]:
     rows = new_lexemes()
-    data = [dict(lemma=r['lemma'], normalized=r['normalized'], pos=r['part_of_speech'], ua=r['ukrainian_translation'],
+    data = [dict(key=word_key(r), lemma=r['lemma'], normalized=r['normalized'], pos=r['part_of_speech'], ua=r['ukrainian_translation'],
                  vtype=r['vocabulary_type'], forms=r['forms'], examples=r['examples'], register=r['register'],
                  regionality=r['regionality'], usage_tags=r['usage_tags']) for r in rows]
     return [f'-- 3. Нові слова модуля ({len(rows)}): PUBLISHED (бета), з мітками; наявні в словнику не змінюються',
@@ -375,19 +374,18 @@ def lexemes_sql() -> list[str]:
             f"select t.lemma, t.normalized, 'hr', t.pos, {q(LEVEL)}, t.ua, t.vtype, t.forms, t.examples,",
             "       t.register, t.regionality, array(select jsonb_array_elements_text(t.usage_tags)), " f"{q(STATUS)}, {q(SOURCE)}",
             f'  from jsonb_to_recordset({qj(data)})',
-            '    as t(lemma text, normalized text, pos text, ua text, vtype text, forms jsonb, examples jsonb, register text, regionality text, usage_tags jsonb)',
-            ' where not exists (select 1 from public.lexemes x where lower(x.lemma) = lower(t.lemma))',
+            '    as t(key text, lemma text, normalized text, pos text, ua text, vtype text, forms jsonb, examples jsonb, register text, regionality text, usage_tags jsonb)',
+            ' where pg_temp.is_new_word(t.key, t.pos)',
             'on conflict do nothing;', '']
 
 
 def cefr_sql() -> str:
-    lemmas = ', '.join(q(w.lower()) for w in D.EXISTING)
     return f"""-- 3а. Наявні слова, які вперше вчать в уроках модуля A0.6 ({len(D.EXISTING)}): рівень слова — A0 (cefr = рівень першого уроку);
 --     стара версія — у content_versions
 do $$
 declare r record;
 begin
-  for r in select * from public.lexemes where lower(lemma) in ({lemmas}) and status = 'PUBLISHED' and cefr is distinct from 'A0' loop
+  for r in select * from public.lexemes where id in ({lexeme_ids(D.EXISTING)}) and cefr is distinct from 'A0' loop
     insert into public.content_versions (entity_type, entity_id, version, payload, change_reason)
     values ('lexeme', r.id, coalesce((select max(version) from public.content_versions where entity_type = 'lexeme' and entity_id = r.id), 0) + 1,
             to_jsonb(r), 'a0_pets: рівень слова A0 — його вперше вчать в уроці модуля A0.6 — стара версія');
@@ -529,7 +527,6 @@ end $$;
 def selfcheck_sql(c: CourseA0Pets) -> str:
     ids = ', '.join(q(lesson_id(k)) for k in KEYS)
     nlex = len(new_lexemes())
-    lemmas = ', '.join(q(r['lemma'].lower()) for r in new_lexemes())
     return f"""-- Самоперевірка: якщо щось не так — усе відкочується
 do $$
 declare v_bad int; v_lex int;
@@ -572,10 +569,10 @@ begin
     raise exception 'Уроки A0: очікувалось {NEW_TOTAL} з номерами 1…{NEW_TOTAL}';
   end if;
   -- нові слова: опубліковані, з мітками
-  select count(*) into v_lex from public.lexemes where lower(lemma) in ({lemmas}) and status = 'PUBLISHED'
+  select count(*) into v_lex from public.lexemes where id in ({lexeme_ids([word_key(r) for r in new_lexemes()])})
      and register is not null and regionality is not null and usage_tags is not null;
   if v_lex <> {nlex} then raise exception 'Нових слів: % (очікувалось {nlex})', v_lex; end if;
-  if exists (select 1 from public.lexemes where lower(lemma) in ({', '.join(q(w.lower()) for w in D.EXISTING)}) and status = 'PUBLISHED'
+  if exists (select 1 from public.lexemes where id in ({lexeme_ids(D.EXISTING)})
               and cefr <> 'A0') then
     raise exception 'Наявні слова модуля — не рівня A0';
   end if;
@@ -720,7 +717,7 @@ def assessments_main():
         for t in tests:
             print(t['slug'], len(t['items']))
         return tests
-    OUT_ASSESS.write_text(assess_sql(V5, A, tests), encoding='utf-8')
+    write_sql(OUT_ASSESS, assess_sql(V5, A, tests))
     print(f'{OUT_ASSESS.relative_to(ROOT)}: {len(OUT_ASSESS.read_bytes()) // 1024} КБ')
     return tests
 
@@ -864,7 +861,7 @@ def main():
         print(f'OK → {REVIEW_OUT.relative_to(ROOT)}')
         return
     sql = build(c)
-    OUT.write_text(sql, encoding='utf-8')
+    write_sql(OUT, sql)
     print(f'OK → {OUT.relative_to(ROOT)}: {len(sql.encode()) // 1024} КБ; нових слів {len(new_lexemes())}')
 
 

@@ -23,6 +23,7 @@ import story_lessons_eu_data as S  # noqa: E402
 from full_lessons import CYR, q, qj, uid  # noqa: E402
 from gen_phrases_a2 import SERBIAN  # noqa: E402
 from lexeme_checks import merged_in_main  # noqa: E402
+from lexeme_lookup import LOOKUP_SQL, lexeme_id  # noqa: E402
 
 NAME = '20270101_1_eu_story_lessons.sql'
 OUT = EU.ROOT / 'supabase' / 'data_fixes' / NAME
@@ -124,6 +125,7 @@ def sql() -> str:
 
 begin;
 
+{LOOKUP_SQL}
 -- 1. Назви уроків без «ЄС N:» / «EU N:»
 do $$
 declare v_id uuid;
@@ -162,7 +164,7 @@ declare v_old constant uuid := {q(old_exercise(r['lesson'], old))}; v_new consta
 begin
   if exists (select 1 from public.exercises where id = v_new) then return; end if;  -- уже замінено
   if not exists (select 1 from public.exercises where id = v_old and question_text = {q(old)} and status = 'PUBLISHED') then raise exception 'Немає вправи «{old}»'; end if;
-  select id into v_word from public.lexemes where lower(lemma) = {q(word.lower())} and status = 'PUBLISHED';
+  v_word := {lexeme_id(word)};
   insert into public.exercises (id, exercise_type, question_text, correct_answer, options, level, order_index, status, lexeme_id)
   select v_new, exercise_type, {q(question)}, {q(answer)}, {qj(options_of(answer, others, slot))}, level, order_index, 'PUBLISHED', v_word
     from public.exercises where id = v_old;

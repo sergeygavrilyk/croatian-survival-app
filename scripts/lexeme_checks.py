@@ -27,6 +27,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lexeme_lookup import lexeme_id, with_keys  # noqa: E402
+
 POS = ('noun', 'verb', 'adjective', 'adverb', 'pronoun', 'preposition', 'conjunction', 'particle',
        'interjection', 'number', 'phrase')
 GENDERS = ('m', 'f', 'n', 'm_pl', 'f_pl', 'n_pl')
@@ -233,7 +236,7 @@ def check_batch(rows: list[dict], existing: dict[str, str] | None = None) -> tup
     seen: dict[str, int] = {}
     sentences: dict[str, str] = {}
     for i, row in enumerate(rows, 1):
-        key = (row.get('lemma') or '').lower()
+        key = (row.get('key') or row.get('lemma') or '').lower()      # «kod|preposition» — друге слово з такою лемою
         e, w = check_row(row)
         errors += [f'#{i} {row.get("lemma")}: {m}' for m in e]
         warnings += [f'#{i} {row.get("lemma")}: {m}' for m in w]
@@ -260,21 +263,20 @@ def row_from_tuple(t: tuple, level: str) -> dict:
     без нього — стандартне загальне слово (DEFAULT_LABELS): регістр розмовних слів підкаже попередження lexeme_register."""
     lemma, norm, ua, pos, vtype, forms, example = t[:7]
     labels = dict(DEFAULT_LABELS, **(t[7] if len(t) > 7 else {}))
-    return dict(lemma=lemma, normalized=norm, ukrainian_translation=ua, part_of_speech=pos, cefr=level,
+    return with_keys([dict(lemma=lemma, normalized=norm, ukrainian_translation=ua, part_of_speech=pos, cefr=level,
                 vocabulary_type=vtype, forms=forms, examples=[example] if example else [], **labels,
-                **({'proper_noun': True} if lemma[:1].isupper() and pos != 'phrase' else {}))
+                **({'proper_noun': True} if lemma[:1].isupper() and pos != 'phrase' else {}))], normalize)[0]
 
 
 def labels_sql(row: dict, q) -> tuple[str, str]:
     """Колонки й значення міток для insert into public.lexemes (q — функція лапок генератора).
-    standard_lemma → standard_lexeme_id (підзапит за лемою; немає такого слова — null)."""
+    standard_lemma → standard_lexeme_id: pg_temp.lexeme() з lexeme_lookup.LOOKUP_SQL; немає такого слова — пакет зупиняється."""
     tags = ', '.join(q(x) for x in row['usage_tags'])
     cols = ', register, regionality, usage_tags'
     vals = f", {q(row['register'])}, {q(row['regionality'])}, array[{tags}]::text[]"
     if row.get('standard_lemma'):
         cols += ', standard_lexeme_id'
-        vals += (f", (select x.id from public.lexemes x where lower(x.lemma) = lower({q(row['standard_lemma'])}) "
-                 "order by x.created_at limit 1)")
+        vals += f", {lexeme_id(row['standard_lemma'])}"
     return cols, vals
 
 
@@ -352,6 +354,13 @@ def _selftest():
     assert [vocab_type_for(p) for p in ('noun', 'preposition', 'phrase', 'interjection')] == ['word', 'function_word', 'chunk', 'formulaic']
     assert any('без роду' in m for m in check_row(dict(good, forms={}))[0])
     assert any('повтор' in m for m in check_batch([good, good])[0])
+    # Однакові леми з різною частиною мови: друга — з позначкою «kod|preposition»
+    kod = row_from_tuple(('kod', 'kod', 'код', 'noun', 'word', {'gender': 'm'}, 'Upišite kod.'), 'A1')
+    prep = row_from_tuple(('kod|preposition', 'kod', 'у, біля', 'preposition', 'function_word', {}, 'Čekam te kod kuće.'), 'A0')
+    assert (prep['lemma'], prep['key']) == ('kod', 'kod|preposition') and check_batch([kod, prep], {}) == ([], []), check_batch([kod, prep], {})
+    assert any('уже є в базі' in m for m in check_batch([kod], {'kod': 'A1'})[1]) and check_batch([prep], {'kod': 'A1'}) == ([], [])
+    assert any('повтор' in m for m in check_batch([prep, prep])[0])
+    assert labels_sql(dict(good, standard_lemma='kod|noun'), lambda s: f"'{s}'")[1].endswith("pg_temp.lexeme('kod|noun')")
     assert any('заглушку' in m for m in check_row(dict(good, examples=['Važno je kutlača u ovoj situaciji.']))[0])
     assert any('register' in m for m in check_row(dict(good, register='casual'))[0])
     assert any('informal' in m for m in check_row(dict(good, lemma='bok', normalized='bok', part_of_speech='interjection'))[1])

@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import curriculum_a1_data as D1  # noqa: E402
 import curriculum_a1_v2_data as D  # noqa: E402
 from full_lessons import HELPERS_SQL, Course, ordered_places, q, qj, uid  # noqa: E402
+from lexeme_lookup import write_sql  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / 'supabase' / 'data_fixes'
@@ -315,5 +316,5 @@ if __name__ == '__main__':
         print(stats())
         sys.exit(0)
     for i, sql in enumerate(parts, 1):
-        (OUT_DIR / OUT_NAME.format(i)).write_text(sql, encoding='utf-8')
+        write_sql(OUT_DIR / OUT_NAME.format(i), sql)
         print(f'OK → supabase/data_fixes/{OUT_NAME.format(i)}: {len(sql.encode()) // 1024} КБ')

@@ -229,6 +229,7 @@ jobs:
         if: steps.scope.outputs.skip != 'true'
         run: |
           python3 -B scripts/lexeme_checks.py --selftest
+          python3 -B scripts/lexeme_lookup.py --selftest
           python3 -B scripts/hint_checks.py --selftest
           python3 -B scripts/curriculum_b1_rules.py --selftest
           python3 -B scripts/gen_curriculum_b1.py --selftest
@@ -251,6 +252,10 @@ jobs:
       - name: Пробний модуль B1
         if: steps.scope.outputs.skip != 'true'
         run: bash scripts/dev/b1_trial.sh
+      # Генератор не бере не те слово, коли в словнику дві однакові леми: одна транзакція з відкатом, лише локальна база
+      - name: Однакові слова в генераторах
+        if: steps.scope.outputs.skip != 'true'
+        run: bash scripts/dev/homonyms_trial.sh
       # Сам scripts/db/apply.sh: файли й тести — одна транзакція, помилка → нічого не змінено (рішення власника 2026-12-07)
       - name: Самоперевірка «Apply SQL» (одна транзакція, відкат)
         if: steps.scope.outputs.skip != 'true'

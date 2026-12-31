@@ -22,9 +22,10 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Callable
 
+from lexeme_lookup import LOOKUP_SQL, lexeme_id
+
 NS = uuid.UUID('6f1c7a52-9a43-4b0e-9d1e-0c2a0a0a0a01')  # той самий простір, що в A0 v1 і каркасі
 CYR = re.compile(r'[Ѐ-ӿ]')
-VOCAB_TYPES = ('core', 'function_word', 'formulaic', 'collocation', 'chunk')
 STOP_UA = {'я', 'ви', 'ти', 'мені', 'чи', 'з', 'в', 'у', 'на', 'до', 'це', 'будь', 'ласка', 'мова', 'що', 'як', 'для', 'від'}
 SYNONYMS_UA = [{'лікар', 'лікарка'}, {'колега'}, {'відпочинок', 'відпочивати', 'відпустка'}, {'запізнюватися', 'запізнення'},
                {'квиток'}, {'подобатися', 'любити'}, {'дзвінок'}, {'тато', 'батько'}, {'мама', 'мати'},
@@ -32,13 +33,12 @@ SYNONYMS_UA = [{'лікар', 'лікарка'}, {'колега'}, {'відпо�
 
 # Короткий запис уроку (compact=True): допоміжні функції живуть лише до кінця сеансу SQL Editor.
 # Так файл утричі менший — SQL Editor Supabase не приймає запити понад ~0,5–1 МБ.
-HELPERS_SQL = """-- Допоміжні функції (тимчасові: зникають після запуску)
+HELPERS_SQL = LOOKUP_SQL + """
+-- Допоміжні функції (тимчасові: зникають після запуску)
 create or replace function pg_temp.word(p_lesson uuid, p_lemma text, p_pos int) returns int language plpgsql as $f$
-declare v_id uuid;
 begin
-  select id into v_id from public.lexemes where lower(lemma) = lower(p_lemma) and status = 'PUBLISHED' order by created_at limit 1;
-  if v_id is null then raise exception 'Немає опублікованого слова «%»', p_lemma; end if;
-  insert into public.lesson_items (lesson_id, item_type, item_id, order_index, target_skill) values (p_lesson, 'lexeme', v_id, p_pos + 1, 'vocabulary');
+  insert into public.lesson_items (lesson_id, item_type, item_id, order_index, target_skill)
+  values (p_lesson, 'lexeme', pg_temp.lexeme(p_lemma), p_pos + 1, 'vocabulary');
   return p_pos + 1;
 end $f$;
 
@@ -47,7 +47,7 @@ create or replace function pg_temp.ex(p_lesson uuid, p_pos int, p_id uuid, p_typ
 declare v_id uuid;
 begin
   if p_lemma is not null then
-    select id into v_id from public.lexemes where lower(lemma) = lower(p_lemma) and status = 'PUBLISHED' order by created_at limit 1;
+    v_id := pg_temp.lexeme(p_lemma);
   end if;
   insert into public.exercises (id, exercise_type, question_text, correct_answer, options, level, order_index, status, lexeme_id)
   values (p_id, p_type, p_question, p_answer, p_options, p_level, p_order, p_status, v_id) on conflict (id) do nothing;
@@ -108,7 +108,7 @@ class Course:
     level: str
     lessons: dict                       # ключ → урок
     place: dict                         # ключ → Place
-    lex: dict                           # lower(лема) → (лема, переклад)
+    lex: dict                           # lower(слово) → (лема, переклад); слово — лема або «лема|частина мови» (lexeme_lookup.py)
     situations: set
     grammar_keys: set
     seed_prefix: str                    # 'a1' — для детермінованих вправ
@@ -182,6 +182,10 @@ class Course:
         for word in words:
             if word.lower() not in self.lex:
                 self.errors.append(f'{w}: слова «{word}» немає ні в знімку бази, ні серед нових')
+        lemmas = [self.lemma_of(x).lower() for x in words if x.lower() in self.lex]
+        same = sorted({x for x in lemmas if lemmas.count(x) > 1})
+        if same:
+            self.errors.append(f'{w}: однакові слова в одному уроці {same} — у вправах їх не розрізнити, рознесіть по уроках')
         if len(L['scenes']) != self.SCENES:
             self.errors.append(f'{w}: діалогів {len(L["scenes"])} (має бути {self.SCENES})')
         texts = []
@@ -254,7 +258,7 @@ class Course:
         used = {keyf(target)}
         out: list[str] = []
         for tier in tiers:
-            cands = [w for w in tier if w.lower() != target.lower() and w.lower() in self.lex]
+            cands = [w for w in tier if w.lower() in self.lex and self.lemma_of(w).lower() != self.lemma_of(target).lower()]
             rng.shuffle(cands)
             for c in cands:
                 k = keyf(c)
@@ -358,8 +362,7 @@ class Course:
         if compact:
             return self._lesson_sql_compact(s, key, status=status, source=source, note=note)
         for word in L['words']:
-            s.append(f"  select id into v_id from public.lexemes where lower(lemma) = lower({q(word)}) and status = 'PUBLISHED' order by created_at limit 1;")
-            s.append(f"  if v_id is null then raise exception 'Немає опублікованого слова «%»', {q(word)}; end if;")
+            s.append(f'  v_id := {lexeme_id(word)};')
             s.append('  v_pos := v_pos + 1;')
             s.append("  insert into public.lesson_items (lesson_id, item_type, item_id, order_index, target_skill) values (v_lesson, 'lexeme', v_id, v_pos, 'vocabulary');")
         s.append('  -- граматика')
@@ -371,7 +374,7 @@ class Course:
             eid = uid('exercise', lv, m, o, ei)
             lex = 'null'
             if ex.get('word'):
-                s.append(f"  select id into v_id from public.lexemes where lower(lemma) = lower({q(ex['word'])}) and status = 'PUBLISHED' order by created_at limit 1;")
+                s.append(f"  v_id := {lexeme_id(ex['word'])};")
                 lex = 'v_id'
             opts = qj(ex['options']) if ex['options'] is not None else 'null'
             s.append('  insert into public.exercises (id, exercise_type, question_text, correct_answer, options, level, order_index, status, lexeme_id)')

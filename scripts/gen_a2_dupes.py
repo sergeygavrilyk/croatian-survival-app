@@ -42,7 +42,8 @@ import curriculum_a2_dupes_data as D  # noqa: E402
 import gen_curriculum_a2_v2 as V  # noqa: E402
 import gen_writing as GW  # noqa: E402
 from full_lessons import CYR, HELPERS_SQL, Place, fold_ua, q, qj, shuffled, uid  # noqa: E402
-from lexeme_checks import check_batch, normalize  # noqa: E402
+from lexeme_checks import check_generated, merged_in_main, normalize, vocab_type_for  # noqa: E402
+from lexeme_lookup import lexeme_id, lexeme_ids, with_keys, word_key, write_sql  # noqa: E402
 
 ROOT = HERE.resolve().parent
 FIXES = ROOT / 'supabase' / 'data_fixes'
@@ -80,9 +81,7 @@ def forms_of(code: str) -> dict:
 
 
 def vtype_of(pos: str, lemma: str) -> str:
-    if lemma in D.FORMULAIC or pos == 'interjection':
-        return 'formulaic'
-    return {'phrase': 'chunk', 'preposition': 'function_word'}.get(pos, 'core')
+    return 'formulaic' if lemma in D.FORMULAIC else vocab_type_for(pos)
 
 
 def new_lexemes() -> list[dict]:
@@ -99,10 +98,10 @@ def new_lexemes() -> list[dict]:
             if labels.get('standard_lemma'):
                 row['standard_lemma'] = labels['standard_lemma']
             rows.append(row)
-    return rows
+    return with_keys(rows, normalize)
 
 
-NEW = {r['lemma'].lower(): r for r in new_lexemes()}
+NEW = {word_key(r).lower(): r for r in new_lexemes()}
 
 
 def lex_map() -> dict:
@@ -113,7 +112,7 @@ def lex_map() -> dict:
     for k, (lemma, ua, _cefr) in EXIST.items():
         lex[k] = (lemma, ua)
     for r in NEW.values():
-        lex[r['lemma'].lower()] = (r['lemma'], r['ukrainian_translation'])
+        lex[word_key(r).lower()] = (r['lemma'], r['ukrainian_translation'])
     return lex
 
 
@@ -433,7 +432,7 @@ def validate() -> tuple[list[str], list[str]]:
     for w in D.NEW_LESSON['words']:
         if w.lower() in lessons_old:
             errors.append(f'новий урок: «{w}» уже є в уроці A2')
-    e, warnings = check_batch(new_lexemes(), existing=dict(TAKEN))
+    e, warnings = check_generated(new_lexemes(), merged_in_main(OUT), existing=dict(TAKEN))
     errors += e
     if len(ORDER) != NEW_TOTAL or NUMBER[NEW_SLUG] != 70:
         errors.append(f'уроків A2 після змін {len(ORDER)}, новий урок — {NUMBER[NEW_SLUG]} (очікувалось {NEW_TOTAL} і 70)')
@@ -446,10 +445,9 @@ HELPER_TASK = V.HELPER_TASK + """
 create or replace function pg_temp.swap_word(p_lesson uuid, p_old text, p_new text) returns void language plpgsql as $f$
 declare v_new uuid; v_n int;
 begin
-  select id into v_new from public.lexemes where lower(lemma) = lower(p_new) and status = 'PUBLISHED' order by created_at limit 1;
-  if v_new is null then raise exception 'Немає опублікованого слова «%»', p_new; end if;
+  v_new := pg_temp.lexeme(p_new);
   update public.lesson_items set item_id = v_new
-   where lesson_id = p_lesson and item_type = 'lexeme' and item_id in (select id from public.lexemes where lower(lemma) = lower(p_old));
+   where lesson_id = p_lesson and item_type = 'lexeme' and item_id in (select id from public.lexemes where lower(lemma) = lower(split_part(p_old, '|', 1)));
   get diagnostics v_n = row_count;
   if v_n <> 1 then raise exception 'Слово «%» в уроці: % рядків замість 1 — звірте базу', p_old, v_n; end if;
 end $f$;
@@ -460,8 +458,7 @@ create or replace function pg_temp.swap_ex(p_lesson uuid, p_old uuid, p_new uuid
 declare v_lex uuid; v_n int;
 begin
   if p_lemma is not null then
-    select id into v_lex from public.lexemes where lower(lemma) = lower(p_lemma) and status = 'PUBLISHED' order by created_at limit 1;
-    if v_lex is null then raise exception 'Немає опублікованого слова «%»', p_lemma; end if;
+    v_lex := pg_temp.lexeme(p_lemma);
   end if;
   insert into public.exercises (id, exercise_type, question_text, correct_answer, options, level, order_index, status, lexeme_id, task)
   select p_new, p_type, p_question, p_answer, p_options, e.level, e.order_index, 'PUBLISHED', v_lex, p_task
@@ -505,7 +502,7 @@ revoke all on backup.lesson_items_a2dupes_20261119 from anon, authenticated;
 
 
 def lexemes_sql() -> list[str]:
-    data = [dict(lemma=r['lemma'], normalized=r['normalized'], pos=r['part_of_speech'], ua=r['ukrainian_translation'],
+    data = [dict(key=word_key(r), lemma=r['lemma'], normalized=r['normalized'], pos=r['part_of_speech'], ua=r['ukrainian_translation'],
                  vtype=r['vocabulary_type'], forms=r['forms'], examples=r['examples'], register=r['register'],
                  regionality=r['regionality'], usage_tags=r['usage_tags'], interference=r['ukrainian_interference'],
                  standard=r.get('standard_lemma'))
@@ -516,22 +513,21 @@ def lexemes_sql() -> list[str]:
             '                            ukrainian_interference, register, regionality, usage_tags, standard_lexeme_id, status, source)',
             f"select t.lemma, t.normalized, 'hr', t.pos, {q(LEVEL)}, t.ua, t.vtype, t.forms, t.examples, t.interference,",
             '       t.register, t.regionality, array(select jsonb_array_elements_text(t.usage_tags)),',
-            "       (select s.id from public.lexemes s where lower(s.lemma) = lower(t.standard) and s.status = 'PUBLISHED' order by s.created_at limit 1),",
+            "       case when t.standard is not null then pg_temp.lexeme(t.standard) end,",
             f'       {q(STATUS)}, {q(SOURCE)}',
             f'  from jsonb_to_recordset({qj(data)})',
-            '    as t(lemma text, normalized text, pos text, ua text, vtype text, forms jsonb, examples jsonb, interference text,',
+            '    as t(key text, lemma text, normalized text, pos text, ua text, vtype text, forms jsonb, examples jsonb, interference text,',
             '         register text, regionality text, usage_tags jsonb, standard text)',
-            ' where not exists (select 1 from public.lexemes x where lower(x.lemma) = lower(t.lemma))',
+            ' where pg_temp.is_new_word(t.key, t.pos)',
             'on conflict do nothing;', '']
 
 
 def cefr_sql(words, level: str, reason: str, title: str) -> str:
-    lemmas = ', '.join(q(w.lower()) for w in words)
     return f"""-- {title}; стара версія — у content_versions
 do $$
 declare r record;
 begin
-  for r in select * from public.lexemes where lower(lemma) in ({lemmas}) and status = 'PUBLISHED' and cefr is distinct from {q(level)} loop
+  for r in select * from public.lexemes where id in ({lexeme_ids(words)}) and cefr is distinct from {q(level)} loop
     insert into public.content_versions (entity_type, entity_id, version, payload, change_reason)
     values ('lexeme', r.id, coalesce((select max(version) from public.content_versions where entity_type = 'lexeme' and entity_id = r.id), 0) + 1,
             to_jsonb(r), {q(reason)});
@@ -566,13 +562,13 @@ def change_sql(n: int) -> list[str]:
     first_new = ch['swap'][0][1]
     s = [f'-- 2. Урок {OLD_NUMBER[lid]} (стане {NUMBER[lid]}): {what}', 'do $$', 'declare', f'  v_lesson constant uuid := {q(lid)};', 'begin',
          f"  if exists (select 1 from public.lesson_items li join public.lexemes x on x.id = li.item_id where li.lesson_id = v_lesson "
-         f"and li.item_type = 'lexeme' and lower(x.lemma) = {q(first_new.lower())}) then return; end if;  -- уже зроблено",
+         f"and li.item_type = 'lexeme' and li.item_id = {lexeme_id(first_new)}) then return; end if;  -- уже зроблено",
          f"  perform pg_temp.snapshot_lesson(v_lesson, {q('a2_dupes: ' + what + ' — стара версія')});"]
     for old, new in ch['swap']:
         s.append(f'  perform pg_temp.swap_word(v_lesson, {q(old)}, {q(new)});')
     for w in ch.get('add', []):
         s += ['  insert into public.lesson_items (lesson_id, item_type, item_id, order_index, target_skill)',
-              f"  select v_lesson, 'lexeme', (select id from public.lexemes where lower(lemma) = {q(w.lower())} and status = 'PUBLISHED' order by created_at limit 1),",
+              f"  select v_lesson, 'lexeme', {lexeme_id(w)},",
               "         (select max(order_index) + 1 from public.lesson_items where lesson_id = v_lesson), 'vocabulary';"]
     for key, ex in ch.get('ex', []):
         o = old_exercise(n, key)
@@ -648,7 +644,7 @@ def new_lesson_sql(c: V.CourseA2) -> list[str]:
     for w in sorted(D.RECOGNITION):
         s += [f'  -- «{w}» — лише впізнавати (розмовне далматинське слово): без «напишіть» і «скажіть»',
               "  update public.lesson_items set target_skill = 'recognition' where lesson_id = v_lesson and item_type = 'lexeme'",
-              f"     and item_id = (select id from public.lexemes where lower(lemma) = {q(w)} and status = 'PUBLISHED' order by created_at limit 1);"]
+              f"     and item_id = {lexeme_id(w)};"]
     s += ['  -- граматика', '  v_pos := v_pos + 1;',
           "  insert into public.lesson_items (lesson_id, item_type, item_id, order_index, target_skill) values (v_lesson, 'grammar', v_gid, v_pos, 'grammar');",
           '  insert into public.lesson_grammar (lesson_id, grammar_topic_id) values (v_lesson, v_gid) on conflict do nothing;', '  -- вправи']
@@ -726,7 +722,6 @@ end $$;
 def selfcheck_sql() -> str:
     changed = [D.LESSON_IDS[n] for n in D.CHANGES]
     nlex = len(NEW)
-    lemmas = ', '.join(q(k) for k in NEW)
     removed = sorted({w.lower() for w in removed_words()} - {w.lower() for w in D.MOVE_33_44})
     renamed = ', '.join(f'({q(cid)}::uuid, {q(t[2][1])})' for cid, t in D.RENAME_CONVS.items())
     titled = ', '.join(f"({q(D.LESSON_IDS[n])}::uuid, {q('Урок ' + str(NUMBER[D.LESSON_IDS[n]]) + ': ' + ch['title'][0])})"
@@ -792,10 +787,10 @@ begin
     raise exception 'Новий урок: слово «лише впізнавати» без target_skill = recognition';
   end if;
   -- нові слова: опубліковані, з мітками; наявні — рівень A2
-  select count(*) into v_lex from public.lexemes where lower(lemma) in ({lemmas}) and status = 'PUBLISHED'
+  select count(*) into v_lex from public.lexemes where id in ({lexeme_ids(NEW)})
      and register is not null and regionality is not null and usage_tags is not null;
   if v_lex <> {nlex} then raise exception 'Нових слів: % (очікувалось {nlex})', v_lex; end if;
-  if exists (select 1 from public.lexemes where lower(lemma) in ({', '.join(q(w.lower()) for w in D.EXISTING)}) and status = 'PUBLISHED' and cefr <> 'A2')
+  if exists (select 1 from public.lexemes where id in ({lexeme_ids(D.EXISTING)}) and cefr <> 'A2')
      or not exists (select 1 from public.lexemes where lower(lemma) = 'đir' and register = 'colloquial' and regionality = 'Dalmatia') then
     raise exception 'Рівень наявних слів (A2) чи мітки đir';
   end if;
@@ -985,7 +980,7 @@ def assessments_main():
             parts.append([t for t in ts if t['slug'] not in taken and (spec is None or (t['db_kind'] == 'module' and t['module'] in spec))])
         for i, part in enumerate(parts, 1):
             path = FIXES / f'{D.DATE}_a2_dupes_2_tests_{lv.lower()}_part{i}.sql'
-            path.write_text(assess_sql(V5, lv, part, mods[lv], i, len(parts), len(ts)), encoding='utf-8')
+            write_sql(path, assess_sql(V5, lv, part, mods[lv], i, len(parts), len(ts)))
             print(f'{path.relative_to(ROOT)}: {len(path.read_bytes()) // 1024} КБ, тестів {len(part)}, завдань {sum(len(t["items"]) for t in part)}')
     return tests
 
@@ -1098,7 +1093,7 @@ def main():
         print(f'OK → {REVIEW_OUT.relative_to(ROOT)}')
         return
     sql = build(c)
-    OUT.write_text(sql, encoding='utf-8')
+    write_sql(OUT, sql)
     print(f'OK → {OUT.relative_to(ROOT)}: {len(sql.encode()) // 1024} КБ; нових слів {len(NEW)}')
 
 

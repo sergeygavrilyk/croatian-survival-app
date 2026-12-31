@@ -20,7 +20,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 from full_lessons import q, qj  # noqa: E402
-from lexeme_checks import DEFAULT_LABELS, check_batch, merged_in_main, normalize  # noqa: E402
+from lexeme_checks import DEFAULT_LABELS, check_generated, merged_in_main, normalize  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'supabase' / 'data_fixes' / '20261222_lexeme_forms_cleanup.sql'
@@ -97,7 +97,7 @@ def validate() -> None:
     assert len(set(ids)) == 31
     rows = [dict(lemma=n['lemma'], normalized=normalize(n['lemma']), ukrainian_translation=n['ua'], part_of_speech=n['pos'], cefr=o[3],
                  vocabulary_type=n['vt'], forms=n['forms'], examples=n['ex'], **DEFAULT_LABELS) for o, n in FIX]
-    errors, warnings = check_batch(rows)
+    errors, warnings = check_generated(rows, merged_in_main(OUT))
     print(*[f'  попередження: {w}' for w in warnings], sep='\n')
     if errors:
         sys.exit('Перевірка не пройдена:\n  ' + '\n  '.join(errors))

@@ -33,7 +33,8 @@ sys.path.insert(0, str(HERE))
 import curriculum_a2_v2_data as D  # noqa: E402
 import gen_writing as GW  # noqa: E402
 from full_lessons import CYR, HELPERS_SQL, STOP_UA, Course, Place, fold_ua, q, qj, shuffled, typable, uid  # noqa: E402
-from lexeme_checks import DEFAULT_LABELS, check_generated, merged_in_main, normalize  # noqa: E402
+from lexeme_checks import DEFAULT_LABELS, check_generated, merged_in_main, normalize, vocab_type_for  # noqa: E402
+from lexeme_lookup import with_keys, word_key  # noqa: E402
 
 ROOT = HERE.resolve().parent
 FIXES = ROOT / 'supabase' / 'data_fixes'
@@ -107,11 +108,6 @@ def forms_of(code: str) -> dict:
     return {'gender': code}
 
 
-def vtype_of(pos: str) -> str:
-    return {'phrase': 'chunk', 'preposition': 'function_word', 'conjunction': 'function_word', 'particle': 'function_word',
-            'pronoun': 'function_word', 'interjection': 'formulaic'}.get(pos, 'core')
-
-
 def lessons_of(m: int) -> dict:
     """(модуль, місце) → урок (формат full_lessons + vocab, listening, write, mediation)."""
     out = {}
@@ -128,9 +124,9 @@ def new_lexemes(m: int) -> list[dict]:
         for lemma, ua, pos, forms, example in L['vocab']:
             p = POS[pos]
             rows.append(dict(lemma=lemma, normalized=normalize(lemma), ukrainian_translation=ua, part_of_speech=p, cefr=LEVEL,
-                             vocabulary_type=vtype_of(p), forms=forms_of(forms), examples=[example] if example else [],
+                             vocabulary_type=vocab_type_for(p), forms=forms_of(forms), examples=[example] if example else [],
                              **DEFAULT_LABELS))  # мітки (з 2026-11-13): слова A2 v2 — стандартні загальні
-    return rows
+    return with_keys(rows, normalize)
 
 
 def lex_base(upto: int) -> dict:
@@ -139,7 +135,7 @@ def lex_base(upto: int) -> dict:
         if m > upto:
             break
         for r in new_lexemes(m):
-            lex[r['lemma'].lower()] = (r['lemma'], r['ukrainian_translation'])
+            lex[word_key(r).lower()] = (r['lemma'], r['ukrainian_translation'])
     for lemma, _old, new in D.FIX_TRANSLATIONS:
         if lemma.lower() in lex:
             lex[lemma.lower()] = (lex[lemma.lower()][0], new)
@@ -548,7 +544,7 @@ LISTEN_NOTE = 'curriculum_a2_v2: «Прослухайте діалог чи ог
 def lexemes_sql(m: int) -> list[str]:
     rows = new_lexemes(m)
     labels = not frozen(m)  # мітки — у новому модулі (SQL модулів, що вже в main, — як був)
-    data = [dict(lemma=r['lemma'], normalized=r['normalized'], pos=r['part_of_speech'], ua=r['ukrainian_translation'],
+    data = [dict(key=word_key(r), lemma=r['lemma'], normalized=r['normalized'], pos=r['part_of_speech'], ua=r['ukrainian_translation'],
                  vtype=r['vocabulary_type'], forms=r['forms'], examples=r['examples'],
                  **({k: r[k] for k in ('register', 'regionality', 'usage_tags')} if labels else {})) for r in rows]
     cols = ', register, regionality, usage_tags' if labels else ''
@@ -558,8 +554,8 @@ def lexemes_sql(m: int) -> list[str]:
             f'insert into public.lexemes (lemma, normalized, language, part_of_speech, cefr, ukrainian_translation, vocabulary_type, forms, examples, status, source{cols})',
             f"select t.lemma, t.normalized, 'hr', t.pos, {q(LEVEL)}, t.ua, t.vtype, t.forms, t.examples, {q(STATUS)}, {q(SOURCE)}{vals}",
             f'  from jsonb_to_recordset({qj(data)})',
-            f'    as t(lemma text, normalized text, pos text, ua text, vtype text, forms jsonb, examples jsonb{types})',
-            ' where not exists (select 1 from public.lexemes x where lower(x.lemma) = lower(t.lemma))',
+            f'    as t(key text, lemma text, normalized text, pos text, ua text, vtype text, forms jsonb, examples jsonb{types})',
+            ' where pg_temp.is_new_word(t.key, t.pos)',
             'on conflict do nothing;', '']
 
 
