@@ -191,11 +191,11 @@ export default function SituationView({
   ) : null;
   const practiceButtons = (
     <>
-      <Button variant="secondary" className="flex-auto px-3 whitespace-nowrap" onClick={() => setPractice('recall')}>
+      <Button variant="secondary" className="flex-auto px-3 whitespace-nowrap max-[359px]:[&>svg]:hidden" onClick={() => setPractice('recall')}>
         <ListChecks className="size-5" aria-hidden="true" />
         Перевір себе
       </Button>
-      <Button variant="secondary" className="flex-auto px-3 whitespace-nowrap" onClick={() => setPractice('speak')}>
+      <Button variant="secondary" className="flex-auto px-3 whitespace-nowrap max-[359px]:[&>svg]:hidden" onClick={() => setPractice('speak')}>
         <Mic className="size-5" aria-hidden="true" />
         Говорити
       </Button>
