@@ -30,6 +30,7 @@ sys.dont_write_bytecode = True  # без __pycache__ у репозиторії
 sys.path.insert(0, str(Path(__file__).parent))
 import curriculum_a1_data as D  # noqa: E402
 from full_lessons import HELPERS_SQL, Course, ordered_places, q, qj, uid  # noqa: E402
+from lexeme_lookup import write_sql  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / 'supabase' / 'data_fixes'
@@ -377,5 +378,5 @@ if __name__ == '__main__':
         print(review_table())
         sys.exit(0)
     for name, sql in zip(OUT_NAMES, parts):
-        (OUT_DIR / name).write_text(sql, encoding='utf-8')
+        write_sql(OUT_DIR / name, sql)
         print(f'OK → supabase/data_fixes/{name}: {len(sql.encode()) // 1024} КБ')

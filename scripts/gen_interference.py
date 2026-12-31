@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import curriculum_a1_data as A1  # noqa: E402
 import interference_data as D  # noqa: E402
 from full_lessons import q, qj, uid  # noqa: E402
+from lexeme_lookup import LOOKUP_SQL, lexeme_id, write_sql  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'supabase' / 'data_fixes' / '20261013_interference_v1.sql'
@@ -104,6 +105,7 @@ def build() -> str:
 
 begin;
 
+{LOOKUP_SQL}
 do $$
 begin
   if to_regclass('public.linguistic_errors') is null then
@@ -113,8 +115,7 @@ end $$;
 """]
     for i, (cat, cefr, grammar, lemma, title, wrong, right, expl, examples) in enumerate(D.ERRORS, 1):
         ex = [{'hr': hr, 'ua': ua} for hr, ua in examples]
-        lex = (f"(select id from public.lexemes where lower(lemma) = lower({q(lemma)}) and status = 'PUBLISHED' order by created_at limit 1)"
-               if lemma else 'null')
+        lex = lexeme_id(lemma) if lemma else 'null'
         out.append(
             'insert into public.linguistic_errors (code, category, cefr, title_ua, incorrect_text, correct_text, explanation_ua, examples, grammar_topic_id, lexeme_id, status, source)\n'
             f'values ({q(code(i))}, {q(cat)}, {q(cefr)}, {q(title)}, {q(wrong)}, {q(right)}, {q(expl)}, {qj(ex)},\n'
@@ -164,5 +165,5 @@ if __name__ == '__main__':
         print(review_table())
         sys.exit(0)
     sql = build()
-    OUT.write_text(sql, encoding='utf-8')
+    write_sql(OUT, sql)
     print(f'OK → {OUT.relative_to(ROOT)}: {len(D.ERRORS)} помилок, {len(sql.encode()) // 1024} КБ')

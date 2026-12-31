@@ -25,6 +25,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # без __pycache__ у репозиторії
 sys.path.insert(0, str(Path(__file__).parent))
 import curriculum_a0_v2_data as D  # noqa: E402
+from lexeme_lookup import LOOKUP_SQL, lexeme_id, write_sql  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'supabase' / 'data_fixes' / '20261013_curriculum_a0_v2.sql'
@@ -371,8 +372,7 @@ def lesson_sql(out: list[str], n: int):
     if extra:
         s.append('  -- нові слова')
     for word in extra:
-        s.append(f"  select id into v_id from public.lexemes where lower(lemma) = lower({q(word)}) and status = 'PUBLISHED' order by created_at limit 1;")
-        s.append(f"  if v_id is null then raise exception 'Немає опублікованого слова «%»', {q(word)}; end if;")
+        s.append(f'  v_id := {lexeme_id(word)};')
         s.append("  if not exists (select 1 from public.lesson_items where lesson_id = v_lesson and item_type = 'lexeme' and item_id = v_id) then")
         s.append("    v_pos := v_pos + 1;")
         s.append("    insert into public.lesson_items (lesson_id, item_type, item_id, order_index, target_skill) values (v_lesson, 'lexeme', v_id, v_pos, 'vocabulary');")
@@ -382,7 +382,7 @@ def lesson_sql(out: list[str], n: int):
         eid = uid('exercise_v2', 'A0', n, ei)
         lex = 'null'
         if ex.get('word'):
-            s.append(f"  select id into v_id from public.lexemes where lower(lemma) = lower({q(ex['word'])}) and status = 'PUBLISHED' order by created_at limit 1;")
+            s.append(f"  v_id := {lexeme_id(ex['word'])};")
             lex = 'v_id'
         opts = qj(ex['options']) if ex['options'] is not None else 'null'
         s.append('  insert into public.exercises (id, exercise_type, question_text, correct_answer, options, level, order_index, status, lexeme_id)')
@@ -427,6 +427,7 @@ def build() -> str:
 
 begin;
 
+{LOOKUP_SQL}
 do $$
 begin
   if not exists (select 1 from pg_constraint where conname = 'exercises_type_check'
@@ -498,5 +499,5 @@ if __name__ == '__main__':
     if '--review' in sys.argv:
         print(review_table())
         sys.exit(0)
-    OUT.write_text(sql, encoding='utf-8')
+    write_sql(OUT, sql)
     print(f'OK → {OUT.relative_to(ROOT)}')

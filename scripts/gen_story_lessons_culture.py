@@ -26,6 +26,7 @@ import story_lessons_culture_data as S  # noqa: E402
 from full_lessons import CYR, q, qj, shuffled, uid  # noqa: E402
 from gen_phrases_a2 import SERBIAN  # noqa: E402
 from lexeme_checks import merged_in_main  # noqa: E402
+from lexeme_lookup import LOOKUP_SQL, lexeme_id  # noqa: E402
 
 NAME = '20270102_1_culture_story_lessons.sql'
 OUT = EU.ROOT / 'supabase' / 'data_fixes' / NAME
@@ -151,7 +152,7 @@ begin
                   where i.lesson_id = v_lesson and e.id = v_old and e.exercise_type = 'multiple_choice' and e.question_text = {q(old)} and e.status = 'PUBLISHED') then
     raise exception 'Немає вправи «{old}»';
   end if;
-  select id into strict v_word from public.lexemes where lower(lemma) = {q(word.lower())} and status = 'PUBLISHED';
+  v_word := {lexeme_id(word)};
   insert into public.exercises (id, exercise_type, question_text, correct_answer, options, level, order_index, status, lexeme_id)
   select v_new, exercise_type, {q(question)}, {q(answer)}, {qj(shuffled([answer, *others], f'{TAG}:{slot}'))}, level, order_index, 'PUBLISHED', v_word
     from public.exercises where id = v_old;
@@ -179,7 +180,8 @@ def sql() -> str:
 -- =====================================================================
 
 begin;
-"""]
+
+{LOOKUP_SQL}"""]
     for r in data:
         out.append(text_sql(r))
         out += [exercise_sql(r, slot) for slot in r['exercises']]

@@ -38,6 +38,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import curriculum_a0_v4_data as D  # noqa: E402
 from full_lessons import Course, Place, q, qj, uid  # noqa: E402
 from lexeme_checks import FROZEN_NOTE, check_generated, labels_sql, merged_in_main, row_from_tuple  # noqa: E402
+from lexeme_lookup import write_sql  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 HERE = Path(__file__).parent
@@ -839,7 +840,7 @@ def main():
         sys.exit(1)
     report_lexeme_checks(courses)
     if '--sync' in sys.argv:
-        SYNC_OUT.write_text(sync_sql(), encoding='utf-8')
+        write_sql(SYNC_OUT, sync_sql())
         print(f'{SYNC_OUT.relative_to(ROOT)}: {SYNC_OUT.stat().st_size // 1024} КБ')
         return
     if '--review' in sys.argv:
@@ -853,7 +854,7 @@ def main():
     for module in modules:
         sql = build(courses[module]) if module == 1 else build_module(courses[module], module)
         out = MODULES[module]['out']
-        out.write_text(sql, encoding='utf-8')
+        write_sql(out, sql)
         print(f'{out.relative_to(ROOT)}: {len(sql.encode()) // 1024} КБ')
 
 

@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import curriculum_a0_v3_data as D  # noqa: E402
 import curriculum_a0_v2_data as V2  # noqa: E402
 from full_lessons import Course, Place, q, qj, uid  # noqa: E402
+from lexeme_lookup import LOOKUP_SQL, write_sql  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 HERE = Path(__file__).parent
@@ -275,6 +276,7 @@ def build() -> str:
 
 begin;
 
+{LOOKUP_SQL}
 do $$
 begin
   if not exists (select 1 from pg_constraint where conname = 'exercises_type_check'
@@ -336,5 +338,5 @@ if __name__ == '__main__':
     if '--review' in sys.argv:
         print(review_table())
         sys.exit(0)
-    OUT.write_text(sql, encoding='utf-8')
+    write_sql(OUT, sql)
     print(f'OK → {OUT.relative_to(ROOT)}')

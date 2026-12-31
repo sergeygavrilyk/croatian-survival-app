@@ -37,6 +37,7 @@ import gen_curriculum_a2_v2 as A2  # noqa: E402
 from full_lessons import Place, fold_ua, q, qj, uid  # noqa: E402
 from hint_checks import LessonWords, check_hints, same_word  # noqa: E402
 from lexeme_checks import check_generated, merged_in_main, normalize, vocab_type_for  # noqa: E402
+from lexeme_lookup import LOOKUP_SQL, lemma_of, with_keys, word_key  # noqa: E402
 
 ROOT = HERE.resolve().parent
 FIXES = ROOT / 'supabase' / 'data_fixes'
@@ -105,14 +106,14 @@ def new_lexemes(P: Program, m: int) -> list[dict]:
             p = A2.POS[pos]
             rows.append(dict(lemma=lemma, normalized=normalize(lemma), ukrainian_translation=ua, part_of_speech=p, cefr=LEVEL,
                              vocabulary_type=vocab_type_for(p), forms=A2.forms_of(forms), examples=[example], **marks))
-    return rows
+    return with_keys(rows, normalize)
 
 
 def build_course(P: Program, m: int) -> R.CourseB1:
     lessons = P.lessons[m]
     lex = {w[0].lower(): (w[0], w[1]) for w in P.lower}
     earlier = [mm for mm in sorted(P.lessons) if mm <= m]
-    lex |= {v[0].lower(): (v[0], v[1]) for mm in earlier for L in P.lessons[mm].values() for v in L['vocab']}
+    lex |= {v[0].lower(): (lemma_of(v[0]), v[1]) for mm in earlier for L in P.lessons[mm].values() for v in L['vocab']}
     before = {mm: [w for L in P.lessons[mm].values() for w in L['words']] for mm in earlier if mm < m}
     c = R.CourseB1(level=LEVEL, lessons=lessons, place={k: Place(k[0], k[1], P.number[k]) for k in lessons}, lex=lex,
                    situations=A2.SITUATIONS, grammar_keys=set(P.grammar), seed_prefix=P.prefix,
@@ -129,7 +130,7 @@ def build_course(P: Program, m: int) -> R.CourseB1:
 # ----------------------------------------------------------------------------- перевірки модуля
 def hint_errors(P: Program, m: int) -> list[str]:
     """Підказки письма, переказу й листа — зі слів уроків: нове слово — помилка (hint_checks.py)."""
-    forms = lambda L: [[v[0]] for v in L['vocab']] + [[w] for w in L.get('known', [])]
+    forms = lambda L: [[lemma_of(v[0])] for v in L['vocab']] + [[w] for w in L.get('known', [])]
     snap = {'lower': {'seq': 0, 'words': [[w[0], *w[2]] for w in P.lower]}}
     snap |= {k: {'seq': P.number[k], 'words': forms(L)} for mm in sorted(P.lessons) if mm <= m for k, L in P.lessons[mm].items()}
     ok, errors = getattr(P.modules[m], 'HINTS_OK', {}), []
@@ -174,14 +175,11 @@ def validate(P: Program, m: int) -> tuple[R.CourseB1, list[str]]:
 
 
 # ----------------------------------------------------------------------------- SQL
-HELPERS = """-- Допоміжні функції (тимчасові: зникають після запуску)
+HELPERS = LOOKUP_SQL + """
+-- Допоміжні функції (тимчасові: зникають після запуску)
 create or replace function pg_temp.b1_word(p_lesson uuid, p_lemma text, p_ua text, p_pos int, p_skill text) returns int language plpgsql as $f$
-declare v_id uuid; v_ua text;
+declare v_id constant uuid := pg_temp.lexeme(p_lemma); v_ua constant text := (select ukrainian_translation from public.lexemes where id = v_id);
 begin
-  -- однакових слів може бути кілька (kod — іменник і прийменник): спершу те, чий переклад збігається
-  select id, ukrainian_translation into v_id, v_ua from public.lexemes where lower(lemma) = lower(p_lemma) and status = 'PUBLISHED'
-   order by ukrainian_translation = p_ua desc, created_at limit 1;
-  if v_id is null then raise exception 'Немає опублікованого слова «%»', p_lemma; end if;
   if v_ua <> p_ua then raise exception 'Слово «%» уже є з перекладом «%», а в уроці — «%»', p_lemma, v_ua, p_ua; end if;
   insert into public.lesson_items (lesson_id, item_type, item_id, order_index, target_skill) values (p_lesson, 'lexeme', v_id, p_pos + 1, p_skill);
   return p_pos + 1;
@@ -192,8 +190,7 @@ create or replace function pg_temp.b1_exercise(p_lesson uuid, p_pos int, p_id uu
 begin
   insert into public.exercises (id, exercise_type, question_text, correct_answer, options, task, level, order_index, status, lexeme_id)
   values (p_id, p_type, p_question, p_answer, p_options, p_task, @LEVEL@, p_order, @STATUS@,
-          (select x.id from public.lexemes x where lower(x.lemma) = lower(p_lemma) and x.status = 'PUBLISHED'
-            order by exists (select 1 from public.lesson_items i where i.lesson_id = p_lesson and i.item_type = 'lexeme' and i.item_id = x.id) desc, x.created_at limit 1));
+          case when p_lemma is not null then pg_temp.lexeme(p_lemma) end);
   insert into public.lesson_items (lesson_id, item_type, item_id, order_index, required, target_skill)
   values (p_lesson, 'exercise', p_id, p_pos + 1, p_required, p_skill);
   if p_task is not null then
@@ -212,29 +209,27 @@ $f$;
 
 def lexemes_sql(P: Program, m: int) -> str:
     rows = new_lexemes(P, m)
-    data = [{'lemma': r['lemma'], 'normalized': r['normalized'], 'pos': r['part_of_speech'], 'ua': r['ukrainian_translation'],
+    data = [{'key': word_key(r), 'lemma': r['lemma'], 'normalized': r['normalized'], 'pos': r['part_of_speech'], 'ua': r['ukrainian_translation'],
              'vtype': r['vocabulary_type'], 'forms': r['forms'], 'examples': r['examples'], 'register': r['register'],
              'regionality': r['regionality'], 'tags': r['usage_tags']} for r in rows]
-    links = {r['lemma']: r['standard_lemma'] for r in rows if r.get('standard_lemma')}
+    links = {word_key(r): r['standard_lemma'] for r in rows if r.get('standard_lemma')}
     out = f"""-- 1. Слова модуля ({len(rows)}): нові — PUBLISHED (бета); наявні в словнику лишаються (рівень — у кінці)
 insert into public.lexemes (lemma, normalized, language, part_of_speech, cefr, ukrainian_translation, vocabulary_type, forms, examples, status, source,
                             register, regionality, usage_tags)
 select t.lemma, t.normalized, 'hr', t.pos, {q(LEVEL)}, t.ua, t.vtype, t.forms, t.examples, {q(STATUS)}, {q(SOURCE)},
        t.register, t.regionality, array(select jsonb_array_elements_text(t.tags))
   from jsonb_to_recordset({qj(data)})
-    as t(lemma text, normalized text, pos text, ua text, vtype text, forms jsonb, examples jsonb, register text, regionality text, tags jsonb)
- where not exists (select 1 from public.lexemes x where lower(x.lemma) = lower(t.lemma));
+    as t(key text, lemma text, normalized text, pos text, ua text, vtype text, forms jsonb, examples jsonb, register text, regionality text, tags jsonb)
+ where pg_temp.is_new_word(t.key, t.pos);
 """
     if links:
         out += f"""
 -- Стандартні відповідники розмовних слів
 do $$
-declare r record; v_std uuid;
+declare r record;
 begin
   for r in select * from jsonb_each_text({qj(links)}) loop
-    select id into v_std from public.lexemes where lower(lemma) = lower(r.value) and status = 'PUBLISHED' order by created_at limit 1;
-    if v_std is null then raise exception 'Немає стандартного відповідника «%» до слова «%»', r.value, r.key; end if;
-    update public.lexemes set standard_lexeme_id = v_std where lower(lemma) = lower(r.key) and source = {q(SOURCE)} and standard_lexeme_id is null;
+    update public.lexemes set standard_lexeme_id = pg_temp.lexeme(r.value) where id = pg_temp.lexeme(r.key) and source = {q(SOURCE)} and standard_lexeme_id is null;
   end loop;
 end $$;
 """
@@ -360,7 +355,7 @@ def review(P: Program, c: R.CourseB1, m: int) -> str:
         for lemma, ua, _pos, _forms, example, marks in L['vocab']:
             labels = [x for x in (marks['register'], marks['regionality'], *marks['usage_tags']) if x not in ('standard', 'general')]
             labels += ['лише впізнавати'] if lemma in L.get('recognition', []) else []
-            out.append(f'| {lemma} | {ua} | {example} | {", ".join(labels)} |')
+            out.append(f'| {lemma_of(lemma)} | {ua} | {example} | {", ".join(labels)} |')
         for s_ua, s_hr, turns in L['scenes']:
             out += ['', f'**Діалог «{s_hr}»** ({s_ua})', '', *[f'- *{sp}:* {hr} — {ua}' for sp, hr, ua in turns]]
         out += ['', '| Вправа | Завдання | Відповідь | Варіанти чи порядки |', '|---|---|---|---|']
@@ -404,12 +399,29 @@ def selftest() -> int:
     expect('слово у двох уроках', 'є і в уроці 1, і в уроці 2', lambda P, Ls: Ls[1]['vocab'].__setitem__(0, Ls[0]['vocab'][0]))
     expect('слова нижчого рівня', 'слів з уроків A0–A2 3', lambda P, Ls: P.lower.extend([v[0], v[1], []] for v in Ls[0]['vocab'][:3]))
     expect('однакові слова', 'кілька слів з такою лемою', lambda P, Ls: P.lower.extend([Ls[0]['vocab'][0][0], ua, []] for ua in ('код', 'у, біля')))
+    def homonym(P, Ls):      # у нижчих рівнях слово вже є; у B1 додаємо інше слово з такою самою лемою
+        i, v = next((i, v) for i, v in enumerate(Ls[0]['vocab']) if A2.POS[v[2]] == 'noun')
+        P.lower.append([v[0], 'інше значення', []])
+        Ls[0]['vocab'][i] = (f'{v[0]}|noun', *v[1:])
+        return Ls[0]['vocab'][i][0]
+    expect('друге слово з такою самою лемою', None, homonym)
     expect('бракує уроку', 'уроків 1, у програмі 2', lambda P, Ls: Ls.pop(0))
     expect('переказ в один бік', 'в обидва боки', lambda P, Ls: Ls[1].update(mediation=Ls[0]['mediation']))
     expect('нове слово в підказці', '«podmornica» — нові слова', lambda P, Ls: Ls[0]['write']['hints'].append('podmornica'))
     expect('нове слово в підказці листа', 'лист: підказка «podmornica»', lambda P, Ls: Ls[1]['letter']['steps'][0]['hints'].append('podmornica'))
     expect('приклад не речення', 'має бути реченням', lambda P, Ls: Ls[0]['vocab'].__setitem__(0, (*Ls[0]['vocab'][0][:4], 'tečaj za odrasle', Ls[0]['vocab'][0][5])))
     expect('відповідь застосунок не приймає', 'не зараховано', lambda P, Ls: Ls[1]['letter']['steps'][2]['good'].append('Obradovali smo umirovljenike.'))
+
+    P = trial()
+    lessons = copy.deepcopy(P.modules[1].LESSONS)
+    word = homonym(P, lessons)
+    P.modules = {1: SimpleNamespace(LESSONS=lessons)}
+    P.__post_init__()
+    c, _ = validate(P, 1)
+    seen = [t for k in c.lessons for ex in c.lesson_exercises(k) for t in (ex['question'], ex['answer'], *(ex['options'] or []))]
+    if any('|' in str(t) for t in seen) or word in review(P, c, 1) or f'"key": "{word}", "lemma": "{lemma_of(word)}"' not in package(P, c, 1):
+        bad += 1
+        print('FAIL позначку «слово|частина мови» видно людині або її немає в SQL', file=sys.stderr)
 
     P = trial()
     c, _ = validate(P, 1)
@@ -421,7 +433,7 @@ def selftest() -> int:
     if len(review(P, c, 1)) < 5000:
         bad += 1
         print('FAIL звіт для носія порожній', file=sys.stderr)
-    print(f'gen_curriculum_b1: {12 - bad} з 12 перевірок пройдено')
+    print(f'gen_curriculum_b1: {14 - bad} з 14 перевірок пройдено')
     return 1 if bad else 0
 
 

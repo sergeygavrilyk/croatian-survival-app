@@ -26,7 +26,8 @@ _argv, sys.argv = sys.argv, [sys.argv[0], 'm11_m13']
 import gen_vocab_a1_to20 as V  # noqa: E402
 sys.argv = _argv
 from full_lessons import fold_ua, q, qj, shuffled, typable, uid  # noqa: E402
-from lexeme_checks import check_batch, check_example, labels_sql, merged_in_main, normalize  # noqa: E402
+from lexeme_checks import check_example, check_generated, labels_sql, merged_in_main, normalize  # noqa: E402
+from lexeme_lookup import is_new_word  # noqa: E402
 
 ROOT = HERE.parent
 NAME = '20261223_core_verbs_a0_a1.sql'
@@ -146,7 +147,7 @@ KIND = {'meaning': ('multiple_choice', 'Що означає'), 'choose': ('multi
 
 
 def rows() -> list[dict]:
-    return [dict(lemma=w, normalized=normalize(w), ukrainian_translation=ua, part_of_speech='verb', cefr=LEVEL[w], vocabulary_type='core',
+    return [dict(lemma=w, normalized=normalize(w), ukrainian_translation=ua, part_of_speech='verb', cefr=LEVEL[w], vocabulary_type='word',
                  forms={'aspect': aspect, 'pair': pair}, examples=[ex], register='standard', regionality='general', usage_tags=[])
             for w, (ua, aspect, pair, ex) in NEW.items()]
 
@@ -202,7 +203,7 @@ def exercises(key: tuple[str, int]) -> list[dict]:
 
 
 def validate() -> list[str]:
-    errors, warnings = check_batch(ROWS, {k: v[2] for k, v in TAKEN.items()} | {w: 'є' for w in EXIST})
+    errors, warnings = check_generated(ROWS, merged_in_main(OUT), {k: v[2] for k, v in TAKEN.items()} | {w: 'є' for w in EXIST})
     planned = [w for exs in PLAN.values() for _, w, _ in exs]
     if len(planned) != len(set(planned)) or set(planned) != set(EXIST) | set(NEW):
         errors.append(f'план і словник не збігаються: {set(planned) ^ (set(EXIST) | set(NEW))}')
@@ -251,9 +252,9 @@ begin;
     for r in ROWS:
         cols, vals = labels_sql(r, q)
         out.append('insert into public.lexemes (lemma, normalized, ukrainian_translation, part_of_speech, cefr, vocabulary_type, forms, examples, status, source' + cols + ')\n'
-                   f"select {q(r['lemma'])}, {q(r['normalized'])}, {q(r['ukrainian_translation'])}, 'verb', {q(r['cefr'])}, 'core', "
+                   f"select {q(r['lemma'])}, {q(r['normalized'])}, {q(r['ukrainian_translation'])}, 'verb', {q(r['cefr'])}, 'word', "
                    f"{qj(r['forms'])}, {qj(r['examples'])}, 'PUBLISHED', {q(SOURCE)}{vals}\n"
-                   f" where not exists (select 1 from public.lexemes where lower(lemma) = {q(r['lemma'])});")
+                   f" where {is_new_word(r)};")
     data = [dict(lemma=w, cefr=LEVEL[w], ua=FIX_UA.get(w), examples=FIX_EXAMPLES.get(w)) for w in sorted(EXIST)]
     out.append(f"""
 -- 2. Наявні слова: рівень — як в уроку; переклад і приклади — де потрібно. Стара версія — у content_versions
@@ -261,7 +262,7 @@ do $$
 declare r record; v_id uuid;
 begin
   for r in select * from jsonb_to_recordset({qj(data)}) as t(lemma text, cefr text, ua text, examples jsonb) loop
-    v_id := pg_temp.lex(r.lemma);
+    v_id := pg_temp.lexeme(r.lemma);
     if exists (select 1 from public.content_versions where entity_type = 'lexeme' and entity_id = v_id and change_reason = {q(TAG + ': слово — стара версія')}) then continue; end if;
     insert into public.content_versions (entity_type, entity_id, version, payload, change_reason)
     select 'lexeme', l.id, coalesce((select max(version) from public.content_versions where entity_type = 'lexeme' and entity_id = l.id), 0) + 1,
@@ -305,7 +306,7 @@ def seed_sql() -> str:
         out.append('insert into public.lexemes (id, lemma, normalized, ukrainian_translation, part_of_speech, cefr, vocabulary_type, forms, examples, register, regionality, usage_tags, status)\n'
                    f"select {q(v['id'])}, {q(w)}, {q(normalize(w))}, {q(v['ua'])}, 'verb', {q(v['cefr'])}, {q(v['vtype'])}, {qj(v['forms'])}, "
                    f"{qj(v['examples'])}, 'standard', 'general', array[{tags}]::text[], 'PUBLISHED'\n"
-                   f" where not exists (select 1 from public.lexemes where lower(lemma) = {q(w)});")
+                   f" where not exists (select 1 from public.lexemes where lower(lemma) = {q(w)} and part_of_speech = 'verb');")
     return '\n'.join(out) + '\n'
 
 

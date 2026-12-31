@@ -37,6 +37,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import curriculum_a1_v3_data as D  # noqa: E402
 from full_lessons import HELPERS_SQL, Course, Place, q, qj, uid  # noqa: E402
 from lexeme_checks import FROZEN_NOTE, check_generated, labels_sql, merged_in_main, row_from_tuple  # noqa: E402
+from lexeme_lookup import write_sql  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 HERE = Path(__file__).parent
@@ -1063,7 +1064,7 @@ REVIEW_NOTES[13] = [
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     if args == ['structure']:
-        STRUCTURE_OUT.write_text(structure_sql(), encoding='utf-8')
+        write_sql(STRUCTURE_OUT, structure_sql())
         print(f'{STRUCTURE_OUT.relative_to(ROOT)}: {STRUCTURE_OUT.stat().st_size // 1024} КБ; уроків у програмі: {TOTAL}')
         return
     modules = [int(a) for a in args] or sorted(MODULES)
@@ -1088,7 +1089,7 @@ def main():
     for module in modules:
         sql = build_module(courses[module], module)
         out = module_out(module)
-        out.write_text(sql, encoding='utf-8')
+        write_sql(out, sql)
         print(f'{out.relative_to(ROOT)}: {len(sql.encode()) // 1024} КБ')
 
 

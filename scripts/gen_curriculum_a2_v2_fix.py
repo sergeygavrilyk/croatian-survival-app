@@ -23,6 +23,8 @@ import tempfile
 from io import BytesIO
 from pathlib import Path
 
+from lexeme_lookup import LOOKUP_SQL, lexeme_id, write_sql
+
 ROOT = Path(__file__).resolve().parent.parent
 BASE_COMMIT = 'b4fee5f'  # мерж PR #19 — саме ці SQL A2 v2 запущено в робочій базі 2026-11-12
 OUT = ROOT / 'supabase' / 'data_fixes' / '20261112_curriculum_a2_v2_u1_review_fix.sql'
@@ -160,6 +162,7 @@ def build(d: dict) -> str:
 
 begin;
 
+{LOOKUP_SQL}
 do $$ begin
   if not exists (select 1 from public.lessons where id = {q(d['relink'][0][0] if d['relink'] else None)}) then
     raise exception 'Спершу мають бути запущені пакети 20261112_curriculum_a2_v2_00…m14';
@@ -175,14 +178,14 @@ end $$;
               f"select t.lemma, t.normalized, 'hr', t.pos, 'A2', t.ua, t.vtype, t.forms, t.examples, 'PUBLISHED', {q(SOURCE)}",
               f'  from jsonb_to_recordset({qj(data)})',
               '    as t(lemma text, normalized text, pos text, ua text, vtype text, forms jsonb, examples jsonb)',
-              ' where not exists (select 1 from public.lexemes x where lower(x.lemma) = lower(t.lemma));', '']
+              ' where pg_temp.is_new_word(t.lemma, t.pos);', '']
     s.append('-- 2. Слова пакета A2 v2 з уточненим перекладом / прикладом (лише ті, що створив пакет A2 v2)')
     for r in d['upd_lex']:
         pairs = [('x.part_of_speech', q(r['part_of_speech'])), ('x.ukrainian_translation', q(r['ukrainian_translation'])),
                  ('x.forms', qj(r['forms'])), ('x.examples', qj(r['examples'])), ('x.normalized', q(r['normalized']))]
         sets = ', '.join(f"{c[2:]} = {v}" for c, v in pairs)
         s.append('do $$ declare v_id uuid; begin')
-        s.append(f"  select id into v_id from public.lexemes where lower(lemma) = lower({q(r['lemma'])}) and source = {q(SOURCE)} order by created_at limit 1;")
+        s.append(f"  select id into v_id from public.lexemes where lower(lemma) = lower({q(r['lemma'])}) and part_of_speech = {q(r['part_of_speech'])} and source = {q(SOURCE)};")
         s.append('  if v_id is null then return; end if;  -- слово було в словнику раніше — не змінюємо')
         s.append('  ' + version('lexeme', 'lexemes', 'v_id', differs(pairs)).replace('\n', '\n  '))
         s.append(f"  update public.lexemes x set {sets}, version = x.version + 1, updated_at = now() where x.id = v_id and {differs(pairs)};")
@@ -191,8 +194,7 @@ end $$;
           'create table if not exists backup.lesson_items_a2_review_20261112 as select * from public.lesson_items where false;']
     for lid, place, pos, a, b in d['relink']:
         s.append(f'do $$ declare v_old uuid; v_new uuid; begin  -- урок {place}, слово {pos}: {a} → {b}')
-        s.append(f"  select id into v_new from public.lexemes where lower(lemma) = lower({q(b)}) and status = 'PUBLISHED' order by created_at limit 1;")
-        s.append(f"  if v_new is null then raise exception 'Немає опублікованого слова «%»', {q(b)}; end if;")
+        s.append(f'  v_new := {lexeme_id(b)};')
         s.append(f"  select li.item_id into v_old from public.lesson_items li join public.lexemes x on x.id = li.item_id"
                  f" where li.lesson_id = {q(lid)} and li.item_type = 'lexeme' and lower(x.lemma) = lower({q(a)}) limit 1;")
         s.append('  if v_old is null then return; end if;  -- уже замінено')
@@ -201,8 +203,7 @@ end $$;
         s.append('end $$;')
     s += ['', '-- 4. Вправи, письмо й переказ (за id)']
     for place, e in d['ex']:
-        lex = (f"(select id from public.lexemes where lower(lemma) = lower({q(e['word'])}) and status = 'PUBLISHED' order by created_at limit 1)"
-               if e['word'] else 'null::uuid')
+        lex = lexeme_id(e['word']) if e['word'] else 'null::uuid'
         pairs = [('x.exercise_type', q(e['type'])), ('x.question_text', q(e['question'])), ('x.correct_answer', q(e['answer'])),
                  ('x.options', qj(e['options'])), ('x.task', qj(e['task'])), ('x.lexeme_id', lex)]
         sets = ', '.join(f"{c[2:]} = {v}" for c, v in pairs)
@@ -284,7 +285,7 @@ def main():
         print('RETYPE', d.get('retype'))
         return
     sql = build(d)
-    OUT.write_text(sql, encoding='utf-8')
+    write_sql(OUT, sql)
     print(f'{OUT.relative_to(ROOT)}: {len(sql.encode()) // 1024} КБ')
 
 
