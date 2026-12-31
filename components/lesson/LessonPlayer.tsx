@@ -1050,8 +1050,17 @@ function SummaryStep({
 
   const info = situation ? situationInfo(situation) : null;
   const mascot = useStoredMascot();
+  // Слова, додані на цьому підсумку: одразу в плитці й у рядку про завтра
+  const [chosen, setChosen] = useState(0);
+  const addWord = async (lexemeId: string) => {
+    const res = await onAddWord(lexemeId);
+    if (res !== 'error') setChosen((n) => n + 1);
+    return res;
+  };
+  // Є що вибирати — верх коротший, щоб слова було видно без прокручування
+  const choosing = optional.length > 0;
   const party = result && !('queued' in result)
-    ? lessonCelebration({ newWords: result.addedToReview, lessonWords: result.lessonWords, optionalWords: optional.length, streak: result.streak })
+    ? lessonCelebration({ newWords: result.addedToReview, lessonWords: result.lessonWords, optionalWords: optional.length, chosenWords: chosen, streak: result.streak })
     : null;
 
   const actions = (
@@ -1100,15 +1109,17 @@ function SummaryStep({
       <Confetti />
       <div className="grid animate-fade-in-up gap-5 rounded-hero border border-line bg-surface p-5 shadow-sm md:p-6 wide:grid-cols-[25rem_minmax(0,1fr)] wide:items-start wide:gap-6 wide:rounded-none wide:border-0 wide:bg-transparent wide:p-0 wide:shadow-none">
         <div className={cn('flex flex-col items-center gap-4 text-center', panel)}>
-          <Mascot kind={mascot} size={128} pop />
-          <div role="status">
-            <h1 className="font-heading text-h1">Урок пройдено!</h1>
-            {total > 0 && (
-              <p className="mt-1 text-body text-ink-muted">
-                З першої спроби: {firstTry} з {total}
-                {solved > firstTry ? ` · після повтору ще ${solved - firstTry}` : ''}.
-              </p>
-            )}
+          <div className={choosing ? 'flex items-center gap-3 text-left wide:flex-col wide:gap-4 wide:text-center' : 'contents'}>
+            <Mascot kind={mascot} size={128} pop className={choosing ? 'size-14 md:size-20 wide:size-32' : undefined} />
+            <div role="status">
+              <h1 className={cn('font-heading', choosing ? 'text-h2 md:text-h1' : 'text-h1')}>Урок пройдено!</h1>
+              {total > 0 && (
+                <p className="mt-1 text-body text-ink-muted">
+                  З першої спроби: {firstTry} з {total}
+                  {solved > firstTry ? ` · після повтору ще ${solved - firstTry}` : ''}.
+                </p>
+              )}
+            </div>
           </div>
           {save === 'saved' && party && party.tiles.length > 0 && (
             <ul className={cn('grid w-full gap-2', party.tiles.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
@@ -1121,7 +1132,7 @@ function SummaryStep({
             {save === 'saving' && 'Зберігаємо прогрес…'}
             {save === 'saved' &&
               (party
-                ? [party.streakNote, party.reviewNote].filter(Boolean).join(' ') || 'Прогрес збережено.'
+                ? [choosing && party.reviewNote ? null : party.streakNote, party.reviewNote].filter(Boolean).join(' ') || 'Прогрес збережено.'
                 : words > optional.length
                   ? `Прогрес збережено. ${countUk(words - optional.length, ['слово', 'слова', 'слів'])} уроку чекають на вас у повторенні завтра.`
                   : 'Прогрес збережено.')}
@@ -1138,7 +1149,7 @@ function SummaryStep({
         {(trained.length > 0 || objectives.length > 0 || optional.length > 0) && (
           <div className={cn('flex flex-col gap-5', panel)}>
             {optional.length > 0 && (save === 'saved' || save === 'queued') && (
-              <OptionalWords words={optional} inReview={(result && 'inReview' in result && result.inReview) || []} onAdd={onAddWord} />
+              <OptionalWords words={optional} inReview={(result && 'inReview' in result && result.inReview) || []} onAdd={addWord} />
             )}
             {trained.length > 0 && <TrainedSection rows={trained} />}
             {objectives.length > 0 && (

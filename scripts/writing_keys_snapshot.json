@@ -1,0 +1,2059 @@
+[
+ {
+  "id": "d7fa3b10-ad98-50a9-82da-3b1f9b16bd06",
+  "type": "write_message",
+  "level": "A0",
+  "lesson": "Урок 48: Побутова техніка й поломки",
+  "task": {
+   "hints": [
+    "bojler ne radi",
+    "nemamo tople vode",
+    "kvar",
+    "majstor",
+    "možete li poslati"
+   ],
+   "models": [
+    "Poštovani, bojler ne radi i nemamo tople vode. Možete li poslati majstora?"
+   ],
+   "points": [
+    {
+     "ua": "бойлер не працює",
+     "keys": [
+      [
+       "bojler"
+      ]
+     ]
+    },
+    {
+     "ua": "немає гарячої води",
+     "keys": [
+      [
+       "topl",
+       "vod"
+      ]
+     ]
+    },
+    {
+     "ua": "потрібен майстер",
+     "keys": [
+      [
+       "majstor"
+      ]
+     ]
+    }
+   ],
+   "situation_ua": "Напишіть орендодавцю: бойлер не працює, немає гарячої води; попросіть прислати майстра."
+  }
+ },
+ {
+  "id": "b74bf2e9-9b03-530e-a6ba-b1cbf04b3052",
+  "type": "write_message",
+  "level": "A0",
+  "lesson": "Урок 45: Що є в кімнаті?",
+  "task": {
+   "hints": [
+    "prodajem",
+    "krevet",
+    "ormar",
+    "radni stol",
+    "jeftino"
+   ],
+   "models": [
+    "Prodajem krevet, ormar i radni stol. Jeftino!"
+   ],
+   "points": [
+    {
+     "ua": "продаєте",
+     "keys": [
+      [
+       "prodaj"
+      ]
+     ]
+    },
+    {
+     "ua": "ліжко",
+     "keys": [
+      [
+       "krevet"
+      ]
+     ]
+    },
+    {
+     "ua": "шафа",
+     "keys": [
+      [
+       "ormar"
+      ]
+     ]
+    },
+    {
+     "ua": "письмовий стіл",
+     "keys": [
+      [
+       "stol"
+      ]
+     ]
+    }
+   ],
+   "situation_ua": "Після переїзду ви продаєте меблі. Напишіть оголошення: продаєте ліжко, шафу й письмовий стіл."
+  }
+ },
+ {
+  "id": "ec6aba19-8d47-5fc8-8b58-68072127816c",
+  "type": "write_message",
+  "level": "A0",
+  "lesson": "Урок 46: Де це? Прийменники місця",
+  "task": {
+   "hints": [
+    "na stolu",
+    "pored prozora",
+    "ispod lampe",
+    "iza vrata",
+    "u kutu"
+   ],
+   "models": [
+    "Paket je na stolu pored prozora, a čestitka je ispod lampe."
+   ],
+   "points": [
+    {
+     "ua": "на столі",
+     "keys": [
+      [
+       "na stol"
+      ]
+     ]
+    },
+    {
+     "ua": "біля вікна",
+     "keys": [
+      [
+       "pored prozor"
+      ],
+      [
+       "pokraj prozor"
+      ],
+      [
+       "uz prozor"
+      ],
+      [
+       "kod prozor"
+      ]
+     ]
+    },
+    {
+     "ua": "під лампою",
+     "keys": [
+      [
+       "ispod lamp"
+      ],
+      [
+       "pod lamp"
+      ]
+     ]
+    }
+   ],
+   "situation_ua": "Ви залишили Даші подарунок у квартирі. Напишіть, де що лежить: пакет — на столі біля вікна, а листівка — під лампою."
+  }
+ },
+ {
+  "id": "1ea23020-70fb-5415-ad75-b81109234f29",
+  "type": "write_message",
+  "level": "A1",
+  "lesson": "Урок 56: Правила на роботі",
+  "task": {
+   "hints": [
+    "ne smije se",
+    "moraš",
+    "zabrana pušenja",
+    "uniforma",
+    "najaviti dopust"
+   ],
+   "models": [
+    "Ovdje se ne smije pušiti. Moraš nositi uniformu, a dopust moraš najaviti unaprijed."
+   ],
+   "points": [
+    {
+     "ua": "не можна курити",
+     "keys": [
+      [
+       "pusi"
+      ],
+      [
+       "pusen"
+      ]
+     ]
+    },
+    {
+     "ua": "уніформа",
+     "keys": [
+      [
+       "uniform"
+      ]
+     ]
+    },
+    {
+     "ua": "відпустка",
+     "keys": [
+      [
+       "dopust"
+      ],
+      [
+       "godisnj"
+      ]
+     ]
+    }
+   ],
+   "situation_ua": "Новий колега питає про правила. Напишіть: тут не можна курити, треба носити уніформу, а про відпустку треба попереджати заздалегідь."
+  }
+ },
+ {
+  "id": "26974137-d5d8-5e37-8cea-7a7c7e005cac",
+  "type": "write_message",
+  "level": "A1",
+  "lesson": "Урок 76: Надзвичайні ситуації",
+  "task": {
+   "hints": [
+    "dim",
+    "vatrogasci",
+    "izlaz u nuždi",
+    "opasnost",
+    "ne koristite dizalo"
+   ],
+   "models": [
+    "Pozor! U stubištu je dim. Nazvala sam vatrogasce na 193. Ne koristite dizalo!"
+   ],
+   "points": [
+    {
+     "ua": "дим",
+     "keys": [
+      [
+       "dim"
+      ]
+     ]
+    },
+    {
+     "ua": "подзвонили пожежникам",
+     "keys": [
+      [
+       "vatrogas"
+      ],
+      [
+       "193"
+      ],
+      [
+       "112"
+      ]
+     ]
+    },
+    {
+     "ua": "не ліфт",
+     "keys": [
+      [
+       "dizal"
+      ]
+     ]
+    }
+   ],
+   "situation_ua": "У під’їзді пахне димом. Напишіть у чат будинку: на сходах дим, ви подзвонили пожежникам; не користуйтеся ліфтом."
+  }
+ },
+ {
+  "id": "3ab16a8b-0ee8-5f45-8d8e-d81d0529ea32",
+  "type": "write_message",
+  "level": "A1",
+  "lesson": "Урок 65: Соцмережі",
+  "task": {
+   "hints": [
+    "grupa",
+    "objava",
+    "dijeliti",
+    "javno",
+    "privatno"
+   ],
+   "models": [
+    "Dragi roditelji, ova grupa je za obavijesti o razredu. Molim vas, ne dijelite fotografije djece javno."
+   ],
+   "points": [
+    {
+     "ua": "привітання",
+     "keys": [
+      [
+       "dragi"
+      ],
+      [
+       "pozdrav"
+      ],
+      [
+       "bok"
+      ]
+     ]
+    },
+    {
+     "ua": "для чого група",
+     "keys": [
+      [
+       "grup"
+      ]
+     ]
+    },
+    {
+     "ua": "не ділитися фото публічно",
+     "keys": [
+      [
+       "ne dijel"
+      ],
+      [
+       "javno"
+      ]
+     ]
+    }
+   ],
+   "situation_ua": "Ви створили групу для батьків класу. Напишіть перший допис: привітайтеся, поясніть, для чого група, і попросіть не ділитися фото дітей публічно."
+  }
+ },
+ {
+  "id": "41d397d3-d6a2-5a49-bf97-14a22e57c0f7",
+  "type": "write_message",
+  "level": "A1",
+  "lesson": "Урок 63: Акаунт і пароль: я забув пароль",
+  "task": {
+   "hints": [
+    "zaboravio / zaboravila sam lozinku",
+    "blokiran",
+    "kod za potvrdu",
+    "resetirati",
+    "korisničko ime"
+   ],
+   "models": [
+    "Poštovani, zaboravio sam lozinku i račun mi je blokiran. Kod za potvrdu ne stiže."
+   ],
+   "points": [
+    {
+     "ua": "забули пароль",
+     "keys": [
+      [
+       "zaboravi"
+      ],
+      [
+       "lozink"
+      ]
+     ]
+    },
+    {
+     "ua": "заблоковано",
+     "keys": [
+      [
+       "blokir"
+      ]
+     ]
+    },
+    {
+     "ua": "код не приходить",
+     "keys": [
+      [
+       "kod"
+      ]
+     ]
+    }
+   ],
+   "situation_ua": "Напишіть у службу підтримки: ви забули пароль, акаунт заблоковано, а код підтвердження не приходить."
+  }
+ },
+ {
+  "id": "4a2d2d44-5974-53a2-87f4-5bb99c3ba06c",
+  "type": "mediation",
+  "level": "A1",
+  "lesson": "Урок 102: Дитячий садок",
+  "task": {
+   "hints": [
+    "ne jede",
+    "svinjetina",
+    "drugo jelo",
+    "jelovnik"
+   ],
+   "models": [
+    "Njezin sin ne jede svinjetinu. Može li dobiti drugo jelo?"
+   ],
+   "points": [
+    {
+     "ua": "не їсть свинини",
+     "keys": [
+      [
+       "svinjetin"
+      ],
+      [
+       "svinjsk"
+      ]
+     ]
+    },
+    {
+     "ua": "чи можна іншу страву",
+     "keys": [
+      [
+       "drug",
+       "jel"
+      ],
+      [
+       "drug",
+       "obrok"
+      ],
+      [
+       "zamjen"
+      ]
+     ]
+    }
+   ],
+   "direction": "ua_hr",
+   "friend_ua": "Скажи виховательці, що мій син не їсть свинини, і спитай, чи можна йому інше меню.",
+   "source_ua": "Скажи виховательці, що мій син не їсть свинини, і спитай, чи можна йому інше меню.",
+   "situation_ua": "Подруга не знає хорватської. Передайте хорватською те, що вона просить."
+  }
+ },
+ {
+  "id": "57941463-080e-5659-ba8e-31cfba0ddc66",
+  "type": "write_message",
+  "level": "A1",
+  "lesson": "Урок 47: Опалення, холод і спека",
+  "task": {
+   "hints": [
+    "radijator",
+    "ne grije",
+    "plijesan",
+    "vlaga",
+    "prozračiti"
+   ],
+   "models": [
+    "Poštovani, radijator u spavaćoj sobi ne grije, a na zidu se pojavila plijesan."
+   ],
+   "points": [
+    {
+     "ua": "радіатор не гріє",
+     "keys": [
+      [
+       "radijator"
+      ]
+     ]
+    },
+    {
+     "ua": "пліснява",
+     "keys": [
+      [
+       "plijes"
+      ]
+     ]
+    }
+   ],
+   "situation_ua": "Напишіть орендодавцю: радіатор у спальні не гріє, а на стіні з’явилася пліснява."
+  }
+ },
+ {
+  "id": "8dd77e7e-6b18-5665-a7a1-3b819df369dc",
+  "type": "write_message",
+  "level": "A1",
+  "lesson": "Урок 58: В офісі",
+  "task": {
+   "hints": [
+    "pisač",
+    "ispisati",
+    "skenirati",
+    "prezentacija",
+    "sala za sastanke"
+   ],
+   "models": [
+    "Moj pisač ne radi. Možeš li mi ispisati prezentaciju? Treba mi 10 primjeraka."
+   ],
+   "points": [
+    {
+     "ua": "принтер не працює",
+     "keys": [
+      [
+       "pisac"
+      ]
+     ]
+    },
+    {
+     "ua": "роздрукувати",
+     "keys": [
+      [
+       "ispis"
+      ]
+     ]
+    },
+    {
+     "ua": "презентація",
+     "keys": [
+      [
+       "prezentacij"
+      ]
+     ]
+    }
+   ],
+   "situation_ua": "Ваш принтер не друкує. Напишіть колезі й попросіть роздрукувати вашу презентацію — 10 примірників."
+  }
+ },
+ {
+  "id": "04855ba3-ae99-5a22-b85c-faf196c610f0",
+  "type": "write_message",
+  "level": "A1",
+  "lesson": "Урок 23: Одяг на сезон",
+  "task": {
+   "hints": [
+    "kapa",
+    "rukavice",
+    "šal",
+    "zimske čizme",
+    "ponesi"
+   ],
+   "models": [
+    "Ponesi kapu, rukavice, šal i zimske čizme. Tamo je jako hladno!"
+   ],
+   "points": [
+    {
+     "ua": "шапка",
+     "keys": [
+      [
+       "kap"
+      ]
+     ]
+    },
+    {
+     "ua": "рукавиці",
+     "keys": [
+      [
+       "rukavic"
+      ]
+     ]
+    },
+    {
+     "ua": "чоботи",
+     "keys": [
+      [
+       "cizm"
+      ]
+     ]
+    }
+   ],
+   "situation_ua": "Даша питає, що взяти на зимові вихідні в горах. Напишіть: візьми шапку, рукавиці, шарф і зимові чоботи."
+  }
+ },
+ {
+  "id": "e6c35369-378b-5844-ac5d-fc9d1eb6dab9",
+  "type": "write_message",
+  "level": "A2",
+  "lesson": "Урок 2: Бронюємо житло в приватних господарів",
+  "task": {
+   "hints": [
+    "je li apartman slobodan",
+    "od 10. do 17. kolovoza",
+    "kućni ljubimci",
+    "pas"
+   ],
+   "models": [
+    "Poštovani, je li apartman slobodan od 10. do 17. kolovoza? Jesu li psi dopušteni?",
+    "Dobar dan, je li apartman raspoloživ od 10. do 17. kolovoza? Imamo malog psa."
+   ],
+   "points": [
+    {
+     "ua": "чи вільні апартаменти",
+     "keys": [
+      [
+       "raspoloživ"
+      ],
+      [
+       "slobod"
+      ]
+     ]
+    },
+    {
+     "ua": "з 10 до 17 серпня",
+     "keys": [
+      [
+       "10",
+       "17"
+      ],
+      [
+       "desetog",
+       "sedamnaest"
+      ]
+     ]
+    },
+    {
+     "ua": "чи дозволені собаки",
+     "keys": [
+      [
+       "ps"
+      ],
+      [
+       "ljubim"
+      ]
+     ]
+    }
+   ],
+   "situation_ua": "Напишіть господарю апартаментів: спитайте, чи апартаменти вільні з 10 до 17 серпня і чи дозволені собаки."
+  }
+ },
+ {
+  "id": "1008a03c-9463-5112-9de6-354578a3d6ef",
+  "type": "mediation",
+  "level": "A2",
+  "lesson": "Урок 65: Що ти про це думаєш?",
+  "task": {
+   "hints": [],
+   "models": [
+    "Po njegovom mišljenju, rad od kuće ima smisla, iako ne svaki dan."
+   ],
+   "points": [
+    {
+     "ua": "має сенс",
+     "keys": [
+      [
+       "smisl"
+      ]
+     ]
+    },
+    {
+     "ua": "робота з дому",
+     "keys": [
+      [
+       "kuć"
+      ]
+     ]
+    },
+    {
+     "ua": "не кожного дня",
+     "keys": [
+      [
+       "svaki dan"
+      ],
+      [
+       "iako"
+      ]
+     ]
+    }
+   ],
+   "direction": "ua_hr",
+   "friend_ua": "Скажи колегам, що, на мою думку, робота з дому має сенс, хоча не кожного дня.",
+   "source_ua": "Скажи колегам, що, на мою думку, робота з дому має сенс, хоча не кожного дня.",
+   "situation_ua": "Ваш друг не говорить хорватською. Передайте його слова хорватською."
+  }
+ },
+ {
+  "id": "158a54f3-ae68-5abf-bce7-c89facd808d5",
+  "type": "write_message",
+  "level": "A2",
+  "lesson": "Урок 71: Звичаї й етикет: як поводитися",
+  "task": {
+   "hints": [
+    "običaj je donijeti vino",
+    "izuj se",
+    "nemoj odbiti kolač"
+   ],
+   "models": [
+    "Kad ideš u goste, običaj je donijeti vino ili cvijeće. U kući se izuj i nemoj odbiti kolač!"
+   ],
+   "points": [
+    {
+     "ua": "принести вино чи квіти",
+     "keys": [
+      [
+       "vin"
+      ],
+      [
+       "cvijeć"
+      ]
+     ]
+    },
+    {
+     "ua": "роззутися",
+     "keys": [
+      [
+       "izu"
+      ]
+     ]
+    },
+    {
+     "ua": "не відмовлятися",
+     "keys": [
+      [
+       "odbi"
+      ],
+      [
+       "uzmi"
+      ]
+     ]
+    }
+   ],
+   "situation_ua": "Напишіть подрузі, яка скоро приїде: як поводитися в гостях у хорватів (принести вино, роззутися, не відмовлятися від пирога)."
+  }
+ },
+ {
+  "id": "2b92a90c-bb54-5708-b1e5-c9eed34d9acd",
+  "type": "write_message",
+  "level": "A2",
+  "lesson": "Урок 26: Посварилися: суперечка й вибачення",
+  "task": {
+   "hints": [
+    "nisam te htjela uvrijediti",
+    "žao mi je",
+    "oprosti mi",
+    "idemo na kavu?"
+   ],
+   "models": [
+    "Oprosti mi, nisam te htjela uvrijediti. Jako mi je žao. Idemo sutra na kavu?"
+   ],
+   "points": [
+    {
+     "ua": "не хотіли образити",
+     "keys": [
+      [
+       "uvrijed"
+      ]
+     ]
+    },
+    {
+     "ua": "вам шкода",
+     "keys": [
+      [
+       "žao"
+      ],
+      [
+       "oprosti"
+      ]
+     ]
+    },
+    {
+     "ua": "зустрітися на каву",
+     "keys": [
+      [
+       "kav"
+      ]
+     ]
+    }
+   ],
+   "situation_ua": "Напишіть подрузі вибачення: ви не хотіли її образити, вам шкода, і пропонуєте зустрітися на каву."
+  }
+ },
+ {
+  "id": "54f347ce-be03-5557-bedd-da34472a11b5",
+  "type": "mediation",
+  "level": "A2",
+  "lesson": "Урок 49: Реєстрація й технічний огляд",
+  "task": {
+   "hints": [],
+   "models": [
+    "Zašto auto nije prošao? Je li ponovni pregled besplatan?"
+   ],
+   "points": [
+    {
+     "ua": "чому не пройшло",
+     "keys": [
+      [
+       "nije prošao"
+      ],
+      [
+       "zašto"
+      ]
+     ]
+    },
+    {
+     "ua": "повторний огляд",
+     "keys": [
+      [
+       "ponovn"
+      ]
+     ]
+    },
+    {
+     "ua": "безкоштовний",
+     "keys": [
+      [
+       "besplat"
+      ]
+     ]
+    }
+   ],
+   "direction": "ua_hr",
+   "friend_ua": "Спитай контролера, чому авто не пройшло і чи повторний огляд безкоштовний.",
+   "source_ua": "Спитай контролера, чому авто не пройшло і чи повторний огляд безкоштовний.",
+   "situation_ua": "Ваш друг не говорить хорватською. Передайте його слова хорватською."
+  }
+ },
+ {
+  "id": "776fb263-3e6b-5acb-8cf9-5294cbc68f35",
+  "type": "write_message",
+  "level": "A2",
+  "lesson": "Урок 58: Спека, буря, пожежа: попередження",
+  "task": {
+   "hints": [
+    "zbog oluje",
+    "nemamo struje",
+    "kod kuće smo",
+    "svi smo dobro"
+   ],
+   "models": [
+    "Zbog oluje nemamo struje, ali kod kuće smo i svi smo dobro."
+   ],
+   "points": [
+    {
+     "ua": "буря",
+     "keys": [
+      [
+       "oluj"
+      ],
+      [
+       "nevrijem"
+      ]
+     ]
+    },
+    {
+     "ua": "немає світла",
+     "keys": [
+      [
+       "strij"
+      ],
+      [
+       "struj"
+      ]
+     ]
+    },
+    {
+     "ua": "усі в порядку",
+     "keys": [
+      [
+       "u redu"
+      ],
+      [
+       "dobro"
+      ]
+     ]
+    }
+   ],
+   "situation_ua": "Напишіть родині в групу: через бурю немає світла, ви вдома, усі в порядку."
+  }
+ },
+ {
+  "id": "7903e859-f185-5baa-a208-958c413f98ee",
+  "type": "write_message",
+  "level": "A2",
+  "lesson": "Урок 56: Великі речі й комунальна служба",
+  "task": {
+   "hints": [
+    "velika rupa na cesti",
+    "kod škole",
+    "javna rasvjeta ne radi tjedan dana"
+   ],
+   "models": [
+    "Kod škole je velika rupa na cesti, a javna rasvjeta ne radi tjedan dana."
+   ],
+   "points": [
+    {
+     "ua": "яма на дорозі",
+     "keys": [
+      [
+       "rup"
+      ]
+     ]
+    },
+    {
+     "ua": "біля школи",
+     "keys": [
+      [
+       "škol"
+      ]
+     ]
+    },
+    {
+     "ua": "освітлення не працює",
+     "keys": [
+      [
+       "rasvjet"
+      ]
+     ]
+    }
+   ],
+   "situation_ua": "Повідомте в міському застосунку: на вулиці біля школи велика яма, а вуличне освітлення не працює тиждень."
+  }
+ },
+ {
+  "id": "b15667f5-d0a0-58b6-8452-6d6164f917f6",
+  "type": "mediation",
+  "level": "A2",
+  "lesson": "Урок 60: Новини, радіо й подкасти",
+  "task": {
+   "hints": [],
+   "models": [
+    "Prema vijestima, tramvaj neće voziti tri tjedna."
+   ],
+   "points": [
+    {
+     "ua": "трамвай не ходитиме",
+     "keys": [
+      [
+       "tramvaj"
+      ]
+     ]
+    },
+    {
+     "ua": "три тижні",
+     "keys": [
+      [
+       "tri tjedna"
+      ]
+     ]
+    }
+   ],
+   "direction": "ua_hr",
+   "friend_ua": "Скажи Іванові, що, як повідомляють новини, трамвай не ходитиме три тижні.",
+   "source_ua": "Скажи Іванові, що, як повідомляють новини, трамвай не ходитиме три тижні.",
+   "situation_ua": "Ваш друг не говорить хорватською. Передайте його слова хорватською."
+  }
+ },
+ {
+  "id": "b2ab53b0-461a-537a-93bc-ab036cd90f1d",
+  "type": "write_message",
+  "level": "A2",
+  "lesson": "Урок 86: Ситуації без підказок: установа, лікар, робота",
+  "task": {
+   "hints": [
+    "nisam sve razumjela",
+    "koji dokumenti su potrebni",
+    "koji je sljedeći korak?"
+   ],
+   "models": [
+    "Poštovani, nisam sve razumjela u pismu. Koji dokumenti su potrebni i koji je sljedeći korak?"
+   ],
+   "points": [
+    {
+     "ua": "не все зрозуміли",
+     "keys": [
+      [
+       "razumje"
+      ]
+     ]
+    },
+    {
+     "ua": "які документи",
+     "keys": [
+      [
+       "dokument"
+      ]
+     ]
+    },
+    {
+     "ua": "наступний крок",
+     "keys": [
+      [
+       "korak"
+      ]
+     ]
+    }
+   ],
+   "situation_ua": "Напишіть в установу: ви не все зрозуміли в листі й просите пояснити, які документи потрібні та який наступний крок."
+  }
+ },
+ {
+  "id": "b40e5d2c-602c-585b-809b-1a116ea44d37",
+  "type": "mediation",
+  "level": "A2",
+  "lesson": "Урок 63: Фільм чи серіал: розкажи сюжет",
+  "task": {
+   "hints": [],
+   "models": [
+    "Je li film sinkroniziran? Njezin sin još ne čita titlove."
+   ],
+   "points": [
+    {
+     "ua": "дубльований",
+     "keys": [
+      [
+       "sinkroniz"
+      ]
+     ]
+    },
+    {
+     "ua": "син не читає субтитри",
+     "keys": [
+      [
+       "titlov"
+      ]
+     ]
+    }
+   ],
+   "direction": "ua_hr",
+   "friend_ua": "Спитай касира, чи фільм дубльований, бо мій син ще не читає субтитрів.",
+   "source_ua": "Спитай касира, чи фільм дубльований, бо мій син ще не читає субтитрів.",
+   "situation_ua": "Ваша подруга не говорить хорватською. Передайте її слова хорватською."
+  }
+ },
+ {
+  "id": "ba7f788c-804e-5319-8a5a-5142154116d5",
+  "type": "mediation",
+  "level": "A2",
+  "lesson": "Урок 82: Можна чи не можна? Дозволи й обов’язки",
+  "task": {
+   "hints": [],
+   "models": [
+    "Smije li njezina kći, ima pet godina, plivati bez kape?"
+   ],
+   "points": [
+    {
+     "ua": "донька 5 років",
+     "keys": [
+      [
+       "pet"
+      ],
+      [
+       "kći"
+      ],
+      [
+       "kćer"
+      ]
+     ]
+    },
+    {
+     "ua": "без шапочки",
+     "keys": [
+      [
+       "kap"
+      ]
+     ]
+    },
+    {
+     "ua": "чи можна",
+     "keys": [
+      [
+       "smije"
+      ],
+      [
+       "može"
+      ]
+     ]
+    }
+   ],
+   "direction": "ua_hr",
+   "friend_ua": "Спитай рятувальника, чи можна моїй доньці (5 років) плавати без шапочки.",
+   "source_ua": "Спитай рятувальника, чи можна моїй доньці (5 років) плавати без шапочки.",
+   "situation_ua": "Ваша подруга не говорить хорватською. Передайте її слова хорватською."
+  }
+ },
+ {
+  "id": "be352619-b309-56c7-b960-66bcd1987525",
+  "type": "write_message",
+  "level": "A2",
+  "lesson": "Урок 50: ДТП: що сталося?",
+  "task": {
+   "hints": [
+    "jučer na raskrižju",
+    "oduzeo mi je prednost",
+    "oštećena su vrata",
+    "u privitku europsko izvješće"
+   ],
+   "models": [
+    "Poštovani, jučer mi je na raskrižju drugi vozač oduzeo prednost. Oštećena su vrata. U privitku je europsko izvješće."
+   ],
+   "points": [
+    {
+     "ua": "на перехресті",
+     "keys": [
+      [
+       "raskrižj"
+      ]
+     ]
+    },
+    {
+     "ua": "не надав переваги",
+     "keys": [
+      [
+       "prednost"
+      ]
+     ]
+    },
+    {
+     "ua": "двері",
+     "keys": [
+      [
+       "vrata"
+      ]
+     ]
+    },
+    {
+     "ua": "європротокол",
+     "keys": [
+      [
+       "izvješć"
+      ]
+     ]
+    }
+   ],
+   "situation_ua": "Напишіть у страхову: учора на перехресті інший водій не надав вам переваги; пошкоджено двері; у вкладенні європротокол."
+  }
+ },
+ {
+  "id": "cde9822d-b2bf-509a-b498-ade8d186cead",
+  "type": "mediation",
+  "level": "A2",
+  "lesson": "Урок 64: Порадь мені! Рекомендації",
+  "task": {
+   "hints": [],
+   "models": [
+    "Film je prosječan i nije mu se svidio."
+   ],
+   "points": [
+    {
+     "ua": "посередній",
+     "keys": [
+      [
+       "prosječ"
+      ],
+      [
+       "ništa posebno"
+      ]
+     ]
+    },
+    {
+     "ua": "не сподобався",
+     "keys": [
+      [
+       "nije mu se svidio"
+      ],
+      [
+       "svidio"
+      ]
+     ]
+    }
+   ],
+   "direction": "ua_hr",
+   "friend_ua": "Скажи Марку, що фільм посередній і мені не сподобався.",
+   "source_ua": "Скажи Марку, що фільм посередній і мені не сподобався.",
+   "situation_ua": "Ваш друг не говорить хорватською. Передайте його слова хорватською."
+  }
+ },
+ {
+  "id": "d9190431-7a3d-5207-8eda-5911b1417981",
+  "type": "write_message",
+  "level": "A2",
+  "lesson": "Урок 3: Заселення й проблеми в номері",
+  "task": {
+   "hints": [
+    "soba 305",
+    "klima ne radi",
+    "curi voda",
+    "može li netko doći?"
+   ],
+   "models": [
+    "Dobar dan, u sobi 305 klima ne radi i u kupaonici curi voda. Može li netko doći pogledati?"
+   ],
+   "points": [
+    {
+     "ua": "номер 305",
+     "keys": [
+      [
+       "305"
+      ],
+      [
+       "tristo pet"
+      ]
+     ]
+    },
+    {
+     "ua": "кондиціонер не працює",
+     "keys": [
+      [
+       "klim"
+      ]
+     ]
+    },
+    {
+     "ua": "тече вода",
+     "keys": [
+      [
+       "curi"
+      ],
+      [
+       "voda"
+      ]
+     ]
+    },
+    {
+     "ua": "попросіть прийти",
+     "keys": [
+      [
+       "dođe"
+      ],
+      [
+       "doći"
+      ],
+      [
+       "pogleda"
+      ]
+     ]
+    }
+   ],
+   "situation_ua": "Напишіть на рецепцію: у номері 305 не працює кондиціонер і тече вода у ванній. Попросіть когось прийти."
+  }
+ },
+ {
+  "id": "f4e50df2-5a70-5880-851e-56324cb215cb",
+  "type": "mediation",
+  "level": "A2",
+  "lesson": "Урок 26: Посварилися: суперечка й вибачення",
+  "task": {
+   "hints": [],
+   "models": [
+    "Moja prijateljica nije ljuta na tebe. To je bio samo nesporazum."
+   ],
+   "points": [
+    {
+     "ua": "не ображається",
+     "keys": [
+      [
+       "uvrijeđen"
+      ],
+      [
+       "ljut"
+      ]
+     ]
+    },
+    {
+     "ua": "непорозуміння",
+     "keys": [
+      [
+       "nesporazum"
+      ]
+     ]
+    }
+   ],
+   "direction": "ua_hr",
+   "friend_ua": "Скажи Оксані, що я на неї не серджуся і що це було лише непорозуміння.",
+   "source_ua": "Скажи Оксані, що я на неї не серджуся і що це було лише непорозуміння.",
+   "situation_ua": "Ваша подруга не говорить хорватською. Передайте її слова хорватською."
+  }
+ },
+ {
+  "id": "22781ade-a90f-5d7e-a291-05c727d8315d",
+  "type": "mediation",
+  "level": "A0",
+  "lesson": "Урок 48: Побутова техніка й поломки",
+  "task": {
+   "hints": [],
+   "models": [
+    "Завтра з 9 до 13 не буде світла через ремонтні роботи."
+   ],
+   "points": [
+    {
+     "ua": "завтра не буде світла",
+     "keys": [
+      [
+       "світл"
+      ],
+      [
+       "електр"
+      ],
+      [
+       "струм"
+      ]
+     ]
+    },
+    {
+     "ua": "з 9 до 13",
+     "keys": [
+      [
+       "9",
+       "13"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Що за оголошення в під’їзді?",
+   "source_hr": "Obavijest: sutra od 9 do 13 sati nema struje zbog radova.",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "2a4f17e0-f8c8-550f-b2cd-ee2ae779cdaf",
+  "type": "mediation",
+  "level": "A0",
+  "lesson": "Урок 24: Дні тижня",
+  "task": {
+   "hints": [],
+   "models": [
+    "З понеділка до четверга, а в п’ятницю не працює."
+   ],
+   "points": [
+    {
+     "ua": "з понеділка до четверга",
+     "keys": [
+      [
+       "понеділ",
+       "четвер"
+      ]
+     ]
+    },
+    {
+     "ua": "у п’ятницю не працює",
+     "keys": [
+      [
+       "п'ятниц"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Коли працює кабінет лікаря?",
+   "source_hr": "Ordinacija ne radi petkom.\nRadno vrijeme: ponedjeljak – četvrtak.",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "3a631d56-9133-575a-9afa-022db79414d3",
+  "type": "mediation",
+  "level": "A0",
+  "lesson": "Питаю і вчуся сам",
+  "task": {
+   "hints": [],
+   "models": [
+    "Викладачка хвалить Дашу, але просить виправити дві речі: у кінці речення немає крапки і потрібна множина — «дві кішки». Решта правильна."
+   ],
+   "points": [
+    {
+     "ua": "немає крапки",
+     "keys": [
+      [
+       "крапк"
+      ]
+     ]
+    },
+    {
+     "ua": "потрібна множина",
+     "keys": [
+      [
+       "множин"
+      ]
+     ]
+    },
+    {
+     "ua": "решта правильна",
+     "keys": [
+      [
+       "решт"
+      ],
+      [
+       "інше"
+      ],
+      [
+       "усе",
+       "правильн"
+      ],
+      [
+       "все",
+       "правильн"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Це викладачка перевірила Дашине завдання? Які там помилки?",
+   "source_hr": "Bravo, Dašo!\nIspravite dvije stvari:\n1. Na kraju rečenice nema točke.\n2. Treba množina: dvije mačke.\nSve drugo je točno.",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "721e8c7c-1db1-5f0c-8419-deb7e285be03",
+  "type": "mediation",
+  "level": "A0",
+  "lesson": "Урок 42: Подорож з улюбленцем",
+  "task": {
+   "hints": [],
+   "models": [
+    "Тварин приймають, але треба доплатити 10 євро за ніч. І собакам не можна в басейн."
+   ],
+   "points": [
+    {
+     "ua": "тварин приймають, доплата 10 євро за ніч",
+     "keys": [
+      [
+       "10"
+      ],
+      [
+       "десять"
+      ]
+     ]
+    },
+    {
+     "ua": "собакам не можна в басейн",
+     "keys": [
+      [
+       "басейн"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Що тут написано про тварин?",
+   "source_hr": "Poštovani gosti,\nkućni ljubimci su dobrodošli uz doplatu od 10 € po noći.\nPsi ne smiju u bazen.",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "7c3aa6b4-a79c-58cd-aac0-01b2cb6cda5a",
+  "type": "mediation",
+  "level": "A0",
+  "lesson": "Урок 70: Допоможіть!",
+  "task": {
+   "hints": [],
+   "models": [
+    "У разі пожежі не користуватися ліфтом, а йти сходами."
+   ],
+   "points": [
+    {
+     "ua": "у разі пожежі",
+     "keys": [
+      [
+       "пожеж"
+      ]
+     ]
+    },
+    {
+     "ua": "не користуватися ліфтом",
+     "keys": [
+      [
+       "ліфт"
+      ]
+     ]
+    },
+    {
+     "ua": "йти сходами",
+     "keys": [
+      [
+       "сход"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Що на табличці біля ліфта?",
+   "source_hr": "U slučaju požara: ne koristite lift, idite stepenicama.",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "a7612467-eae7-5b3b-9819-b675d14976b0",
+  "type": "mediation",
+  "level": "A0",
+  "lesson": "Урок 3: Вибачте, я не розумію",
+  "task": {
+   "hints": [],
+   "models": [
+    "Каже, що не говорить англійською, і просить написати."
+   ],
+   "points": [
+    {
+     "ua": "не говорить англійською",
+     "keys": [
+      [
+       "англ"
+      ]
+     ]
+    },
+    {
+     "ua": "просить написати",
+     "keys": [
+      [
+       "напис"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Ми звернулися до продавчині англійською. Що вона каже?",
+   "source_hr": "Oprostite, ne govorim engleski. Možete li napisati?",
+   "starter_ua": "Вона каже, що ",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "08950e70-fbde-5823-843b-2d32775943cb",
+  "type": "mediation",
+  "level": "A1",
+  "lesson": "Урок 90: Далмація: Задар",
+  "task": {
+   "hints": [],
+   "models": [
+    "Не стояти на сходах, коли сильні хвилі."
+   ],
+   "points": [
+    {
+     "ua": "не стояти на сходах, коли сильні хвилі",
+     "keys": [
+      [
+       "хвил"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Що написано біля морських органів?",
+   "source_hr": "Morske orgulje: ne stajati na stepenicama za vrijeme jakih valova.",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "1ab13a8d-f452-5eae-94c5-af808168e74a",
+  "type": "mediation",
+  "level": "A1",
+  "lesson": "Урок 25: Дрогерія й косметика",
+  "task": {
+   "hints": [],
+   "models": [
+    "Так, це крем для чутливої й сухої шкіри. Тільки не наноси навколо очей."
+   ],
+   "points": [
+    {
+     "ua": "для чутливої й сухої шкіри",
+     "keys": [
+      [
+       "сух"
+      ]
+     ]
+    },
+    {
+     "ua": "не наносити навколо очей",
+     "keys": [
+      [
+       "оч"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Цей крем мені підійде? У мене суха шкіра.",
+   "source_hr": "Krema za osjetljivu i suhu kožu. Ne nanositi oko očiju.",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "28065970-d7c0-5aff-afd3-826990a09f2e",
+  "type": "mediation",
+  "level": "A1",
+  "lesson": "Урок 40: Шукаю квартиру: оголошення",
+  "task": {
+   "hints": [],
+   "models": [
+    "Новобудова, заїжджати можна одразу. Але з тваринами не можна, а застава — дві місячні оплати."
+   ],
+   "points": [
+    {
+     "ua": "з тваринами не можна",
+     "keys": [
+      [
+       "тварин"
+      ]
+     ]
+    },
+    {
+     "ua": "застава — дві місячні оплати",
+     "keys": [
+      [
+       "дв"
+      ],
+      [
+       "2"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Можна з собакою? І яка застава?",
+   "source_hr": "Novogradnja, useljivo odmah. Polog: dvije najamnine. Kućni ljubimci nisu dopušteni.",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "371042e6-fb5c-5018-b36f-73cd4d11551a",
+  "type": "mediation",
+  "level": "A1",
+  "lesson": "Урок 76: Надзвичайні ситуації",
+  "task": {
+   "hints": [],
+   "models": [
+    "У разі землетрусу: зберігати спокій, сховатися під стіл і не користуватися ліфтом."
+   ],
+   "points": [
+    {
+     "ua": "зберігати спокій",
+     "keys": [
+      [
+       "спок"
+      ]
+     ]
+    },
+    {
+     "ua": "сховатися під стіл",
+     "keys": [
+      [
+       "стіл"
+      ],
+      [
+       "стол"
+      ]
+     ]
+    },
+    {
+     "ua": "не користуватися ліфтом",
+     "keys": [
+      [
+       "ліфт"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Що на цій інструкції в коридорі?",
+   "source_hr": "U slučaju potresa: ostanite mirni, sklonite se pod stol, ne koristite dizalo.",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "4453acb9-2e43-567a-9680-c3bf2d1ea218",
+  "type": "mediation",
+  "level": "A1",
+  "lesson": "Урок 60: Магазин електроніки",
+  "task": {
+   "hints": [],
+   "models": [
+    "Годинник коштує 129 євро, гарантія 2 роки. Кабелю в комплекті немає."
+   ],
+   "points": [
+    {
+     "ua": "129 €",
+     "keys": [
+      [
+       "129"
+      ]
+     ]
+    },
+    {
+     "ua": "гарантія 2 роки",
+     "keys": [
+      [
+       "гаранті"
+      ]
+     ]
+    },
+    {
+     "ua": "кабелю немає",
+     "keys": [
+      [
+       "кабел"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Скільки коштує годинник? Кабель є в комплекті?",
+   "source_hr": "Pametni sat — 129 €\nJamstvo: 2 godine. Kabel nije uključen.",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "6a19871d-f878-5cac-81e9-b2c45c9ddb82",
+  "type": "mediation",
+  "level": "A1",
+  "lesson": "Урок 44: Рахунки й комунальні послуги",
+  "task": {
+   "hints": [],
+   "models": [
+    "Це нагадування: рахунок за вивіз сміття не оплачений. Треба заплатити до 15 березня."
+   ],
+   "points": [
+    {
+     "ua": "нагадування: не оплачено вивіз сміття",
+     "keys": [
+      [
+       "смітт"
+      ]
+     ]
+    },
+    {
+     "ua": "сплатити до 15 березня",
+     "keys": [
+      [
+       "15"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Що це за лист?",
+   "source_hr": "OPOMENA: račun za odvoz smeća nije plaćen. Platite do 15. 3. da izbjegnete troškove.",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "712b457d-a85f-56eb-8a33-13b1c2170021",
+  "type": "mediation",
+  "level": "A1",
+  "lesson": "Урок 58: В офісі",
+  "task": {
+   "hints": [],
+   "models": [
+    "Нарада о 11:00 у залі 2. А кавовий автомат не працює — полагодять завтра."
+   ],
+   "points": [
+    {
+     "ua": "нарада о 11:00 у залі 2",
+     "keys": [
+      [
+       "11"
+      ]
+     ]
+    },
+    {
+     "ua": "кавовий автомат не працює",
+     "keys": [
+      [
+       "кав"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Що написали в загальний чат?",
+   "source_hr": "Sastanak u sali 2 u 11 h. Aparat za kavu ne radi — popravak sutra.",
+   "starter_ua": "Пишуть, що ",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "776ecce6-fd6d-55f4-afa4-6ee40c689b21",
+  "type": "mediation",
+  "level": "A1",
+  "lesson": "Урок 5: З дитиною вдома",
+  "task": {
+   "hints": [],
+   "models": [
+    "Пишуть, що син сьогодні не їсть і трохи плаче, і просять зателефонувати в садок."
+   ],
+   "points": [
+    {
+     "ua": "син не їсть і плаче",
+     "keys": [
+      [
+       "плач"
+      ]
+     ]
+    },
+    {
+     "ua": "просять зателефонувати",
+     "keys": [
+      [
+       "зателефон"
+      ],
+      [
+       "подзвон"
+      ],
+      [
+       "дзвон"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Що пишуть із садка?",
+   "source_hr": "Vaš sin danas ne jede i malo plače.\nMolimo, nazovite vrtić.",
+   "starter_ua": "Пишуть, що ",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "88c94fe6-6556-55c0-a4fa-8299efe269e9",
+  "type": "mediation",
+  "level": "A1",
+  "lesson": "Урок 71: У стоматолога",
+  "task": {
+   "hints": [],
+   "models": [
+    "Після видалення 2 години не їсти і сьогодні не пити нічого гарячого."
+   ],
+   "points": [
+    {
+     "ua": "2 години не їсти",
+     "keys": [
+      [
+       "2"
+      ]
+     ]
+    },
+    {
+     "ua": "сьогодні не пити гарячого",
+     "keys": [
+      [
+       "гаряч"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Що мені сказали після видалення зуба?",
+   "source_hr": "Nakon vađenja zuba 2 sata ne jedite. Danas ne pijte vruće napitke.",
+   "starter_ua": "Тобі сказали, що ",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "8d5b9edc-a191-5da1-a000-fa32f89c5076",
+  "type": "mediation",
+  "level": "A1",
+  "lesson": "Урок 30: Куди йдемо? Kamo чи gdje?",
+  "task": {
+   "hints": [],
+   "models": [
+    "Вхід для відвідувачів — ззаду. Через гараж заходити не можна."
+   ],
+   "points": [
+    {
+     "ua": "вхід для відвідувачів — ззаду",
+     "keys": [
+      [
+       "ззаду"
+      ],
+      [
+       "позаду"
+      ],
+      [
+       "з іншого бок"
+      ]
+     ]
+    },
+    {
+     "ua": "не через гараж",
+     "keys": [
+      [
+       "гараж"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Куди нам заходити?",
+   "source_hr": "Ulaz za posjetitelje je straga. Ne ulazite kroz garažu!",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "91e50fbd-f9c3-54f4-91d7-7bb8099a9d11",
+  "type": "mediation",
+  "level": "A1",
+  "lesson": "Урок 49: Правила будинку",
+  "task": {
+   "hints": [],
+   "models": [
+    "Тиша вночі — з 22:00 до 6:00. І велосипеди не можна залишати на сходах."
+   ],
+   "points": [
+    {
+     "ua": "тиша з 22:00 до 6:00",
+     "keys": [
+      [
+       "22"
+      ]
+     ]
+    },
+    {
+     "ua": "велосипеди не лишати на сходах",
+     "keys": [
+      [
+       "велосипед"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Що тут у правилах будинку?",
+   "source_hr": "Kućni red: noćni mir od 22 do 6 h. Bicikli se ne smiju ostavljati u stubištu.",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "c9db7dd1-ee0c-5235-b098-8a9d09daa7fa",
+  "type": "mediation",
+  "level": "A1",
+  "lesson": "Урок 10: Корисні слова: навіть, саме, знову, ще не",
+  "task": {
+   "hints": [],
+   "models": [
+    "Пише, що знову запізнюється: автобуса ще немає, буде за 15 хвилин."
+   ],
+   "points": [
+    {
+     "ua": "знову запізнюється",
+     "keys": [
+      [
+       "запізн"
+      ]
+     ]
+    },
+    {
+     "ua": "автобуса ще немає",
+     "keys": [
+      [
+       "автобус"
+      ]
+     ]
+    },
+    {
+     "ua": "буде за 15 хвилин",
+     "keys": [
+      [
+       "15"
+      ],
+      [
+       "п'ятнадцят"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Даша тобі пише? Коли вона буде?",
+   "source_hr": "Opet kasnim, oprosti!\nAutobus još ne dolazi. Stižem za 15 minuta.",
+   "starter_ua": "Вона пише, що ",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "d66cd279-c3d9-5606-bfbc-38d590323c43",
+  "type": "mediation",
+  "level": "A1",
+  "lesson": "Урок 70: В аптеці: як приймати ліки",
+  "task": {
+   "hints": [],
+   "models": [
+    "По 1 капсулі натщесерце, не запивати молоком. Може бути сонливість."
+   ],
+   "points": [
+    {
+     "ua": "1 капсула натщесерце",
+     "keys": [
+      [
+       "натще"
+      ]
+     ]
+    },
+    {
+     "ua": "не з молоком",
+     "keys": [
+      [
+       "молок"
+      ]
+     ]
+    },
+    {
+     "ua": "може бути сонливість",
+     "keys": [
+      [
+       "сон"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Як пити ці капсули?",
+   "source_hr": "Uzimati 1 kapsulu natašte. Ne uzimati s mlijekom. Moguća nuspojava: pospanost.",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "e4307f97-e34d-52ae-84dc-dc732e8e75d1",
+  "type": "mediation",
+  "level": "A1",
+  "lesson": "Урок 92: Національні парки",
+  "task": {
+   "hints": [],
+   "models": [
+    "Квиток — 40 євро з червня по вересень. Не можна годувати тварин і сходити зі стежки."
+   ],
+   "points": [
+    {
+     "ua": "квиток 40 € улітку",
+     "keys": [
+      [
+       "40"
+      ]
+     ]
+    },
+    {
+     "ua": "не годувати тварин",
+     "keys": [
+      [
+       "годув"
+      ]
+     ]
+    },
+    {
+     "ua": "не сходити зі стежки",
+     "keys": [
+      [
+       "стежк"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Скільки квиток і які тут правила?",
+   "source_hr": "Ulaznica: 40 € (lipanj – rujan). Ne hranite životinje. Ne skrećite sa staze.",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ },
+ {
+  "id": "e58066ac-0fde-5ce6-b48b-37ef04b5205a",
+  "type": "mediation",
+  "level": "A1",
+  "lesson": "Урок 93: Дикі тварини",
+  "task": {
+   "hints": [],
+   "models": [
+    "Обережно, тут водиться поскок — отруйна гадюка. Не сходьте зі стежки й носіть високе взуття."
+   ],
+   "points": [
+    {
+     "ua": "обережно, гадюка (поскок)",
+     "keys": [
+      [
+       "гадюк"
+      ],
+      [
+       "змі"
+      ],
+      [
+       "поскок"
+      ]
+     ]
+    },
+    {
+     "ua": "не сходити зі стежки",
+     "keys": [
+      [
+       "стежк"
+      ]
+     ]
+    },
+    {
+     "ua": "високе взуття",
+     "keys": [
+      [
+       "взутт"
+      ],
+      [
+       "черевик"
+      ]
+     ]
+    }
+   ],
+   "direction": "hr_ua",
+   "friend_ua": "Що на табличці?",
+   "source_hr": "Oprez, poskok! Ne hodajte izvan staze i nosite visoke cipele.",
+   "situation_ua": "Друг не знає хорватської. Перекажіть йому українською головне."
+  }
+ }
+]
